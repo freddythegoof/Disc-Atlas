@@ -1,7 +1,7 @@
 # Graph Report - clear-seam-depth-prepass  (2026-11-26)
 
 ## Corpus Check
-- 515 files · ~5,853,168 words
+- 515 files · ~5,853,267 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 315 file(s) not represented in the graph (top: .log 239, .gz 23, .css 17)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bef5bfa4`
+- Built from commit: `7547f8e8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -854,7 +854,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05636114911080711 - nodes in this community are weakly interconnected._
 - **Why does `jose` connect `tests/auth.mjs` to `package.json`, `workers/auth.mjs`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Should `Bag scene` be split into smaller, more focused modules?**
   _Cohesion score 0.10261569416498995 - nodes in this community are weakly interconnected._
 - **Why does `scripts` connect `scripts` to `package.json`?**

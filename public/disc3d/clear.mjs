@@ -109,8 +109,11 @@ const ADD=`
 // the nearest front surface, colour off and pushed back a hair (polygon offset), before the front wall's filter and shine,
 // which test against it without writing. Each pixel is then filtered once, by its nearest surface. Filtering with depth
 // written as it went filtered a farther front-facing layer (the top over the inside of the far rim) once or twice by
-// triangle order, which wraps at the lathe's seam: a faint radial line. Transparent, so it sorts by draw order with the
-// passes; hidden (not drawn at all) at and below `hides`.
+// triangle order, which wraps at the lathe's seam: a faint radial line. Transparent, so it sorts with the passes; hidden
+// (not drawn at all) at and below `hides`. It draws at the filter's own order (CLEAR_ORDER.depth), so several clear discs
+// keep the order they had: three.js draws the farther disc's front wall first, and within one disc (the same depth) the
+// mesh made first, which is the pre-pass (clearMeshes, the racks). A clear disc past `hides` hides the front wall of
+// one behind it from then on, as its filter's depth did, and not before.
 const depthPass=()=>new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,transparent:true,toneMapped:false,side:THREE.FrontSide,
  polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,visible:false});
 // One pass of one wall: `material` (patched in place) filters or shines on `side`.
@@ -170,22 +173,24 @@ export function pageColor(element){
 const rgb=c=>'#'+c.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 // The draw order of one clear disc's passes, and of its print (stamp or photo) on the top surface: seen from above the
 // print lies over both walls; from below it is drawn first, under both, so the plastic tints it as it does through a
-// real clear disc. `depth`: the front wall's depth pre-pass, after the back wall and before the front wall.
-export const CLEAR_ORDER={backdrop:1,printBelow:1.5,back:2,depth:4.5,front:5,printAbove:7};
+// real clear disc. `depth`: the front wall's depth pre-pass, at the front wall's order and made before its passes, so it
+// draws just before them (above).
+export const CLEAR_ORDER={backdrop:1,printBelow:1.5,back:2,depth:5,front:5,printAbove:7};
 // The meshes that draw `part` (and the backdrop) on `geometry`, with their draw order. `groups`: a mesh with material
 // groups (an overmold or a band) takes an array per pass: `partsFor(wallIndex, kind)` returns it. Each pass mesh carries
-// userData.clearPass {wall, kind}; the front wall's depth pre-pass comes last (kind 'depth').
+// userData.clearPass {wall, kind}; the front wall's depth pre-pass (kind 'depth') is made first and listed last.
 export function clearMeshes(geometry,backdrop,part,{partsFor=null}={}){
  const meshes=[new THREE.Mesh(geometry,backdrop)];meshes[0].renderOrder=CLEAR_ORDER.backdrop;meshes[0].name='clear-backdrop';
- const add=(wall,kind,order,side)=>{
+ const make=(wall,kind,order,side)=>{
   const mesh=new THREE.Mesh(geometry,partsFor?partsFor(wall,kind):part.walls[wall][kind]);
-  mesh.renderOrder=order;mesh.name='clear-'+side+'-'+kind;mesh.userData.clearPass={wall,kind};meshes.push(mesh);
+  mesh.renderOrder=order;mesh.name='clear-'+side+'-'+kind;mesh.userData.clearPass={wall,kind};return mesh;
  };
+ const depth=make(part.walls.length-1,'depth',CLEAR_ORDER.depth,'front');
  part.walls.forEach((wall,i)=>{
   const order=part.walls.length===2&&i===0?CLEAR_ORDER.back:CLEAR_ORDER.front;
-  for(const kind of ['filter','shine'])add(i,kind,order+(kind==='shine'?.5:0),order===CLEAR_ORDER.back?'back':'front');
+  for(const kind of ['filter','shine'])meshes.push(make(i,kind,order+(kind==='shine'?.5:0),order===CLEAR_ORDER.back?'back':'front'));
  });
- add(part.walls.length-1,'depth',CLEAR_ORDER.depth,'front');
+ meshes.push(depth);
  return meshes;
 }
 
