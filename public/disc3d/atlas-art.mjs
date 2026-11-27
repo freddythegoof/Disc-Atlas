@@ -213,7 +213,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
    clearPaper.color.set(clearOf(d));clearPlate.page.value.copy(clearPaper.color);clearPlate.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});
    const bandPart=c.halo?clearHalo:clearBand;if(split&&!s.overmold)bandPart.paint(c.rim,PLASTICS.premium,{opacity});
    mesh.material=split?[none,s.overmold?rimMaterial:none]:none;
-   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const kind=(i-1)&1?'shine':'filter';m.material=split?[clearPlate.walls[0][kind],s.overmold?none:bandPart.walls[0][kind]]:clearPlate.walls[0][kind];}});
+   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const {kind}=m.userData.clearPass;m.material=split?[clearPlate.walls[0][kind],s.overmold?none:bandPart.walls[0][kind]]:clearPlate.walls[0][kind];}});
   }
   for(const m of clearList)m.visible=clear;
   stampMesh.renderOrder=clear?CLEAR_ORDER.printAbove:0;

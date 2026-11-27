@@ -151,9 +151,10 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
   if(batch)dropBatch(batch);
   const make=(geometry,m=material)=>{const mesh=new THREE.InstancedMesh(geometry,m,capacity);mesh.castShadow=m.visible;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.userData.sharedGeometry=true;discRoot.add(mesh);return mesh;};
   batch={entry,capacity,clear,plate:make(entry.plate,clear?hidden:material),rim:entry.rim?make(entry.rim,clear&&!entry.overmold?hidden:material):null,ids:[],passes:[]};
-  // The passes share their piece's instance matrices and colours (synced in update; the backdrop takes no colour).
-  if(clear)for(const piece of [batch.plate,!entry.overmold&&batch.rim].filter(Boolean))for(const [m,order] of [[rackBackdrop,CLEAR_ORDER.backdrop],[part.walls[0].filter,CLEAR_ORDER.front],[part.walls[0].shine,CLEAR_ORDER.front+.5]]){
-   const pass=make(piece.geometry,m);pass.castShadow=pass.receiveShadow=false;pass.renderOrder=order;pass.raycast=()=>{};pass.userData.piece=piece;batch.passes.push(pass);
+  // The passes share their piece's instance matrices and colours (synced in update; the backdrop and the front wall's depth
+  // pre-pass take no colour).
+  if(clear)for(const piece of [batch.plate,!entry.overmold&&batch.rim].filter(Boolean))for(const [m,order] of [[rackBackdrop,CLEAR_ORDER.backdrop],[part.depth,CLEAR_ORDER.depth],[part.walls[0].filter,CLEAR_ORDER.front],[part.walls[0].shine,CLEAR_ORDER.front+.5]]){
+   const pass=make(piece.geometry,m);pass.castShadow=pass.receiveShadow=false;pass.renderOrder=order;pass.raycast=()=>{};pass.userData.piece=piece;pass.userData.tinted=m!==rackBackdrop&&m!==part.depth;batch.passes.push(pass);
   }
   batches.set(key,batch);return batch;
  }
@@ -200,7 +201,7 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
   for(const [key,batch] of batches){
    batch.plate.count=batch.ids.length;if(batch.rim)batch.rim.count=batch.ids.length;
    if(batch.plate.instanceColor)batch.plate.instanceColor.needsUpdate=true;if(batch.rim?.instanceColor)batch.rim.instanceColor.needsUpdate=true;
-   for(const pass of batch.passes){const piece=pass.userData.piece;pass.count=piece.count;pass.instanceMatrix=piece.instanceMatrix;if(pass.material!==rackBackdrop)pass.instanceColor=piece.instanceColor;}
+   for(const pass of batch.passes){const piece=pass.userData.piece;pass.count=piece.count;pass.instanceMatrix=piece.instanceMatrix;if(pass.userData.tinted)pass.instanceColor=piece.instanceColor;}
    if(!batch.ids.length){dropBatch(batch);batches.delete(key);}
   }
   for(const r of records.values())writeMatrix(r);
