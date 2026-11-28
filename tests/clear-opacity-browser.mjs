@@ -6,13 +6,13 @@
 // work/clear-plastic-discs/input/, else the committed stamped-disc fixture. Shots go to the ignored work/clear-opacity/evidence/suite/.
 //   node tests/clear-opacity-browser.mjs
 import assert from 'node:assert/strict';
-import {openCopyAction,openGalleryCopy} from './photo-flow.mjs';
+import {openCopyAction,openGalleryCopy,processedPhotoBytes} from './photo-flow.mjs';
 import fs from 'node:fs';
 import {startHarness} from './display-harness.mjs';
 
 const OUT='work/clear-opacity/evidence/suite',RAPTOR='work/clear-plastic-discs/input/raptor-0cef6b2f.webp';
 fs.mkdirSync(OUT,{recursive:true});
-const photo=fs.readFileSync(fs.existsSync(RAPTOR)?RAPTOR:'tests/fixtures/stamped-disc.webp');
+const haveRaptor=fs.existsSync(RAPTOR),photoSource=fs.readFileSync(haveRaptor?RAPTOR:'tests/fixtures/stamped-disc.webp');
 const check=label=>console.log('ok -',label);
 const h=await startHarness({port:Number(process.env.CLEAR_PORT||8874),state:'work/clear-opacity/d1'});
 const {page,base,errors,context}=h;
@@ -213,7 +213,8 @@ try{
  check('Lost and the bag list follow the value');
 
  // 7. Opacity is plastic, not print: a game asset made once stays through every move, and no make runs for it.
- const put=await page.evaluate(async([d,bytes])=>{const r=await fetch('/api/bag/discs/'+d+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});return r.status;},[id.raptor,[...photo]]);
+ const photo=haveRaptor?[...photoSource]:await processedPhotoBytes(page,photoSource);
+ const put=await page.evaluate(async([d,bytes])=>{const r=await fetch('/api/bag/discs/'+d+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});return r.status;},[id.raptor,photo]);
  assert.equal(put,200);
  const stampOf=d=>page.evaluate(d=>fetch('/api/bag/stamps',{credentials:'same-origin'}).then(r=>r.json()).then(j=>j.stamps.find(s=>s.disc_id===d)||null),d);
  await openBag();await edit(id.raptor);

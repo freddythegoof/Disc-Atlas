@@ -39,3 +39,17 @@ export async function openGalleryCopy(page,id){
  await page.locator('[data-gallery-view="grid"]').click();
  await page.locator(`[data-gallery-disc="${id}"]`).click();
 }
+
+
+// The fallback fixture is an original photo, so encode it through the upload pipeline first.
+export function processedPhotoBytes(page,bytes){
+ return page.evaluate(async source=>{
+  const {preparePhoto}=await import('/disc-photo.mjs');
+  const bitmap=await createImageBitmap(new Blob([new Uint8Array(source)],{type:'image/webp'}));
+  try{
+   const {blob}=await preparePhoto(bitmap,{});
+   if(!blob)throw Error('The photo fixture could not be encoded.');
+   return [...new Uint8Array(await blob.arrayBuffer())];
+  }finally{bitmap.close();}
+ },[...bytes]);
+}

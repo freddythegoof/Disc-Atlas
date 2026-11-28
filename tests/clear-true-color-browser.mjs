@@ -21,7 +21,7 @@
 //   node tests/clear-true-color-browser.mjs [--baseline <dir>]
 import assert from 'node:assert/strict';
 // docs/photo-adder-rework.md: this suite's photos go through today's aligner and are saved wearing Photo (tests/photo-flow.mjs).
-import {frameByHand,keepPhotoLook,openCopyAction,openGalleryCopy} from './photo-flow.mjs';
+import {frameByHand,keepPhotoLook,openCopyAction,openGalleryCopy,processedPhotoBytes} from './photo-flow.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -108,7 +108,10 @@ async function probe({out,photo,port,trueColor,sheetPhoto,second,live}){
   await h.seedBag(seeds);
   const all=await page.evaluate(async()=>(await (await fetch('/api/bag',{credentials:'same-origin'})).json()).discs);
   const idOf=note=>all.find(d=>d.notes===note).id;
-  const put=async(note,file,color)=>{await page.evaluate(async([id,bytes,color])=>{const r=await fetch('/api/bag/discs/'+id+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-Photo-True-Color':color||'','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});if(!r.ok)throw Error(await r.text());},[idOf(note),[...fs.readFileSync(file)],color]);};
+  const put=async(note,file,color)=>{
+   const source=fs.readFileSync(file),bytes=file===FIXTURE?await processedPhotoBytes(page,source):[...source];
+   await page.evaluate(async([id,bytes,color])=>{const r=await fetch('/api/bag/discs/'+id+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-Photo-True-Color':color||'','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});if(!r.ok)throw Error(await r.text());},[idOf(note),bytes,color]);
+  };
   await put('raptor-null',photo,null);await put('raptor-true',photo,trueColor);await put('raptor-opaque',photo,trueColor);await put('raptor-bag',photo,trueColor);
   if(second){await put('second-null',second.file,null);await put('second-true',second.file,second.trueColor);}
   if(live)await put('live-null',live,null);
