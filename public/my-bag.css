@@ -20,7 +20,7 @@ body[data-view="bag"] main {display:none!important}
 .my-bag-meter {display:flex;align-items:center;gap:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0}
 .my-bag-meter>div {display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:10px 18px;min-width:0}
 .bag-illustration-defs {position:absolute;pointer-events:none}
-.bag-illustration {display:block;flex:none;width:95px;height:auto}
+.bag-illustration {display:block;flex:none;width:95px;height:auto;--bag-outline:color-mix(in srgb,var(--text) 45%,var(--surface))}
 .bag-illustration[hidden] {display:none}
 #editBagModel {min-height:44px;flex:none}
 #bagSlotMeter {font:500 30px/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px}
@@ -162,8 +162,9 @@ body[data-view="bag"] main {display:none!important}
 #bagModelForm {display:grid;gap:20px}
 #bagModelForm .sheet-actions {margin:0}
 .bag-builder-fields {display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,25%);gap:14px}
-#bagBuilderSlotHint,#bagBuilderSlotWarning {grid-column:1/-1;margin:0}
+#bagBuilderSlotHint,#bagBuilderSlotError,#bagBuilderSlotWarning {grid-column:1/-1;margin:0}
 #bagBuilderSlotHint {font-size:12px;color:var(--muted)}
+#bagCapacity[aria-invalid="true"] {border-color:var(--text)}
 .bag-builder-colorway {display:grid;grid-template-columns:minmax(78px,36%) minmax(0,1fr);align-items:center;gap:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .bag-builder-colorway .bag-illustration {width:100%;max-width:144px;justify-self:center}
 .bag-builder-colors {display:grid;gap:4px;min-width:0;padding:0;margin:0;border:0}

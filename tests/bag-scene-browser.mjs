@@ -41,7 +41,7 @@ try{
  await page.locator('#bagDiscColor').fill('#ed7868');await page.locator('#bagPlastic').selectOption('DX');assert.equal(await page.locator('#bagDiscColor').inputValue(),'#ed7868','custom color survives plastic change');
  await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
  await page.evaluate(async()=>{const headers={'Content-Type':'application/json','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken};
-  const bag=await fetch('/api/bag',{method:'PUT',headers,body:JSON.stringify({bag_model:'Grip BX3',bag_color:'#436752'})});if(!bag.ok)throw Error(await bag.text());
+  const bag=await fetch('/api/bag',{method:'PUT',headers,body:JSON.stringify({bag_model:'Grip BX3',bag_color:'#6b3341'})});if(!bag.ok)throw Error(await bag.text());
   for(const disc of [
    {mold_id:'3d60892b6812',plastic:'Champion',wear:5,weight_g:170,color:'#70b7cd',notes:'Forehand only'},
    {mold_id:'35dae588c670',plastic:'Neutron',wear:7,weight_g:175,color:'#a7c68c'},
@@ -64,17 +64,32 @@ try{
  // The existing fabric reads its saved color from the live 3D scene.
  const bagColor=()=>page.locator('[data-bag-canvas]').evaluate(n=>({color:n.bagViewer.bagColor,custom:n.bagViewer.customBagColor}));
  const fabric=()=>page.locator('[data-bag-canvas]').evaluate(n=>n.bagViewer.bagFabricColors);
- assert.deepEqual(await bagColor(),{color:'#436752',custom:'#436752'});
- await page.reload();await phase('open');assert.deepEqual(await bagColor(),{color:'#436752',custom:'#436752'});
+ assert.deepEqual(await bagColor(),{color:'#6b3341',custom:'#6b3341'});
+ await page.reload();await phase('open');assert.deepEqual(await bagColor(),{color:'#6b3341',custom:'#6b3341'});
  const legacyFabric=await fabric();
- await page.locator('[data-bag-canvas]').evaluate(n=>n.bagViewer.setBagColor('#436752',{secondary:'#d8a958'}));
- assert.deepEqual(await fabric(),{...legacyFabric,'Graphite pocket panels':'#d8a958'},'A missing swatch keeps its legacy fabric');
- await page.getByRole('button',{name:'Customize',exact:true}).click();
  const builder=page.locator('#bagModelDialog');
- await builder.getByLabel('Body',{exact:true}).fill('#286454');
+ const customize=()=>page.getByRole('button',{name:'Customize',exact:true}).click();
+ const save=async()=>{await builder.getByRole('button',{name:'Save bag',exact:true}).click();await builder.waitFor({state:'hidden'});};
+ const colors=['#6b3341','#753848','#472029'];
+ const labels=['Body','Secondary panel','Trim & details'];
+ assert.deepEqual(await page.locator('#bagIllustration').evaluate(svg=>['--bag-body','--bag-secondary','--bag-trim'].map(role=>svg.style.getPropertyValue(role))),colors);
+ await customize();
+ for(const [i,label] of labels.entries())assert.equal(await builder.getByLabel(label,{exact:true}).inputValue(),colors[i]);
+ await save();
+ assert.deepEqual(await fabric(),legacyFabric,'Saving without color edits keeps the full legacy fabric');
+ const readBag=async()=>(await (await page.request.get(base+'/api/bag')).json()).bag;
+ const unchanged=await readBag();
+ assert.deepEqual([unchanged.bag_body_color,unchanged.bag_secondary_color,unchanged.bag_trim_color],[null,null,null]);
+ await customize();
  await builder.getByLabel('Secondary panel',{exact:true}).fill('#d8a958');
+ await save();
+ assert.deepEqual(await fabric(),{...legacyFabric,'Graphite pocket panels':'#d8a958'});
+ const partial=await readBag();
+ assert.deepEqual([partial.bag_body_color,partial.bag_secondary_color,partial.bag_trim_color],[null,'#d8a958',null]);
+ await customize();
+ await builder.getByLabel('Body',{exact:true}).fill('#286454');
  await builder.getByLabel('Trim & details',{exact:true}).fill('#e6e6dc');
- await page.locator('#saveBagModel').click();await page.locator('#bagModelDialog').waitFor({state:'hidden'});
+ await save();
  await page.waitForFunction(()=>document.activeElement===document.querySelector('#editBagModel'));
  const savedFabric={'Charcoal woven shell':'#286454','Graphite pocket panels':'#d8a958','Soft black piping':'#e6e6dc','Back padding and webbing':'#286454','Tonal seam thread':'#e6e6dc'};
  assert.deepEqual(await fabric(),savedFabric);

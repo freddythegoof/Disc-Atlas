@@ -49,7 +49,7 @@ try {
  await page.waitForFunction(()=>window.AtlasAccount?.current?.user);
  await page.locator('#myBagEmpty').waitFor();assert.equal(new URL(page.url()).searchParams.get('bag'),'1');
  assert.equal(await page.locator('#bagSlotMeter').innerText(),'0 / 20');
- assert.equal(await page.locator('#editBagModel').innerText(),'Create bag');
+ assert.equal(await page.locator('#editBagModel').innerText(),'Save bag');
  assert.deepEqual(await illustrationColors('#bagIllustration'),['#343c49','#637083','#a3a9b1']);
  await page.locator('#emptyBagDirectory').click();await page.locator('#rows .directory-add').first().click();await page.locator('#addDestinationMenu').getByRole('menuitem',{name:'Bag',exact:true}).click();
  await page.locator('#addDiscDialog').waitFor();
@@ -60,7 +60,7 @@ try {
  await page.locator('#bagTab').click();await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length===3);
  assert.match(await page.locator('#bagSlotMeter').innerText(),/3 \/ 20/);
  await theme('light');await page.setViewportSize({width:1440,height:1000});
- await page.getByRole('button',{name:'Create bag',exact:true}).click();await builder.waitFor();
+ await page.locator('#editBagModel').click();await builder.waitFor();
  assert.equal(await builder.getByRole('combobox').count(),0,'Bag creation has no presets');
  assert.equal(await builder.getByLabel('Disc slots').inputValue(),'20');
  const bagName=builder.getByLabel('Bag name');
@@ -68,7 +68,20 @@ try {
  assert.equal(await bagName.evaluate(input=>input.validity.customError),true,'Whitespace-only names are invalid in the browser');
  await bagName.fill('  Weekend sling  ');
  assert.equal(await bagName.evaluate(input=>input.validity.valid),true);
- await builder.getByLabel('Disc slots').fill('24');
+ const slots=builder.getByLabel('Disc slots');
+ const slotError=builder.locator('#bagBuilderSlotError');
+ for(const width of [1440,360]){
+  await page.setViewportSize({width,height:width===360?800:1000});
+  await slots.fill('53');
+  await builder.getByRole('button',{name:'Save bag',exact:true}).click();
+  assert.equal(await slotError.innerText(),'Choose 1 to 52 slots.');
+  assert.ok(await slotError.isVisible());
+  assert.equal(await slots.getAttribute('aria-invalid'),'true');
+  assert.ok(await slots.evaluate(input=>document.activeElement===input));
+ }
+ await page.setViewportSize({width:1440,height:1000});
+ await slots.fill('24');
+ assert.equal(await slots.getAttribute('aria-invalid'),'false');
  await paint('Body','#286454');await paint('Secondary panel','#d8a958');await paint('Trim & details','#e6e6dc');
  const colors=['#286454','#d8a958','#e6e6dc'];
  assert.deepEqual(await illustrationColors('#bagIllustrationPreview'),colors);
@@ -79,9 +92,9 @@ try {
  await page.setViewportSize({width:1440,height:1000});
  await builder.getByLabel('Disc slots').fill('2');
  const warning=builder.locator('#bagBuilderSlotWarning');
- assert.match(await warning.innerText(),/already carries 3 discs/);
- assert.match(await warning.innerText(),/1 putter and 0 extra slots/);
- await builder.getByRole('button',{name:'Create bag',exact:true}).click();await builder.waitFor({state:'hidden'});
+ assert.match(await warning.innerText(),/1 disc stays in your bag over capacity/);
+ assert.match(await warning.innerText(),/1 putter, 0 extra/);
+ await builder.getByRole('button',{name:'Save bag',exact:true}).click();await builder.waitFor({state:'hidden'});
  assert.equal(await page.locator('#bagSlotMeter').innerText(),'3 / 2');
  assert.equal(await page.locator('#bagSlotProgress').getAttribute('max'),'2');
  assert.ok(await page.locator('#bagCapacityNotice').isVisible());

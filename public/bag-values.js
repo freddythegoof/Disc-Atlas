@@ -71,6 +71,30 @@ export const DEFAULT_BAG_SETTINGS={
 export const BAG_COLORWAY={
  bag_body_color:DEFAULT_BAG_COLOR,bag_secondary_color:'#637083',bag_trim_color:'#a3a9b1',
 };
+export function bagBuilderColors(settings){
+ const legacy=settings.bag_color;
+ const fallback=validColor(legacy) && legacy!==DEFAULT_BAG_COLOR
+  ?{
+   bag_body_color:legacy.toLowerCase(),
+   // Luminance ratios for the model's pocket panels and piping, relative to its shell.
+   bag_secondary_color:legacyFabricTint(legacy,1.2104366442),
+   bag_trim_color:legacyFabricTint(legacy,.427895617),
+  }:BAG_COLORWAY;
+ return {
+  bag_body_color:settings.bag_body_color ?? fallback.bag_body_color,
+  bag_secondary_color:settings.bag_secondary_color ?? fallback.bag_secondary_color,
+  bag_trim_color:settings.bag_trim_color ?? fallback.bag_trim_color,
+ };
+}
+function legacyFabricTint(color,ratio){
+ const channels=color.slice(1).match(/../g).map(hex=>{
+  const srgb=parseInt(hex,16)/255;
+  const linear=ratio*(srgb<.04045?srgb/12.92:((srgb+.055)/1.055)**2.4);
+  const tinted=linear<.0031308?linear*12.92:1.055*linear**(1/2.4)-.055;
+  return Math.round(255*Math.min(tinted,1)).toString(16).padStart(2,'0');
+ });
+ return '#'+channels.join('');
+}
 export const BAG_COLORS=[
  ['#343c49','Charcoal'],['#1f2228','Black'],['#23324a','Navy'],['#3d5a80','Slate blue'],['#436752','Forest'],
  ['#5a5f3c','Olive'],['#7a4a33','Rust'],['#6b3341','Burgundy'],['#7d8288','Stone'],['#a8987a','Sand'],
@@ -102,12 +126,20 @@ export function bagPocketCapacities(capacity,saved){
  const extra_capacity=Math.min(saved.extra_capacity,available-putter_capacity);
  return {main_capacity:capacity-putter_capacity-extra_capacity,putter_capacity,extra_capacity};
 }
+export function bagBuilderCapacityError(capacity,savedCapacity){
+ const {min,max}=BAG_BUILDER_CAPACITY;
+ const keepLegacy=savedCapacity>max;
+ if(Number.isInteger(capacity) && capacity>=min && (capacity<=max || (keepLegacy && capacity===savedCapacity)))return '';
+ return keepLegacy?`Choose ${min} to ${max} slots or keep your current ${savedCapacity}.`:`Choose ${min} to ${max} slots.`;
+}
 export function validateBagBuilder(data,saved) {
- const bag_model=validateBagName(data),capacity=validateBagCapacity(data.capacity);
- if(capacity!==saved.capacity && capacity>BAG_BUILDER_CAPACITY.max)throw new Error(`Choose up to ${BAG_BUILDER_CAPACITY.max} slots, or keep your saved capacity.`);
+ const bag_model=validateBagName(data),capacity=data.capacity;
+ const error=bagBuilderCapacityError(capacity,saved.capacity);
+ if(error)throw new Error(error);
  const colors={};
  for(const field of Object.keys(BAG_COLORWAY)){
-  if(!validColor(data[field]))throw new Error('Choose a six-digit hex color for each part of the bag.');
+  if(!Object.hasOwn(data,field))continue;
+  if(!validColor(data[field]))throw new Error('Choose a six-digit hex bag color.');
   colors[field]=data[field].toLowerCase();
  }
  return {bag_model,capacity,...bagPocketCapacities(capacity,saved),...colors};

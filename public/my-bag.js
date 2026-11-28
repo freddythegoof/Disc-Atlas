@@ -1,4 +1,4 @@
-import {plasticOptions,defaultDiscDetails,wearLabel,bagClass,validateDiscDetails,validateLostDetails,plasticColor,bagComparator,bagPocketCapacities,stabilityBiasLabel,pocketLabel,POCKETS,defaultPocket,BAG_BUILDER_CAPACITY,BAG_COLORWAY,DEFAULT_BAG_SETTINGS,rackStyle,stampChoiceOf,renderFinish,FINISH_OPACITY,seeThroughPlastic} from './bag-values.js';
+import {plasticOptions,defaultDiscDetails,wearLabel,bagClass,validateDiscDetails,validateLostDetails,plasticColor,bagComparator,bagPocketCapacities,bagBuilderCapacityError,bagBuilderColors,stabilityBiasLabel,pocketLabel,POCKETS,defaultPocket,BAG_BUILDER_CAPACITY,DEFAULT_BAG_SETTINGS,rackStyle,stampChoiceOf,renderFinish,FINISH_OPACITY,seeThroughPlastic} from './bag-values.js';
 import {BagScene} from './bag-scene.js';
 import {moldShifts,personalPositions} from './personal-lens.js';
 import {DEMO_BAG,DEMO_DISCS} from './bag-demo.js';
@@ -16,24 +16,33 @@ const bagColorRoles={bag_body_color:'--bag-body',bag_secondary_color:'--bag-seco
 const bagColorInputs=$('.bag-builder-colors').querySelectorAll('input[type="color"]');
 const slotInput=$('#bagCapacity');
 const bagNameInput=$('#customBagName');
+const slotError=$('#bagBuilderSlotError');
 const slotWarning=$('#bagBuilderSlotWarning');
 slotInput.min=BAG_BUILDER_CAPACITY.min;
 function updateBagSlots(){
  const capacity=slotInput.valueAsNumber;
- slotInput.setCustomValidity(capacity>BAG_BUILDER_CAPACITY.max && capacity!==settings.capacity
-  ?`Choose up to ${BAG_BUILDER_CAPACITY.max} slots, or keep your saved capacity.`:'');
+ const error=bagBuilderCapacityError(capacity,settings.capacity);
+ slotInput.setCustomValidity(error);
+ slotInput.setAttribute('aria-invalid',String(!!error));
+ slotError.textContent=error;
  const notes=[];
- if(slotInput.validity.valid){
+ if(!error){
   const count=items.filter(item=>item.in_bag!==false).length;
-  if(capacity<count)notes.push(`Your bag already carries ${count} discs. They’ll stay in the bag when you save.`);
+  const overflow=count-capacity;
+  if(overflow>0)notes.push(`${overflow} ${overflow===1?'disc stays':'discs stay'} in your bag over capacity.`);
   const pockets=bagPocketCapacities(capacity,settings);
   if(pockets.putter_capacity!==settings.putter_capacity || pockets.extra_capacity!==settings.extra_capacity){
-   notes.push(`This size leaves ${pockets.putter_capacity} putter and ${pockets.extra_capacity} extra slots.`);
+   notes.push(`Pocket slots after saving · ${pockets.putter_capacity} putter, ${pockets.extra_capacity} extra.`);
   }
  }
  slotWarning.textContent=notes.join(' ');
 }
 slotInput.addEventListener('input',updateBagSlots);
+slotInput.addEventListener('invalid',event=>{
+ event.preventDefault();
+ updateBagSlots();
+ slotInput.focus();
+});
 function validateBagName(){
  const name=bagNameInput.value.trim();
  bagNameInput.setCustomValidity(name?'':'Enter a bag name.');
@@ -41,12 +50,12 @@ function validateBagName(){
 }
 bagNameInput.addEventListener('input',validateBagName);
 function hasBagConfiguration(){
- return !!settings.bag_body_color || ['bag_model','capacity','main_capacity','putter_capacity','extra_capacity','bag_color']
+ return !!settings.updated_at || [...Object.keys(bagColorRoles),'bag_model','capacity','main_capacity','putter_capacity','extra_capacity','bag_color']
   .some(field=>settings[field]!==DEFAULT_BAG_SETTINGS[field]);
 }
 function paintBagIllustration(illustration,colors){
  for(const [field,property] of Object.entries(bagColorRoles)){
-  illustration.style.setProperty(property,colors[field] ?? BAG_COLORWAY[field]);
+  illustration.style.setProperty(property,colors[field]);
  }
 }
 const selectedBagColors=()=>Object.fromEntries([...bagColorInputs].map(input=>[input.name,input.value]));
@@ -291,8 +300,8 @@ function render() {
  const breakdown=`${settings.main_capacity ?? settings.capacity} main + ${settings.putter_capacity ?? 0} putter${settings.extra_capacity?' + '+settings.extra_capacity+' extra':''}`;
  $('#bagSlotMeter').title=breakdown;$('#bagPocketBreakdown').textContent=breakdown;
  $('#bagModelName').textContent=settings.bag_model;
- $('#editBagModel').textContent=hasBagConfiguration()?'Customize':'Create bag';
- paintBagIllustration($('#bagIllustration'),settings);
+ $('#editBagModel').textContent=hasBagConfiguration()?'Customize':'Save bag';
+ paintBagIllustration($('#bagIllustration'),bagBuilderColors(settings));
  $('#bagSlotProgress').max=settings.capacity;$('#bagSlotProgress').value=Math.min(count,settings.capacity);
  $('#bagCapacityNotice').hidden=count<settings.capacity;
  $('#bagCapacityNotice').textContent=count===settings.capacity?'Your bag is full. You can still add a disc.':'A little over capacity. Move a spare to Storage, or keep carrying it.';
@@ -523,15 +532,17 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#myBagC
 $('#editBagModel').addEventListener('click',()=>{
  if(!account?.user || loading || loadError || savingBag)return;
  const customize=hasBagConfiguration();
- $('#bagModelHeading').textContent=customize?'Customize your bag':'Create your bag';
- $('#saveBagModel').textContent=customize?'Save bag':'Create bag';
+ $('#bagModelHeading').textContent=customize?'Customize your bag':'Set up your bag';
  bagNameInput.value=settings.bag_model;
  validateBagName();
  slotInput.max=Math.max(settings.capacity,BAG_BUILDER_CAPACITY.max);
- slotInput.setCustomValidity('');
  slotInput.value=settings.capacity;
  updateBagSlots();
- for(const input of bagColorInputs)input.value=settings[input.name] ?? BAG_COLORWAY[input.name];
+ const colors=bagBuilderColors(settings);
+ for(const input of bagColorInputs){
+  input.defaultValue=colors[input.name];
+  input.value=input.defaultValue;
+ }
  paintBagIllustration($('#bagIllustrationPreview'),selectedBagColors());
  $('#bagModelStatus').textContent='';
  $('#saveBagModel').disabled=false;
@@ -558,8 +569,10 @@ $('#bagModelForm').addEventListener('submit',async event=>{
  $('#editBagModel').disabled=true;
  $('#bagModelStatus').textContent='Saving…';
  try{
+  const changedColors=Object.fromEntries([...bagColorInputs]
+   .filter(input=>input.value!==input.defaultValue).map(input=>[input.name,input.value]));
   const data=await api('','PUT',{
-   bag_model,capacity:slotInput.valueAsNumber,...selectedBagColors(),
+   bag_builder:true,bag_model,capacity:slotInput.valueAsNumber,...changedColors,
   });
   settings=data.bag;
   savingBag=false;

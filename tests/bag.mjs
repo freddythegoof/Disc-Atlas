@@ -333,6 +333,15 @@ test('bag builder saves slot capacity and all three colors per user',async()=>{
   assert.equal(before.bag_body_color,null);
   const legacy=await s.call('/api/bag','PUT',{bag_model:'Grip BX3',bag_color:'#436752'});
   assert.equal(legacy.status,200);
+  const noColors={bag_builder:true,bag_model:'Dynamic Discs Commander',capacity:23};
+  assert.equal((await s.call('/api/bag','PUT',noColors)).status,200);
+  const untouched=await current();
+  assert.deepEqual([untouched.main_capacity,untouched.putter_capacity,untouched.extra_capacity],[18,4,1]);
+  assert.deepEqual([untouched.bag_color,untouched.bag_body_color,untouched.bag_secondary_color,untouched.bag_trim_color],['#436752',null,null,null]);
+  const partial=await s.call('/api/bag','PUT',{...noColors,bag_secondary_color:'#D8A958'});
+  assert.equal(partial.status,200);
+  const changed=await current();
+  assert.deepEqual([changed.bag_color,changed.bag_body_color,changed.bag_secondary_color,changed.bag_trim_color],['#436752',null,'#d8a958',null]);
   const recolor=await s.call('/api/bag','PUT',{...builder,bag_model:'Weekend sling',capacity:23});
   assert.equal(recolor.status,200);
   const preserved=(await recolor.json()).bag;
@@ -365,6 +374,9 @@ test('bag builder saves slot capacity and all three colors per user',async()=>{
    assert.deepEqual([saved.main_capacity,saved.putter_capacity,saved.extra_capacity],expected);
   }
   assert.equal((await s.call('/api/bag','PUT',{bag_model:'Large legacy bag',capacity:97})).status,200);
+  const invalidSize=await s.call('/api/bag','PUT',{...noColors,capacity:53});
+  assert.equal(invalidSize.status,400);
+  assert.equal((await invalidSize.json()).error,'Choose 1 to 52 slots or keep your current 97.');
   assert.equal((await s.call('/api/bag','PUT',{...builder,capacity:97})).status,200,'An existing capacity outside the builder range can still be recolored');
   assert.equal((await current()).capacity,97);
   assert.equal((await s.call('/api/bag','PUT',{...builder,capacity:52})).status,200);

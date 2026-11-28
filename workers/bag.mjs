@@ -68,9 +68,9 @@ export function createBag(auth) {
      if(method==='PATCH'){
       changes=validateBagPreferences({...saved,...data});
       fields=['rack_style' in data?'rack_style':'sort_mode'];
-     }else if(colorFields.some(field=>field in data)){
+     }else if(data.bag_builder===true || colorFields.some(field=>Object.hasOwn(data,field))){
       changes=validateBagBuilder(data,saved);
-      fields=[...structureFields,...colorFields];
+      fields=[...structureFields,...colorFields.filter(field=>Object.hasOwn(changes,field))];
      }else{
       const preferences=['bag_color','sort_mode','rack_style'];
       const fallback=Object.fromEntries(preferences.map(field=>[field,saved[field]]));

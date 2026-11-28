@@ -11,7 +11,7 @@
    <span id="bagPocketBreakdown" class="bag-pocket-breakdown">16 main + 4 putter</span>
    <progress id="bagSlotProgress" aria-label="Disc slots used" max="20" value="0"></progress>
   </div>
-  <button id="editBagModel" type="button" class="pill-button">Create bag</button>
+  <button id="editBagModel" type="button" class="pill-button">Save bag</button>
  </div><div class="bag-sort-bar"><label for="bagSort">Sort discs</label><span class="dd-select dd-select-md"><select id="bagSort"><option value="speed">Speed</option><option value="stability">Stability</option><option value="custom">Custom</option></select><span class="dd-indicator dd-md" aria-hidden="true"><svg viewBox="0 0 10 6" focusable="false"><path d="M1 1.5L5 4.5L9 1.5"/></svg></span></span><div class="bag-type-out" role="group" aria-label="Pull out discs by type"><button type="button" data-type-out="distance" aria-pressed="false" disabled>Distance</button><button type="button" data-type-out="fairway" aria-pressed="false" disabled>Fairway</button><button type="button" data-type-out="mid" aria-pressed="false" disabled>Midrange</button><button type="button" data-type-out="putter" aria-pressed="false" disabled>Putter</button></div><span id="bagSortHint">Fastest first · stability within each speed</span></div><p id="bagCapacityNotice" role="status" hidden></p></div>
 <p id="myBagStatus" role="status" aria-live="polite"></p><div id="myBagLoadState" hidden><p id="myBagLoadMessage" role="status"></p><button id="retryMyBag" type="button" class="pill-button" hidden>Retry</button></div><figure id="bagScene" class="bag-scene" data-phase="closed" hidden><div class="bag-scene-glow" aria-hidden="true"></div><div data-bag-canvas class="bag-scene-canvas"></div><div class="bag-controls" role="group" aria-label="Bag controls" data-bag-controls><button type="button" class="pill-button bag-pocket-toggle" data-bag-pocket aria-expanded="true" aria-label="Putter pocket" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><clipPath id="bagPocketMouth"><rect width="20" height="9.5"/></clipPath><g clip-path="url(#bagPocketMouth)"><path class="bag-pocket-putters" d="M7 4.5v6M10 3.5v7M13 4.5v6"/></g><path d="M3.5 9.5v5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-5z"/></svg><span class="bag-pocket-long">Putter pocket</span><span class="bag-pocket-short" aria-hidden="true">Putters</span></button><button type="button" class="pill-button" data-bag-toggle aria-expanded="false">Open bag</button></div><div id="bagLiftInfo" data-bag-lift-info class="bag-lift-info" data-visible="false" aria-hidden="true"><strong></strong><span></span><p data-lift-note hidden></p><b data-lift-bias hidden></b><small>Click to slide it out</small></div><figcaption><span>Ready for your next round.</span></figcaption><button id="bagTipsButton" class="bag-tips-button" type="button" aria-label="Bag tips" aria-haspopup="dialog" aria-expanded="false" aria-controls="bagTips"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.1-2.6 3.7M12 17h.01"/></svg></button><section id="bagTips" class="bag-tips" popover="manual" role="dialog" aria-labelledby="bagTipsTitle"><div class="bag-tips-head"><h2 id="bagTipsTitle">Bag tips</h2><button id="closeBagTips" type="button" aria-label="Close bag tips">×</button></div><div class="bag-tips-copy"><p>Hover a disc to see its name; hover or tap a name for its numbers, and click that card for the full details. With the details open, click any other disc or its name to switch to it. Click a disc to slide it out; it stays out until you click it again. Out discs rest in columns beside the bag, each with its name: the less overstable half on the left, the more overstable half on the right, faster discs higher. The type buttons beside the sort pull out every distance driver, fairway, midrange or putter at once and put them back on a second click; Dump bag takes every disc out at once, and Return all puts every one back. Drag sideways to spin the bag (from anywhere on it, discs included); flick it and it coasts, and it stays where it stops. Putter pocket tucks the putters down into their pocket and brings them back up, with the bag left open. Zoom with the + and − buttons under the bag, pinch, or Ctrl + scroll.</p></div></section><p data-bag-overflow class="micro"></p></figure><section id="allDiscsGallery" class="all-discs-gallery" aria-label="All owned discs" hidden>
  <div class="album-filters collection-rack-picker" role="group" aria-label="Filter collection by disc class"><button type="button" data-album-filter="all" aria-pressed="true">All</button><button type="button" data-album-filter="distance" aria-pressed="false">Drivers</button><button type="button" data-album-filter="fairway" aria-pressed="false">Fairways</button><button type="button" data-album-filter="mid" aria-pressed="false">Midranges</button><button type="button" data-album-filter="putter" aria-pressed="false">Putters</button></div>
@@ -32,8 +32,8 @@
  <symbol id="bagIllustrationShape" viewBox="0 0 120 108">
   <ellipse cx="60" cy="97" rx="48" ry="5" fill="#111820" opacity=".16"/>
   <path d="M45 24v-5a10 10 0 0 1 10-10h10a10 10 0 0 1 10 10v5" fill="none" stroke="var(--bag-trim)" stroke-width="6"/>
-  <path d="M22 47h6l-2 44h-7a8 8 0 0 1-8-8l2-24a13 13 0 0 1 9-12zm76 0h-6l2 44h7a8 8 0 0 0 8-8l-2-24a13 13 0 0 0-9-12z" fill="var(--bag-body)" stroke="#182029" stroke-opacity=".35"/>
-  <path d="M26 40a23 23 0 0 1 23-22h22a23 23 0 0 1 23 22l4 43a13 13 0 0 1-13 14H35a13 13 0 0 1-13-14z" fill="var(--bag-body)" stroke="#182029" stroke-opacity=".45" stroke-width="1.5"/>
+  <path d="M22 47h6l-2 44h-7a8 8 0 0 1-8-8l2-24a13 13 0 0 1 9-12zm76 0h-6l2 44h7a8 8 0 0 0 8-8l-2-24a13 13 0 0 0-9-12z" fill="var(--bag-body)" stroke="var(--bag-outline)" stroke-opacity=".65"/>
+  <path d="M26 40a23 23 0 0 1 23-22h22a23 23 0 0 1 23 22l4 43a13 13 0 0 1-13 14H35a13 13 0 0 1-13-14z" fill="var(--bag-body)" stroke="var(--bag-outline)" stroke-opacity=".65" stroke-width="1.5"/>
   <path d="M32 45c1-12 8-19 19-20h18c11 1 18 8 19 20m-60 5-3 31m67-31 3 31" fill="none" stroke="#fff" stroke-opacity=".19" stroke-linecap="round"/>
   <path d="M42 57h36a10 10 0 0 1 10 10v14a9 9 0 0 1-9 9H41a9 9 0 0 1-9-9V67a10 10 0 0 1 10-10z" fill="var(--bag-secondary)" stroke="#182029" stroke-opacity=".35"/>
   <path d="M35 42c6-5 14-7 25-7s19 2 25 7M38 68h44m-8 0v5M30 91l4 3h52l4-3m-76-23 8 1m84-1-8 1" fill="none" stroke="var(--bag-trim)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -41,12 +41,13 @@
 </svg>
 <dialog id="bagModelDialog" class="bag-sheet" aria-labelledby="bagModelHeading">
  <button class="close" type="button" data-bag-close aria-label="Close bag builder">×</button>
- <h2 id="bagModelHeading">Create your bag</h2>
+ <h2 id="bagModelHeading">Set up your bag</h2>
  <form id="bagModelForm">
   <div class="bag-builder-fields">
    <label class="profile-field">Bag name<input id="customBagName" maxlength="80" required></label>
-   <label class="profile-field">Disc slots<input id="bagCapacity" type="number" step="1" inputmode="numeric" aria-describedby="bagBuilderSlotHint bagBuilderSlotWarning" required></label>
+   <label class="profile-field">Disc slots<input id="bagCapacity" type="number" step="1" inputmode="numeric" aria-describedby="bagBuilderSlotHint bagBuilderSlotError bagBuilderSlotWarning" required></label>
    <small id="bagBuilderSlotHint">Typical sizes · Pocket 5–8, backpack 15–25, cart 25+</small>
+   <p id="bagBuilderSlotError" role="status"></p>
    <p id="bagBuilderSlotWarning" role="status"></p>
   </div>
   <div class="bag-builder-colorway">
@@ -61,7 +62,7 @@
   <p id="bagModelStatus" role="status"></p>
   <div class="sheet-actions">
    <button type="button" class="pill-button" data-bag-close>Cancel</button>
-   <button id="saveBagModel" type="submit" class="pill-button primary">Create bag</button>
+   <button id="saveBagModel" type="submit" class="pill-button primary">Save bag</button>
   </div>
  </form>
 </dialog>
