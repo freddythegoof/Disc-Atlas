@@ -75,7 +75,8 @@ try {
  await card.waitFor();assert.match(await card.innerText(),/Buzzz/);assert.match(await card.innerText(),/ESP/);assert.match(await card.innerText(),/Oct 8, 2026/);assert.match(await card.innerText(),/Maple Hill/);assert.match(await card.innerText(),/Hole 8/);
  assert.equal(await card.locator('.bag-memorial-story').textContent(),story);
  assert.equal(await card.locator('gone').count(),0,'Stories render as text');
- assert.equal(await page.locator('#bagLineup .my-bag-disc').count(),1);assert.equal(await page.locator('#bagStorage .my-bag-disc').count(),1);
+ assert.equal(await page.locator('#bagLineup .my-bag-disc').count(),1);await page.locator('[data-bag-view="gallery"]').click();
+ assert.ok(await page.locator(`[data-gallery-disc="${stored.id}"]`).isVisible());
  assert.match(await page.locator('#bagSlotMeter').textContent(),/^1 \/ 20$/);
  await page.getByRole('radio',{name:'My Map',exact:true}).click();
  await page.waitForFunction(id=>myMap && filtered.length===1 && filtered[0].id===id,minimal.mold_id);

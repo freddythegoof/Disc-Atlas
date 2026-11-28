@@ -118,9 +118,9 @@ try {
  await p.evaluate(() => window.dispatchEvent(new CustomEvent('atlas-disc-saved', {detail: {disc: {mold_id: '3d60892b6812', in_bag: true, status: 'active'}, edited: false}})));
  await p.waitForTimeout(300); assert.equal(await cheered(), false, 'a cancelled sheet, then a save from elsewhere: no cheer');
  await p.getByRole('button', {name: 'Add Wraith to bag', exact: true}).first().click(); await sheet.waitFor();
- await p.locator('#bagDestination').selectOption('storage'); await p.locator('#saveDisc').click(); await sheet.waitFor({state: 'hidden'});
- await p.waitForTimeout(400); assert.equal(await cheered(), false, 'saved to Storage: not bagged, no cheer');
- assert.equal(bagItems.at(-1).in_bag, false, 'the Wraith went to Storage');
+ await p.locator('#bagDestination').selectOption('lost'); await p.locator('#saveDisc').click(); await sheet.waitFor({state: 'hidden'});
+ await p.waitForTimeout(400); assert.equal(await cheered(), false, 'saved to Lost: no cheer');
+ assert.equal(bagItems.at(-1).status, 'lost', 'the Wraith went to Lost');
  // A failed question leaves him in the tree; a real bag add is newer news and lifts him out.
  await ask(p, 'Please fail now'); await waitMood(p, 'error', 3000);
  await p.getByRole('button', {name: 'Add Destroyer to bag', exact: true}).first().click(); await sheet.waitFor();
@@ -130,7 +130,7 @@ try {
  await p.waitForTimeout(600); await shot(p, 'celebrating');
  await p.waitForFunction(() => !/celebrating/.test(document.querySelector('#coachHyzer canvas').getAttribute('aria-label')), null, {timeout: 5000});
  const cheerFor = Date.now() - cheer; assert.ok(cheerFor > 2500 && cheerFor < 3800, `cheers about 3 s (${cheerFor} ms)`);
- check('celebrating only when a coach-named disc is saved into the bag from its button (not on cancel, Storage, or a save from elsewhere), for 3 s, even straight after an error');
+ check('celebrating only when a coach-named disc is saved into the bag from its button (not on cancel, Lost, or a save from elsewhere), for 3 s, even straight after an error');
 
  // His voice: one fixed line per coach event, in his line under the title and never in the coach's answers.
  assert.deepEqual(await p.evaluate(() => window.hyzerLines), [

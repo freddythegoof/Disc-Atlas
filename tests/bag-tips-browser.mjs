@@ -93,7 +93,7 @@ try {
   await page.emulateMedia({reducedMotion:'reduce'});await open();
   assert.equal(await panel.evaluate(n=>getComputedStyle(n).scale),'none','Reduced motion uses shared opacity-only policy');
   await page.keyboard.press('Escape');await closed();
-  assert.ok((await page.locator('#storageSceneHint').textContent()).startsWith('Every Storage disc stands in a slot'));
+  assert.equal(await page.locator('#storageSceneHint').count(),0);
   assert.ok((await page.locator('#lostSceneHint').textContent()).length>0);
   console.log(`PASS ${width}×${height}: hidden, exact text, close/Esc/outside/toggle, focus, geometry, disc pull/return, reload`);
   await context.close();

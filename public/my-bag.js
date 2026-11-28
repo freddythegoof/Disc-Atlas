@@ -1,12 +1,11 @@
-import {plasticOptions,defaultDiscDetails,wearLabel,bagClass,validateDiscDetails,validateLostDetails,plasticColor,bagComparator,bagPocketCapacities,bagBuilderCapacityError,bagBuilderColors,stabilityBiasLabel,pocketLabel,POCKETS,defaultPocket,BAG_BUILDER_CAPACITY,DEFAULT_BAG_SETTINGS,rackStyle,stampChoiceOf,renderFinish,FINISH_OPACITY,seeThroughPlastic} from './bag-values.js';
+import {plasticOptions,defaultDiscDetails,wearLabel,bagClass,validateDiscDetails,validateLostDetails,plasticColor,bagComparator,bagPocketCapacities,bagBuilderCapacityError,bagBuilderColors,stabilityBiasLabel,pocketLabel,POCKETS,defaultPocket,BAG_BUILDER_CAPACITY,DEFAULT_BAG_SETTINGS,stampChoiceOf,renderFinish,FINISH_OPACITY,seeThroughPlastic} from './bag-values.js';
 import {BagScene} from './bag-scene.js';
 import {moldShifts,personalPositions} from './personal-lens.js';
 import {DEMO_BAG,DEMO_DISCS} from './bag-demo.js';
 import {isOvermold,overmoldColors,bagRimColor} from './disc3d/overmold.mjs';
 import {isHalo,haloBand,haloModel} from './disc3d/halo.mjs';
-import {StorageScene,LostScene} from './collection-scenes.js';
+import {LostScene} from './collection-scenes.js';
 import {createPhotoEditor,photoURL} from './disc-photo.mjs';
-import {rackOrder} from './collection3d/rack-layout.mjs';
 import {AllDiscsGallery} from './all-discs-gallery.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,9 +61,15 @@ const selectedBagColors=()=>Object.fromEntries([...bagColorInputs].map(input=>[i
 let discEditSequence=0;
 let savingBag=false;
 let colorCustomized=false,rimCustomized=false,ordering=false,dragging=null,mapOpen=false,myMapKey='';
-// The section above (Bag, My Map, Storage, Gallery or Lost) and the list below (Bag, Storage or Lost).
+// The section above (Bag, My Map, Gallery or Lost) and the list below (Bag or Lost).
 let bagView='bag',listView='bag',removeOrigin=null;
-const gallery=new AllDiscsGallery($('#allDiscsGallery'),{lookup:id=>mold(id)});
+const gallery=new AllDiscsGallery($('#allDiscsGallery'),{
+ lookup:id=>mold(id),
+ move:(item,button)=>void moveDisc(item.id,button),
+ edit:item=>void openDisc(mold(item.mold_id),item),
+ remove:item=>openRemove(item,'gallery'),
+ details:item=>openBagDetail(mold(item.mold_id),item),
+});
 // A photo starts the disc matched: its plate colour becomes the disc's colour, so the rim and edges agree
 // with the photographed plate. The colour stays editable; removing that photo in the same sheet restores
 // the colour it replaced, unless it was changed by hand since.
@@ -161,7 +166,7 @@ const isDemo = () => !!account && !account.user;
 function showDemo(){if(isDemo() && items!==DEMO_DISCS){items=DEMO_DISCS;settings=DEMO_BAG;}}
 const name = d => d?.catalogName || d?.name || 'Catalog mold unavailable';
 // The atlas shows the signed-in player's bag in its own colors: one color per mold, from its
-// first copy in bag order. Storage discs are not in the bag.
+// first copy in bag order.
 let bagColorMap=new Map(),bagRimColorMap=new Map(),bagPhotoMap=new Map(),bagHaloMap=new Map(),bagHaloModelMap=new Map(),bagFinishMap=new Map(),bagTrueColorMap=new Map(),bagOpacityMap=new Map(),bagStampMap=new Map(),bagColorKey='[]';
 function publishBagColors(){
  const bagged=account?.user?items.filter(i=>i.in_bag!==false && i.status!=='lost' && mold(i.mold_id)).sort(bagComparator(settings.sort_mode,mold)):[],next=new Map(),rims=new Map(),photos=new Map(),halos=new Map(),models=new Map(),finishes=new Map(),trueColors=new Map(),opacities=new Map(),stamps=new Map();
@@ -172,21 +177,14 @@ function publishBagColors(){
  window.dispatchEvent(new CustomEvent('atlas-bag-change'));
 }
 const scene=new BagScene($('#bagScene'),{lookup:mold,inspect:openBagDetail,deselect:closeBagDetail});
-// Storage racks and the lost-disc graveyard: their 3D loads only when their tab first shows.
-const storageScene=new StorageScene($('#storageScene'),{lookup:mold,name,
- moveToBag:(item,button)=>void moveDisc(item.id,button),
- details:item=>openBagDetail(mold(item.mold_id),item),
- remove:item=>openRemove(item,'card'),
- chooseStyle:key=>void chooseRackStyle(key)});
 const lostScene=new LostScene($('#lostScene'),{lookup:mold,name,classOf:bagClass,
  found:(item,button)=>void foundDisc(item.id,button),pending:id=>pendingFound.has(id)});
-const storedItems=()=>rackOrder(items.filter(i=>i.in_bag===false && i.status!=='lost'),{classOf:i=>bagClass(mold(i.mold_id)),compare:bagComparator(settings.sort_mode,mold)});
 const lostItems=()=>items.filter(i=>i.status==='lost').sort((a,b)=>b.lostDate.localeCompare(a.lostDate) || a.id.localeCompare(b.id));
 // Focus the first of these that is on screen (rows in a hidden list don't count).
 function focusFirst(...selectors){for(const selector of selectors){const node=selector && $(selector);if(node?.checkVisibility() && !node.disabled){node.focus({preventScroll:true});return node;}}return null;}
 // The row after this one in its own list (or before it, at the end), to keep focus nearby when it leaves.
 function neighborOf(id){
- const row=$(`#myBagContents [data-disc-id="${CSS.escape(id)}"],#myBagContents [data-memorial-id="${CSS.escape(id)}"]`),list=row?.closest('#bagLineup,#bagStorage,#bagMemorial');if(!list)return null;
+ const row=$(`#myBagContents [data-disc-id="${CSS.escape(id)}"],#myBagContents [data-memorial-id="${CSS.escape(id)}"]`),list=row?.closest('#bagLineup,#bagMemorial');if(!list)return null;
  const rows=[...list.querySelectorAll('[data-disc-id],[data-memorial-id]')],i=rows.indexOf(row),next=rows[i+1]||rows[i-1];
  return next?(next.dataset.discId||next.dataset.memorialId):null;
 }
@@ -211,7 +209,7 @@ function bagDetailMarkup(d){
  const item=detailItem?.mold_id===d.id?detailItem:mapOpen?bagged().find(i=>i.mold_id===d.id):null;if(!active || !item)return '';
  const rated=d.speed!=null,index=rated?Math.max(0,Math.min(100,50+10*(d.turn+d.fade))):null;
  const shift=mapOpen && rated?moldShifts(bagged().filter(i=>i.mold_id===d.id)).get(d.id):0,personal=Math.round(Math.max(0,Math.min(100,index+shift)));
- return `<section class="bag-detail-personal" aria-labelledby="bagDetailTitle"><div class="bag-detail-heading">${window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity)}<div><h3 id="bagDetailTitle">${isDemo()?'Sample disc':'Your disc'}</h3><span>${item.in_bag===false?'In Storage':pocketLabel(item.pocket)}</span></div></div><dl class="bag-detail-facts"><div><dt>Plastic</dt><dd>${esc(item.plastic)}</dd></div><div><dt>Weight</dt><dd>${item.weight_g} g</dd></div><div><dt>Wear</dt><dd>${item.wear}/10 · ${wearLabel(item.wear)}</dd></div>${item.stability_bias?`<div><dt>This copy</dt><dd>${stabilityBiasLabel(item.stability_bias)}</dd></div>`:''}${shift && personal!==index?`<div><dt>On your map</dt><dd>Stability ${personal} · consensus ${index}</dd></div>`:''}</dl><h4>Personal notes</h4>${item.notes?`<p class="bag-detail-notes">${esc(item.notes)}</p>`:'<p class="bag-detail-notes is-empty">No notes yet.</p>'}<div class="bag-detail-actions"><button type="button" class="wide bag-detail-atlas" data-show-on-atlas="${esc(d.id)}" ${rated?'':'disabled aria-describedby="bagDetailUnmapped"'}>Show on Atlas ↗</button>${isDemo()?'':`<button type="button" class="wide bag-detail-edit" data-bag-detail-edit="${esc(item.id)}">Edit disc</button>`}</div>${rated?'':'<p id="bagDetailUnmapped" class="micro">Not on the map yet: this mold has no flight ratings.</p>'}</section>`;
+ return `<section class="bag-detail-personal" aria-labelledby="bagDetailTitle"><div class="bag-detail-heading">${window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity)}<div><h3 id="bagDetailTitle">${isDemo()?'Sample disc':'Your disc'}</h3><span>${item.in_bag===false?'Out of bag':pocketLabel(item.pocket)}</span></div></div><dl class="bag-detail-facts"><div><dt>Plastic</dt><dd>${esc(item.plastic)}</dd></div><div><dt>Weight</dt><dd>${item.weight_g} g</dd></div><div><dt>Wear</dt><dd>${item.wear}/10 · ${wearLabel(item.wear)}</dd></div>${item.stability_bias?`<div><dt>This copy</dt><dd>${stabilityBiasLabel(item.stability_bias)}</dd></div>`:''}${shift && personal!==index?`<div><dt>On your map</dt><dd>Stability ${personal} · consensus ${index}</dd></div>`:''}</dl><h4>Personal notes</h4>${item.notes?`<p class="bag-detail-notes">${esc(item.notes)}</p>`:'<p class="bag-detail-notes is-empty">No notes yet.</p>'}<div class="bag-detail-actions"><button type="button" class="wide bag-detail-atlas" data-show-on-atlas="${esc(d.id)}" ${rated?'':'disabled aria-describedby="bagDetailUnmapped"'}>Show on Atlas ↗</button>${isDemo()?'':`<button type="button" class="wide bag-detail-edit" data-bag-detail-edit="${esc(item.id)}">Edit disc</button>`}</div>${rated?'':'<p id="bagDetailUnmapped" class="micro">Not on the map yet: this mold has no flight ratings.</p>'}</section>`;
 }
 function detailAppearance(d){
  const item=detailItem?.mold_id===d.id?detailItem:mapOpen?bagged().find(i=>i.mold_id===d.id):null;
@@ -254,11 +252,10 @@ function sync(data) {
  showDemo();render();if(changed && data.user)void loadBag();
 }
 // Each view has its own page header. Bag (and My Map, which plots the bag) carries the bag's count under
-// it; Storage and Lost bring their own counts in their scenes.
+// it. Lost brings its own count in the memorial.
 const HEADERS={
  bag:['YOUR EVERYDAY LINEUP','My Bag','Your discs. Ready for the round.'],
- storage:['OFF THE COURSE','Storage','Every disc you own but don’t carry, racked and ready.'],
- gallery:['YOUR COLLECTION','Gallery','Every disc in your collection, one at a time.'],
+ gallery:['YOUR COLLECTION','Gallery','Every disc in your collection.'],
  lost:['IN MEMORIAM','Lost','The discs that didn’t come home, and how they went.'],
 };
 function renderHeader(demo){
@@ -271,29 +268,28 @@ function render() {
  // Until the account check answers, the teaser holds the place; signed out, the demo bag shows.
  $('#myBagTeaser').hidden=shown;$('#myBagDemo').hidden=!demo;renderHeader(demo);
  $('#myBagTeaserStatus').textContent='Checking your account…';
- $('#myBagTools').hidden=!shown || bagView==='storage' || bagView==='gallery' || bagView==='lost';
+ $('#myBagTools').hidden=!shown || bagView==='gallery' || bagView==='lost';
  $('#editBagModel').hidden=demo || bagView!=='bag';
  $('#bagIllustration').toggleAttribute('hidden',bagView!=='bag');
  $('#myBagContents').hidden=!shown || loading || !!loadError;
  $('#myBagLoadState').hidden=!signedIn || (!loading && !loadError);
  $('#myBagLoadMessage').textContent=loading?'Loading your bag…':loadError;$('#retryMyBag').hidden=!loadError;
  $('#addBagDisc').hidden=!signedIn;
- const bagged=items.filter(i=>i.in_bag!==false).sort(bagComparator(settings.sort_mode,mold)),stored=items.filter(i=>i.in_bag===false && i.status!=='lost'),count=bagged.length;
+ const bagged=items.filter(i=>i.in_bag!==false).sort(bagComparator(settings.sort_mode,mold)),count=bagged.length;
  $('#bagSort').value=settings.sort_mode || 'speed';$('#bagSort').disabled=loading || !!loadError || ordering;
  $('#bagSortHint').textContent=settings.sort_mode==='custom'?'Drag the grip, or use Move earlier / later.':settings.sort_mode==='stability'?'Most stable first · shared atlas index':'Fastest first · stability within each speed';
  $('#bagScene').hidden=!shown || loading || !!loadError || bagView!=='bag';
  if($('#bagScene').hidden)closeBagTips(false);
  $('#myBagViews').hidden=!signedIn;$('.bag-sort-bar').hidden=bagView!=='bag';$('.bag-sort-bar').toggleAttribute('data-demo',!!demo);
  for(const button of $('#myBagViews').querySelectorAll('[data-bag-view]')){const on=button.dataset.bagView===bagView;button.setAttribute('aria-checked',String(on));button.tabIndex=on?0:-1;}
- $('#myBagContents').hidden||=mapOpen;$('#myMapPanel').hidden=!signedIn || loading || !!loadError || !mapOpen;syncMyMap();
- // One list at a time: the picker chooses Bag, Storage or Lost (the demo has no Lost list).
+ $('#myBagContents').hidden||=mapOpen || bagView==='gallery';$('#myMapPanel').hidden=!signedIn || loading || !!loadError || !mapOpen;syncMyMap();
+ // The demo only shows the Bag list.
  if(demo && listView==='lost')listView='bag';
  const lost=items.filter(i=>i.status==='lost');
- $('#bagListPicker').hidden=$('#myBagContents').hidden;$('#bagListPicker [data-bag-list="lost"]').hidden=!!demo;
+ $('#bagListPicker').hidden=demo || $('#myBagContents').hidden;$('#bagListPicker [data-bag-list="lost"]').hidden=!!demo;
  for(const button of $('#bagListPicker').querySelectorAll('[data-bag-list]')){const on=button.dataset.bagList===listView;button.setAttribute('aria-checked',String(on));button.tabIndex=on?0:-1;}
- $('#bagListPicker [data-list-count="bag"]').textContent=count;$('#bagListPicker [data-list-count="storage"]').textContent=stored.length;$('#bagListPicker [data-list-count="lost"]').textContent=lost.length;
- const ready=signedIn && !loading && !loadError && active;storageScene.setStyle(settings.rack_style);
- storageScene.sync(ready && bagView==='storage',ready && bagView==='storage'?storedItems():[]);
+ $('#bagListPicker [data-list-count="bag"]').textContent=count;$('#bagListPicker [data-list-count="lost"]').textContent=lost.length;
+ const ready=signedIn && !loading && !loadError && active;
  gallery.sync(ready && bagView==='gallery',items);
  lostScene.sync(ready && bagView==='lost',ready && bagView==='lost'?lostItems():[]);
  $('#bagSlotMeter').textContent=`${count} / ${settings.capacity}`;
@@ -304,20 +300,16 @@ function render() {
  paintBagIllustration($('#bagIllustration'),bagBuilderColors(settings));
  $('#bagSlotProgress').max=settings.capacity;$('#bagSlotProgress').value=Math.min(count,settings.capacity);
  $('#bagCapacityNotice').hidden=count<settings.capacity;
- $('#bagCapacityNotice').textContent=count===settings.capacity?'Your bag is full. You can still add a disc.':'A little over capacity. Move a spare to Storage, or keep carrying it.';
+ $('#bagCapacityNotice').textContent=count===settings.capacity?'Your bag is full. You can still add a disc.':'A little over capacity. Take a spare out of your bag, or keep carrying it.';
  $('#editBagModel').disabled=loading || !!loadError || ordering || savingBag;
  if(!shown || loading || loadError){$('#myBagContents').replaceChildren();return;}
  scene.update(items,settings);if(active && bagView==='bag')void scene.reveal();refreshBagDetail();
- const groups=[['distance','Distance drivers'],['fairway','Fairway drivers'],['mid','Midranges'],['putter','Putters'],['unknown','Unclassified discs']];
- const grouped=(collection,ordered=false)=>(ordered?[['lineup','Bag discs']]:groups).map(([key,label])=>{
-  const rows=ordered?collection:collection.filter(i=>bagClass(mold(i.mold_id))===key).sort(bagComparator(settings.sort_mode,mold));if(!rows.length)return '';
-  return `<section class="my-bag-group ${ordered?'bag-ordered-list':''}" style="--bag-class:var(--${key==='unknown'?'muted':key})" aria-label="${label}">${ordered?'':`<div class="bag-group-heading"><h2>${label}</h2><span>${rows.length}</span></div>`}${rows.map(i=>{
+ const lineup=bagged.map((i,position)=>{
    const d=mold(i.mold_id), rated=d?.speed!=null, index=rated?Math.max(0,Math.min(100,50+10*(d.turn+d.fade))):null;
-   const manual=ordered && settings.sort_mode==='custom',position=rows.indexOf(i);
-   return `<article class="my-bag-disc" data-disc-id="${i.id}">${window.DiscThumbnails.markup(d,i.color||'#e6c668',bagRimColor(i),photoURL(i),haloBand(i),haloModel(i),renderFinish(i),i.photo_true_color,stampChoiceOf(i),i.finish_opacity)}<div class="my-bag-disc-copy"><button class="my-bag-disc-name" data-bag-inspect="${esc(i.id)}" ${d?'':'disabled'}>${esc(name(d))}</button><span class="my-bag-brand">${esc(d?.brand || 'Saved disc')}</span><div class="my-bag-disc-details"><span>${esc(i.plastic)}</span><span>${i.weight_g} g</span><span class="wear-badge" data-beat="${i.wear<=2}">${i.wear}/10 · ${wearLabel(i.wear)}</span>${demo?`<span class="bag-pocket-text">${i.in_bag===false?'Storage':pocketLabel(i.pocket)}</span>`:`<label class="bag-pocket-inline"><span class="bag-sr">Pocket for ${esc(name(d))}</span><span class="dd-select dd-select-sm"><select data-bag-pocket="${i.id}" ${ordering||pendingPockets.has(i.id)?'disabled':''}>${POCKETS.map(([value,label])=>`<option value="${value}"${(pendingPockets.get(i.id) ?? i.pocket)===value?' selected':''}>${label}</option>`).join('')}</select>${window.DropdownIndicator.indicator('sm')}</span></label>`}${i.stability_bias?`<span class="bag-bias-label">${stabilityBiasLabel(i.stability_bias)}</span>`:''}</div>${i.notes?`<p class="my-bag-notes">${esc(i.notes)}</p>`:''}</div><div class="bag-consensus"><strong>${rated?[d.speed,d.glide,d.turn,d.fade].join(' / '):'Unrated'}</strong><small>${rated?'Consensus · stability '+index+'/100':'Consensus unavailable'}</small></div>${demo?'':`<div class="my-bag-disc-actions"><button type="button" data-bag-move="${i.id}" aria-label="${i.in_bag===false?'Bag':'Store'} ${esc(name(d))}">${i.in_bag===false?'Move to bag':'Store'}</button><button type="button" data-bag-edit="${i.id}" aria-label="Edit ${esc(name(d))}">Edit</button>${i.in_bag!==false?`<button type="button" data-bag-lost="${i.id}" aria-label="Mark ${esc(name(d))} lost">Lost</button>`:''}<button type="button" data-bag-remove="${i.id}" aria-label="Remove ${esc(name(d))}">Remove</button></div>`}${manual?`<div class="bag-reorder-controls"><button type="button" data-bag-drag="${i.id}" aria-label="Drag ${esc(name(d))} to reorder" aria-describedby="bagSortHint" ${ordering?'disabled':''}>⠿</button><button type="button" data-bag-earlier="${i.id}" aria-label="Move ${esc(name(d))} earlier" ${ordering||position===0?'disabled':''}>↑</button><button type="button" data-bag-later="${i.id}" aria-label="Move ${esc(name(d))} later" ${ordering||position===rows.length-1?'disabled':''}>↓</button></div>`:''}</article>`;
-  }).join('')}</section>`;
+   const manual=settings.sort_mode==='custom';
+   return `<article class="my-bag-disc" data-disc-id="${i.id}">${window.DiscThumbnails.markup(d,i.color||'#e6c668',bagRimColor(i),photoURL(i),haloBand(i),haloModel(i),renderFinish(i),i.photo_true_color,stampChoiceOf(i),i.finish_opacity)}<div class="my-bag-disc-copy"><button class="my-bag-disc-name" data-bag-inspect="${esc(i.id)}" ${d?'':'disabled'}>${esc(name(d))}</button><span class="my-bag-brand">${esc(d?.brand || 'Saved disc')}</span><div class="my-bag-disc-details"><span>${esc(i.plastic)}</span><span>${i.weight_g} g</span><span class="wear-badge" data-beat="${i.wear<=2}">${i.wear}/10 · ${wearLabel(i.wear)}</span>${demo?`<span class="bag-pocket-text">${i.in_bag===false?'Out of bag':pocketLabel(i.pocket)}</span>`:`<label class="bag-pocket-inline"><span class="bag-sr">Pocket for ${esc(name(d))}</span><span class="dd-select dd-select-sm"><select data-bag-pocket="${i.id}" ${ordering||pendingPockets.has(i.id)?'disabled':''}>${POCKETS.map(([value,label])=>`<option value="${value}"${(pendingPockets.get(i.id) ?? i.pocket)===value?' selected':''}>${label}</option>`).join('')}</select>${window.DropdownIndicator.indicator('sm')}</span></label>`}${i.stability_bias?`<span class="bag-bias-label">${stabilityBiasLabel(i.stability_bias)}</span>`:''}</div>${i.notes?`<p class="my-bag-notes">${esc(i.notes)}</p>`:''}</div><div class="bag-consensus"><strong>${rated?[d.speed,d.glide,d.turn,d.fade].join(' / '):'Unrated'}</strong><small>${rated?'Consensus · stability '+index+'/100':'Consensus unavailable'}</small></div>${demo?'':`<div class="my-bag-disc-actions"><button type="button" data-bag-move="${i.id}" aria-label="Take ${esc(name(d))} out of bag">Take out</button><button type="button" data-bag-edit="${i.id}" aria-label="Edit ${esc(name(d))}">Edit</button>${i.in_bag!==false?`<button type="button" data-bag-lost="${i.id}" aria-label="Mark ${esc(name(d))} lost">Lost</button>`:''}<button type="button" data-bag-remove="${i.id}" aria-label="Remove ${esc(name(d))}">Remove</button></div>`}${manual?`<div class="bag-reorder-controls"><button type="button" data-bag-drag="${i.id}" aria-label="Drag ${esc(name(d))} to reorder" aria-describedby="bagSortHint" ${ordering?'disabled':''}>⠿</button><button type="button" data-bag-earlier="${i.id}" aria-label="Move ${esc(name(d))} earlier" ${ordering||position===0?'disabled':''}>↑</button><button type="button" data-bag-later="${i.id}" aria-label="Move ${esc(name(d))} later" ${ordering||position===count-1?'disabled':''}>↓</button></div>`:''}</article>`;
  }).join('');
- $('#myBagContents').innerHTML=`<section id="bagLineup" aria-labelledby="bagLineupTitle" ${listView==='bag'?'':'hidden'}><div class="bag-section-heading"><h2 id="bagLineupTitle">Bag</h2><span>${count} ${count===1?'disc':'discs'} for the round</span></div>${count?grouped(bagged,true):'<div id="myBagEmpty" class="my-bag-empty"><h3>Your bag is empty.</h3><p>Add a disc from the Directory, or bring one over from Storage.</p><button id="emptyBagDirectory" class="pill-button primary" type="button">Explore the Directory ↗</button></div>'}</section><section id="bagStorage" aria-labelledby="bagStorageTitle" ${listView==='storage'?'':'hidden'}><div class="bag-section-heading"><h2 id="bagStorageTitle">Storage</h2><span>${stored.length} ${stored.length===1?'disc':'discs'} off the course</span></div><p class="bag-storage-note">The backups, the experiments, the ones waiting for their next round.</p>${stored.length?grouped(stored):'<div id="bagStorageEmpty" class="bag-storage-empty"><p>No discs in Storage yet. Tap Store on a disc to give it a rest.</p></div>'}</section>${demo?'':memorialWall()}`;
+ $('#myBagContents').innerHTML=`<section id="bagLineup" aria-labelledby="bagLineupTitle" ${listView==='bag'?'':'hidden'}><div class="bag-section-heading"><h2 id="bagLineupTitle">Bag</h2><span>${count} ${count===1?'disc':'discs'} for the round</span></div>${count?`<div class="my-bag-group bag-ordered-list">${lineup}</div>`:'<div id="myBagEmpty" class="my-bag-empty"><h3>Your bag is empty.</h3><p>Add a disc from the Directory, or add one from your Gallery.</p><button id="emptyBagDirectory" class="pill-button primary" type="button">Explore the Directory ↗</button></div>'}</section>${memorialWall()}`;
  window.DiscThumbnails.observe($('#myBagContents'),mold,{personal:true});
 }
 function memorialWall(){
@@ -334,7 +326,7 @@ function activateBag() {
  history.replaceState(null,'','/?bag=1');render();window.scrollTo(0,0);
 }
 function leaveBag(view) {
- active=false;gallery.sync(false,[]);syncMyMap();scene.release();storageScene.sync(false,[]);lostScene.sync(false,[]);undockDetail();$('#myBagView').hidden=true;$('main').hidden=false;$('#bagTab').classList.remove('active');
+ active=false;gallery.sync(false,[]);syncMyMap();scene.release();lostScene.sync(false,[]);undockDetail();$('#myBagView').hidden=true;$('main').hidden=false;$('#bagTab').classList.remove('active');
  for(const id of ['mapTab','listTab','bagTab'])$('#'+id).setAttribute('aria-current',id===(view==='map'?'mapTab':'listTab')?'page':'false');
  history.replaceState(null,'','/');setView(view);
 }
@@ -359,8 +351,7 @@ function syncMyMap(){
 function setBagView(next){
  closeBagTips(false);
  if(bagView===next)return;bagView=next;mapOpen=next==='map';
- // Gallery retains the album's existing Storage list below it; the other sections keep their lists.
- if(next!=='map')listView=next==='gallery'?'storage':next;
+ if(next==='bag' || next==='lost')listView=next;
  if(detailPanel.parentNode===$('#myBagView') && !detailPanel.hidden)closeDetail(false);undockDetail();scene.release();render();
 }
 $('#myBagViews').addEventListener('click',event=>{const button=event.target.closest('[data-bag-view]');if(button)setBagView(button.dataset.bagView);});
@@ -407,7 +398,8 @@ async function openDisc(d,item=null,destination='bag') {
  $('#bagWear').value=values.wear;updateWear();$('#bagWeight').value=values.weight_g;$('#bagNotes').value=values.notes || '';
  // Lost is a starting place for a new disc; a saved disc goes there through its own Lost button.
  const lostChoice=$('#bagDestination option[value="lost"]');lostChoice.disabled=lostChoice.hidden=!!item;
- $('#bagDestination').value=item?(item.in_bag?'bag':'storage'):destination;$('#bagPocket').value=values.pocket;
+ $('#bagDestinationField').hidden=!!item;
+ $('#bagDestination').value=item?'bag':destination;$('#bagPocket').value=values.pocket;
  $('#addLostDate').value=today();for(const id of ['addLostHole','addLostCourse','addLostStory'])$('#'+id).value='';
  updatePocketField();
  setStabilityBias(values.stability_bias);
@@ -429,7 +421,7 @@ $('#addDiscForm').addEventListener('submit',async event=>{
  try {
   const lost=!edited && $('#bagDestination').value==='lost';
   const memorial=lost?{status:'lost',lostDate:$('#addLostDate').value,lostCourse:$('#addLostCourse').value,lostHole:$('#addLostHole').value?Number($('#addLostHole').value):null,lostStory:$('#addLostStory').value}:{};
-  const value=validateDiscDetails({mold_id:$('#addDiscId').value,plastic:$('#bagPlastic').value==='__other'?$('#bagPlasticOther').value:$('#bagPlastic').value,wear:Number($('#bagWear').value),weight_g:Number($('#bagWeight').value),notes:$('#bagNotes').value,color:$('#bagDiscColor').value,rim_color:rimCustomized && !$('#bagRimColorField').hidden?$('#bagRimColor').value:null,finish:finishChoice(),finish_opacity:opacityChoice(),in_bag:$('#bagDestination').value==='bag',pocket:$('#bagPocket').value,stability_bias:$('#bagStabilityBias').value || null,...stampChoice(),...memorial},mold($('#addDiscId').value),plastics);
+  const value=validateDiscDetails({mold_id:$('#addDiscId').value,plastic:$('#bagPlastic').value==='__other'?$('#bagPlasticOther').value:$('#bagPlastic').value,wear:Number($('#bagWear').value),weight_g:Number($('#bagWeight').value),notes:$('#bagNotes').value,color:$('#bagDiscColor').value,rim_color:rimCustomized && !$('#bagRimColorField').hidden?$('#bagRimColor').value:null,finish:finishChoice(),finish_opacity:opacityChoice(),in_bag:edited?.in_bag ?? ($('#bagDestination').value==='bag'),pocket:$('#bagPocket').value,stability_bias:$('#bagStabilityBias').value || null,...stampChoice(),...memorial},mold($('#addDiscId').value),plastics);
   // An overmold's rim sample, or a Halo copy's band (disc3d/halo.mjs): the same photo_rim_color slot.
   const photoChanged=photoEditor.changed,photoRimColor=photoEditor.photoRimColor||(isHalo(value.plastic)?photoEditor.bandColor:null),
    photoHalo=!photoEditor.photoRimColor&&isHalo(value.plastic)?photoEditor.haloModel:null,photo=photoChanged?await photoEditor.value():undefined,
@@ -466,8 +458,8 @@ $('#addDiscForm').addEventListener('submit',async event=>{
   window.dispatchEvent(new CustomEvent('atlas-disc-saved',{detail:{disc:result.disc,edited:!!edited}}));
   $('#addDiscDialog').close();
   // An edited row is re-rendered, so explicitly restore keyboard focus to its new button.
-  if(active && edited)$(`[data-bag-edit="${edited.id}"]`)?.focus({preventScroll:true});
-  status((edited?'Disc updated.':result.disc.status==='lost'?`${name(mold(result.disc.mold_id))} has a headstone in Lost.`:result.disc.in_bag?'Disc added to your bag.':'Disc added to Storage.')+assetNote);
+  if(active && edited)focusFirst(bagView==='gallery'?'[data-gallery-action="edit"]':`[data-bag-edit="${edited.id}"]`);
+  status((edited?'Disc updated.':result.disc.status==='lost'?`${name(mold(result.disc.mold_id))} has a headstone in Lost.`:result.disc.in_bag?'Disc added to your bag.':'Disc added to Gallery.')+assetNote);
  } catch(error) {if(error.name!=='AbortError'&&operation===discEditSequence)$('#addDiscStatus').textContent=error.message;}
  finally {if(epoch===generation&&operation===discEditSequence)button.disabled=false;}
 });
@@ -480,15 +472,15 @@ function setStabilityBias(value){
  document.querySelectorAll('[data-stability-bias]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stabilityBias===value)));
 }
 document.querySelectorAll('[data-stability-bias]').forEach(button=>button.addEventListener('click',()=>setStabilityBias($('#bagStabilityBias').value===button.dataset.stabilityBias?null:button.dataset.stabilityBias)));
-function updateSaveLabel(){$('#saveDisc').textContent=editing?'Save changes':{storage:'Save to Storage',lost:'Save to Lost'}[$('#bagDestination').value]||'Save to bag';}
+function updateSaveLabel(){$('#saveDisc').textContent=editing?'Save changes':$('#bagDestination').value==='lost'?'Save to Lost':'Save to bag';}
 const today=()=>{const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;};
 function updatePocketField(){
- const destination=$('#bagDestination').value,isStorage=destination!=='bag';
+ const destination=$('#bagDestination').value,inBag=editing?.in_bag ?? (destination==='bag');
  const pocketWrapper=document.querySelector('.bag-pocket-field');
- if(pocketWrapper)pocketWrapper.hidden=isStorage;
+ if(pocketWrapper)pocketWrapper.hidden=!inBag;
  // Lost: the memorial's date, hole, course and story join the sheet.
  $('#bagLostFields').hidden=destination!=='lost';$('#addLostDate').required=destination==='lost';
- if(isStorage){
+ if(!editing && !inBag){
   const d=mold($('#addDiscId').value);
   if(d)$('#bagPocket').value=defaultPocket(d);
  }
@@ -551,13 +543,6 @@ $('#editBagModel').addEventListener('click',()=>{
 $('.bag-builder-colors').addEventListener('input',()=>{
  paintBagIllustration($('#bagIllustrationPreview'),selectedBagColors());
 });
-// Edit rack: the finish saves straight away; the racks repaint first and roll back if the save fails.
-async function chooseRackStyle(key){
- const next=key==='auto'?null:key,before=settings.rack_style ?? null;if(next===before || !account?.user)return;
- const epoch=generation;settings={...settings,rack_style:next};render();
- try{const data=await api('','PATCH',{rack_style:next});if(epoch!==generation)return;settings=data.bag;render();status(`Racks now ${rackStyle(next).label.toLowerCase()}.`);}
- catch(error){if(error.name==='AbortError' || epoch!==generation)return;settings={...settings,rack_style:before};render();status(error.message);}
-}
 $('#bagModelForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const bag_model=validateBagName();
@@ -603,8 +588,7 @@ $('#myBagContents').addEventListener('click',event=>{
  if(move)void moveDisc(move.dataset.bagMove,move);
  if(edit){const item=items.find(i=>i.id===edit.dataset.bagEdit);void openDisc(mold(item.mold_id),item);}
  if(remove && !remove.disabled)openRemove(items.find(i=>i.id===remove.dataset.bagRemove),'list');
- // A Storage disc's name also pulls it out of its rack when the racks are showing.
- if(inspect){const item=items.find(i=>i.id===inspect.dataset.bagInspect);if(item){if(bagView==='storage' && item.in_bag===false)storageScene.reveal(item.id);openBagDetail(mold(item.mold_id),item);}}
+ if(inspect){const item=items.find(i=>i.id===inspect.dataset.bagInspect);if(item)openBagDetail(mold(item.mold_id),item);}
  if(event.target.closest('#emptyBagDirectory'))directory();
 });
 function openRemove(item,origin){
@@ -619,15 +603,15 @@ async function setPocket(select){
  catch(error){if(error.name!=='AbortError')status(error.message);}
  finally{if(epoch===generation){pendingPockets.delete(item.id);if(loading)void loadBag();render();if(focused)$(`[data-bag-pocket="${item.id}"]`)?.focus({preventScroll:true});}}
 }
-// Bag <-> Storage. The disc leaves the list (or rack card) it was in, so focus stays nearby: the next
-// row's same button, or the list picker; from a rack card, the racks.
+// A placement change updates the bag. The disc remains in the Gallery.
 async function moveDisc(id,button){
  const item=items.find(i=>i.id===id);if(!item || button?.disabled)return;if(button)button.disabled=true;
- const fromCard=!!button?.closest('#storageScene'),next=neighborOf(item.id);
+ const next=neighborOf(item.id);
  try{const data=await api('/discs/'+item.id,'PATCH',{in_bag:!item.in_bag});items=items.map(i=>i.id===item.id?data.disc:i);if(loading)void loadBag();render();
-  if(fromCard)focusFirst('#storageScene [data-collection-canvas]');else focusFirst(next && `[data-bag-move="${CSS.escape(next)}"]`,'#bagListPicker [aria-checked="true"]');
-  status(data.disc.in_bag?`${name(mold(item.mold_id))} moved to your bag.`:`${name(mold(item.mold_id))} moved to Storage.`);}
- catch(error){if(error.name!=='AbortError'){status(error.message);if(button)button.disabled=false;}}
+  if(bagView!=='gallery')focusFirst(next && `[data-bag-move="${CSS.escape(next)}"]`,'#bagListPicker [aria-checked="true"]');
+  status(data.disc.in_bag?`${name(mold(item.mold_id))} moved to your bag.`:`${name(mold(item.mold_id))} taken out of your bag.`);}
+ catch(error){if(error.name!=='AbortError')status(error.message);}
+ finally{if(button)button.disabled=false;}
 }
 function openLostDisc(button){
  const item=items.find(i=>i.id===button.dataset.bagLost);if(!item || item.status==='lost')return;
@@ -664,7 +648,7 @@ $('#confirmRemoveDisc').addEventListener('click',async()=>{
  if(!removing)return;const epoch=generation,removed=removing,button=$('#confirmRemoveDisc');button.disabled=true;
  const next=neighborOf(removed.id),origin=removeOrigin;
  try {await api('/discs/'+removed.id,'DELETE');items=items.filter(i=>i.id!==removed.id);if(loading)void loadBag();render();$('#removeDiscDialog').close();status(removed.status==='lost'?'Memorial removed.':'Disc removed.');
-  if(origin==='card')focusFirst('#storageScene [data-collection-canvas]');
+  if(origin==='gallery')focusFirst('[data-gallery-action="remove"]','[data-gallery-view="grid"]');
   else focusFirst(next && `[data-bag-remove="${CSS.escape(next)}"]`,removed.status==='lost'?'#bagMemorialTitle':'#emptyBagDirectory','#bagListPicker [aria-checked="true"]');}
  catch(error){if(error.name!=='AbortError')$('#removeDiscStatus').textContent=error.message;}
  finally{if(epoch===generation)button.disabled=false;}
@@ -748,6 +732,6 @@ window.addEventListener('atlas-palette-change',()=>{
  if(detailPanel.querySelector('.bag-detail-personal [data-disc-thumbnail]'))window.DiscThumbnails.observe(detailPanel,mold,{personal:true});
 });
 window.BagApp={add:openDisc,addMold:(id,fallback)=>openDisc(mold(id)||fallback,null,'bag'),catalogReady:render,isMapActive:()=>false,detailExtras:bagDetailMarkup,detailAppearance,mapColors:()=>bagColorMap,mapRimColors:()=>bagRimColorMap,mapStamps:()=>bagStampMap,mapPhotos:()=>bagPhotoMap,mapHaloBands:()=>bagHaloMap,mapHaloModels:()=>bagHaloModelMap,mapFinishes:()=>bagFinishMap,mapTrueColors:()=>bagTrueColorMap,mapOpacities:()=>bagOpacityMap,
- // For tests: the Storage and Lost scenes' 3D viewers (null until their tab first shows).
- scenes:{get storage(){return storageScene.viewer||null;},get lost(){return lostScene.viewer||null;},get album(){return gallery.viewer||null;}}};
+ // For tests: the Lost and Big Gallery viewers.
+ scenes:{get lost(){return lostScene.viewer||null;},get album(){return gallery.viewer||null;}}};
 showDemo();render();if(account?.user)void loadBag();if(new URLSearchParams(location.search).get('bag')==='1')activateBag();

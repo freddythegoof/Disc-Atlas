@@ -21,3 +21,21 @@ export async function keepPhotoLook(page,scope=page){
  await row.locator('label',{hasText:'Photo'}).click();
  await page.waitForFunction(()=>document.querySelector('#addDiscDialog .bag-photo-look input[value="photo"]')?.checked);
 }
+
+// A saved copy outside the bag is opened from Gallery. Historical reference builds
+// still expose that copy through their lower Storage list.
+export async function openCopyAction(page,id,action){
+ const rowAction=page.locator(`[data-bag-${action==='details'?'inspect':action}="${id}"]`).first();
+ if(await rowAction.count()){await rowAction.evaluate(node=>node.click());return;}
+ if(!await page.locator('[data-gallery-view="grid"]').count()){
+  await rowAction.evaluate(node=>node.click());
+  return;
+ }
+ await openGalleryCopy(page,id);
+ await page.locator(`[data-gallery-action="${action}"]`).click();
+}
+export async function openGalleryCopy(page,id){
+ await page.locator('[data-bag-view="gallery"]').click();
+ await page.locator('[data-gallery-view="grid"]').click();
+ await page.locator(`[data-gallery-disc="${id}"]`).click();
+}

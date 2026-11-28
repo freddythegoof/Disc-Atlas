@@ -46,14 +46,14 @@ try {
  assert.equal(await cta.getAttribute('href'),'/signin?return_to=%2F%3Fbag%3D1');
  assert.ok(await page.locator('#myBagTeaser').isHidden(),'The sign-in wall is gone');
  assert.equal(await page.locator('#myBagEyebrow').innerText(),'SAMPLE LINEUP');
- assert.equal(await rows.count(),20,'Eighteen bagged discs and two in Storage');
+ assert.equal(await rows.count(),18,'The signed-out lineup shows the eighteen bagged sample discs');
  assert.equal(await page.locator('#bagScene [data-physical-disc]').count(),18,'Every bagged disc is in the 3D bag');
  assert.equal(await page.locator('#bagSlotMeter').innerText(),'18 / 24');
  assert.equal(await page.locator('#bagModelName').innerText(),'Dynamic Discs Commander');
  const groups=await page.locator('#bagLineup .bag-pocket-text').allInnerTexts();
  assert.ok(groups.includes('Go-to') && groups.includes('Putter pocket') && groups.includes('Main compartment'));
  for(const name of ['Destroyer','Zeus','TeeBird','Buzzz','Aviar','Luna'])assert.ok(await page.locator('#bagLineup .my-bag-disc-name',{hasText:name}).count(),`${name} is in the demo lineup`);
- check('Signed out: demo bag (20 sample discs, 18 in the 3D bag, all four types) with the sign-in call to action');
+ check('Signed out: demo bag (18 sample discs in the 3D bag and list, all four types) with the sign-in call to action');
 
  // 2. Read-only: no mutating controls anywhere, no bag API traffic, My Map stays signed-in only.
  for(const selector of ['#addBagDisc','#editBagModel','#bagSort','#bagSortHint','#myBagViews','#myMapPanel'])assert.ok(await page.locator(selector).isHidden(),`${selector} is hidden`);
@@ -117,7 +117,7 @@ try {
  await page.getByRole('button',{name:'Site menu',exact:true}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click();
  await page.waitForFunction(()=>window.AtlasAccount?.current && !window.AtlasAccount.current.user);
  await demo.waitFor();await rows.first().waitFor();
- assert.equal(await rows.count(),20);assert.ok(await page.locator('#myBagViews').isHidden());
+ assert.equal(await rows.count(),18);assert.ok(await page.locator('#myBagViews').isHidden());
  check('Signing out in place brings the demo bag back');
 
  assert.deepEqual(errors,[],'No page errors');
