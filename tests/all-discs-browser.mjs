@@ -169,11 +169,16 @@ try{
  // Owned-but-unrated entries do not get fabricated flight data or a previous disc's model.
  const unrated=await page.evaluate(()=>discs.find(d=>d.speed==null)?.id);assert.ok(unrated);
  for(const i of owned)await api('/discs/'+i.id,'DELETE');
- await api('/discs','POST',{mold_id:unrated,plastic:'Unknown',wear:8,weight_g:173,color:'#e6c668'});
+ await api('/discs','POST',{mold_id:unrated,plastic:'Unknown',wear:8,weight_g:173,color:'#e6c668',in_bag:false});
  await reload();await view('big');await expectCounter('1 / 1');
  await page.waitForFunction(()=>BagApp.scenes.album?.state.source==='pdga');
  assert.ok(await stage.isVisible(),'An unrated disc with real PDGA measurements still has a 3D album view');
  assert.equal(await page.locator('[data-album-flight]').innerText(),'');
+ await page.locator('[data-gallery-action="details"]').click();
+ await page.locator('#detail').waitFor({state:'visible'});
+ assert.ok(await page.locator('#detail [data-show-on-atlas]').isDisabled());
+ assert.match(await page.locator('#bagDetailUnmapped').innerText(),/no flight ratings/);
+ await page.locator('#closeDetail').click();await page.locator('#detail').waitFor({state:'hidden'});
  await filter('putter').click();await page.getByText('No putters in the collection yet',{exact:true}).waitFor();await expectCounter('0 / 0');
  // Demo access retains the read-only Bag with signed-in collection navigation hidden.
  const demo=await browser.newContext({ignoreHTTPSErrors:true}),d=await demo.newPage();await d.goto(base+'/?bag=1');await d.locator('#myBagDemo').waitFor();

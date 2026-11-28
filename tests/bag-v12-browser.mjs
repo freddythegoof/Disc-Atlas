@@ -88,7 +88,7 @@ try{
   await page.locator(`[data-physical-disc="${duplicate.id}"]`).focus();await page.waitForTimeout(400);
   assert.match(await page.locator('#bagLiftInfo').innerText(),/Seasoned copy · long turnovers/);assert.match(await page.locator('#bagLiftInfo').innerText(),/Less stable/);
   await page.locator('#bagLiftInfo').scrollIntoViewIfNeeded();await shot('duplicate-note',width,name);await page.keyboard.press('Escape');
-  await page.locator(`[data-bag-edit="${duplicate.id}"]`).click();await page.locator('.bag-stability-field').scrollIntoViewIfNeeded();await shot('duplicate-edit',width,name);await page.keyboard.press('Escape');
+  await page.locator(`[data-bag-edit="${duplicate.id}"]`).click();await page.locator('#addDiscDialog .bag-stability-field').scrollIntoViewIfNeeded();await shot('duplicate-edit',width,name);await page.keyboard.press('Escape');
   await page.locator('#bagSort').selectOption('speed');await page.waitForFunction(()=>!document.querySelector('#bagSort').disabled);await page.locator('#bagLineup .my-bag-disc').first().evaluate(n=>scrollTo(0,scrollY+n.getBoundingClientRect().top-20));await shot('duplicate-copies',width,name);
   await page.locator('#bagSort').selectOption('custom');await page.waitForFunction(()=>!document.querySelector('#bagSort').disabled);
   await page.locator(`[data-bag-edit="${fairway.id}"]`).click();assert.equal(await page.locator('#bagPocket').inputValue(),'putter');await page.locator('#addDiscDialog').evaluate(n=>n.scrollTop=0);await shot('pocket',width,name);await page.keyboard.press('Escape');
