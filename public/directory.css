@@ -56,3 +56,14 @@ body[data-view="list"] #count {padding:6px 12px}
  .directory-add {height:40px;padding:0 8px;gap:3px}
  .directory-add-label {display:none}
 }
+.directory-manufacturers-link {
+  display: inline-block;
+  margin: .65rem var(--row-pad) .85rem;
+  color: inherit;
+  font-weight: 650;
+  text-underline-offset: .22em;
+}
+
+body[data-view="map"] .directory-manufacturers-link {
+  display: none;
+}
