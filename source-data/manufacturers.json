@@ -1,0 +1,333 @@
+{
+  "Climo Disc Golf": {
+    "history": "Ken Climo launched the brand in partnership with Discraft, which produces the discs in its Wixom factory.",
+    "productionTimeline": [
+      {
+        "years": "2025–present",
+        "producer": "Discraft",
+        "note": "Discraft announced that it would produce the Climo line in-house in Wixom, Michigan.",
+        "source": {
+          "label": "Discraft’s Climo Disc Golf launch announcement",
+          "url": "https://www.team.discraft.com/post/discraft-climodiscgolf"
+        }
+      }
+    ]
+  },
+  "DGA": {
+    "history": "The Disc Golf Association worked with Innova in the early 1990s and introduced a professional line made by Discraft by 1998. Today Discraft makes DGA’s fairway and distance driver lines.",
+    "sources": [
+      {
+        "label": "Discraft’s DGA distribution and stock catalog",
+        "url": "https://discgolf.discraft.com/forms/stock.pdf"
+      },
+      {
+        "label": "Flying Disc Museum’s independent DGA collection history",
+        "url": "https://www.flyingdiscmuseum.com/disc-golf/dga"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "1991–1992 (documented)",
+        "producer": "Innova",
+        "note": "Innova supplied discs to DGA in the early 1990s. DGA’s contemporary advertisements describe a joint professional line and Stingray-based molds.",
+        "source": {
+          "label": "Disc Golf Journal’s June–July 1991 Innova interview and DGA advertisement",
+          "url": "https://www.flyingdiscmuseum.com/discgolfjournal_vol-1_no-1.pdf"
+        }
+      },
+      {
+        "years": "1998",
+        "producer": "Discraft",
+        "note": "DGA announced a new line of professional discs molded by Discraft. The announcement covers that line.",
+        "source": {
+          "label": "DGA announcement in Disc Golf Journal, May–June 1998",
+          "url": "https://www.flyingdiscmuseum.com/disc-golf-journal-v7n6-may-jun98.pdf"
+        }
+      },
+      {
+        "years": "2000",
+        "producer": "Discraft",
+        "note": "DGA identified Discraft as the maker of its TEAM DGA discs.",
+        "source": {
+          "label": "DGA advertisement in Disc Golf World News, Spring 2000",
+          "url": "https://www.flyingdiscmuseum.com/discgolfworldnews_no-53_spring2000.pdf"
+        }
+      },
+      {
+        "years": "Present",
+        "producer": "Discraft",
+        "note": "Discraft manufactures DGA’s fairway and distance drivers. The source names those lines specifically.",
+        "source": {
+          "label": "DGA’s account of its driver manufacturing",
+          "url": "https://store.discgolf.com/pages/about-dga-drivers"
+        }
+      }
+    ]
+  },
+  "Discmania": {
+    "founded": 2006,
+    "owner": "House of Discs (since 2023)",
+    "history": "The brand began in Finland, then spent its first era relying on outside molding partners. After the pandemic squeezed its Innova production time, Discmania opened a dedicated factory in Skellefteå. Latitude 64 helped build it. Discmania joined House of Discs in 2023.",
+    "sources": [
+      {
+        "label": "Discmania’s 2021 factory announcement",
+        "url": "https://www.discmania.net/blogs/discover/press-release-june-21st"
+      },
+      {
+        "label": "Ultiworld’s interview with Discmania founder Jussi Meresmaa",
+        "url": "https://discgolf.ultiworld.com/2021/07/02/inside-discmanias-decision-to-open-a-dedicated-factory/"
+      },
+      {
+        "label": "Discmania’s House of Discs announcement",
+        "url": "https://www.discmania.net/blogs/discover/discmania-joins-house-of-discs"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "2006–2020",
+        "producer": "Innova",
+        "note": "Innova molded the original P2, PD and FD. It retained the original tooling and ran no Discmania Originals in 2021. Discmania retained the brand and product names.",
+        "source": {
+          "label": "Ultiworld’s interview with Discmania founder Jussi Meresmaa",
+          "url": "https://discgolf.ultiworld.com/2021/07/02/inside-discmanias-decision-to-open-a-dedicated-factory/"
+        }
+      },
+      {
+        "years": "2019–2021 (documented)",
+        "producer": "Latitude 64",
+        "note": "Latitude 64 produced the Evolution line at its own factory. In 2021, Discmania announced a plan to bring the line into the Discmania plant.",
+        "source": {
+          "label": "Ultiworld’s interview with Discmania founder Jussi Meresmaa",
+          "url": "https://discgolf.ultiworld.com/2021/07/02/inside-discmanias-decision-to-open-a-dedicated-factory/"
+        }
+      },
+      {
+        "years": "2019",
+        "producer": "Yikun",
+        "note": "Discmania launched its Active line with Yikun as the manufacturing partner.",
+        "source": {
+          "label": "Discmania’s 2019 manufacturing announcement",
+          "url": "https://www.discmania.net/blogs/discover/discmania-partners-with-innova-latitude64-and-yikun"
+        }
+      },
+      {
+        "years": "2021–present",
+        "producer": "Discmania",
+        "note": "Retooled Originals began at Discmania’s dedicated Skellefteå factory. The Swedish P2 was among the first and required a separate PDGA approval from the Innova-era P2. The PD and FD names also continued with Swedish tooling.",
+        "source": {
+          "label": "Ultiworld’s interview with Discmania founder Jussi Meresmaa",
+          "url": "https://discgolf.ultiworld.com/2021/07/02/inside-discmanias-decision-to-open-a-dedicated-factory/"
+        }
+      }
+    ]
+  },
+  "Discraft": {
+    "hq": "Wixom, Michigan, United States",
+    "history": "Discraft’s historical factory work for DGA is shown in the DGA timeline. The brands also share a current wholesale channel.",
+    "sources": [
+      {
+        "label": "Discraft’s DGA distribution and stock catalog",
+        "url": "https://discgolf.discraft.com/forms/stock.pdf"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "Present",
+        "producer": "Discraft",
+        "note": "Discraft manufactures its own golf discs at its Wixom factory.",
+        "source": {
+          "label": "Discraft’s account of golf disc manufacturing in Wixom",
+          "url": "https://www.team.discraft.com/discgolf"
+        }
+      }
+    ]
+  },
+  "Dynamic Discs": {
+    "founded": 2005,
+    "owner": "House of Discs (since 2023)",
+    "history": "Dynamic Discs began as an online seller. A manufacturing partnership with Latitude 64 brought its own line to market in 2012. House of Discs acquired full ownership in March 2023.",
+    "sources": [
+      {
+        "label": "Dynamic Discs’ account of the Latitude 64 partnerships",
+        "url": "https://www.dynamicdiscs.com/pages/golf-disc-manufacturers"
+      },
+      {
+        "label": "House of Discs’ Dynamic Discs announcement",
+        "url": "https://latitude64.com/blogs/the-latest-from-latitude-64/the-powerhouse-of-disc-golf-grows"
+      },
+      {
+        "label": "Ultiworld’s report on the March 2023 acquisition",
+        "url": "https://discgolf.ultiworld.com/2023/03/08/latitude-64-parent-company-acquires-dynamic-discs/"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "2012–present",
+        "producer": "Latitude 64",
+        "note": "Latitude 64 designs and produces Dynamic Discs’ branded discs under a partnership that began in December 2012.",
+        "source": {
+          "label": "Dynamic Discs’ account of the Latitude 64 partnerships",
+          "url": "https://www.dynamicdiscs.com/pages/golf-disc-manufacturers"
+        }
+      }
+    ]
+  },
+  "Infinite Discs": {
+    "founded": 2012,
+    "history": "Infinite began as a disc golf retailer and expanded into its own line in 2018 through an agreement with Innova.",
+    "sources": [
+      {
+        "label": "Infinite Discs’ company history",
+        "url": "https://infinitediscs.com/Page/about"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "2018–present",
+        "producer": "Innova",
+        "note": "Innova offered to mold discs for Infinite's brand in late 2017. The first Infinite Line molds followed in 2018.",
+        "source": {
+          "label": "Infinite Disc Golf’s account of the 2018 launch",
+          "url": "https://infinitediscgolf.com/infinite-discs-2018-disc-line/"
+        }
+      }
+    ]
+  },
+  "Innova": {
+    "founded": 1983,
+    "history": "Innova introduced the Eagle in 1983 and brought injection molding in-house in the late 1980s. Its manufacturing relationships include early DGA discs, the original Discmania line, Millennium and Infinite Discs.",
+    "sources": [
+      {
+        "label": "Innova’s company history",
+        "url": "https://www.innovadiscs.com/home/about-us/"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "Late 1980s–present",
+        "producer": "Innova",
+        "note": "Innova developed the Eagle in 1983 and began molding its own discs in-house in the late 1980s.",
+        "source": {
+          "label": "Innova’s 40th anniversary manufacturing timeline",
+          "url": "https://www.innovadiscs.com/innova-news/time-flies-innova-40th-anniversary/"
+        }
+      }
+    ]
+  },
+  "Kastaplast": {
+    "founded": 2013,
+    "owner": "House of Discs",
+    "history": "The first Kastaplast discs came from a small Stockholm-based operation. Latitude 64 became a co-owner in 2022. The later House of Discs portfolio lists Kastaplast alongside Latitude 64.",
+    "sources": [
+      {
+        "label": "Latitude 64’s Kastaplast partnership announcement",
+        "url": "https://latitude64.com/blogs/the-latest-from-latitude-64/latitude-64-new-co-owner-of-kastaplast"
+      },
+      {
+        "label": "Vendis Capital’s House of Discs portfolio",
+        "url": "https://www.vendiscapital.com/brands/house-of-discs"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "2013–2022 (early era)",
+        "producer": "Kastaplast",
+        "note": "Kastaplast started as an owner-run Stockholm company with its own disc development and production.",
+        "source": {
+          "label": "Latitude 64’s Kastaplast partnership announcement",
+          "url": "https://latitude64.com/blogs/the-latest-from-latitude-64/latitude-64-new-co-owner-of-kastaplast"
+        }
+      },
+      {
+        "years": "2025–present",
+        "producer": "Latitude 64",
+        "note": "Production moved into the Skellefteå operation following the Latitude 64 partnership. Kastaplast publicly described work at its Skellefteå factory in 2025.",
+        "source": {
+          "label": "Kastaplast’s report from the Skellefteå factory",
+          "url": "https://www.kastaplast.com/blogs/news/k1-grind"
+        }
+      }
+    ]
+  },
+  "Latitude 64": {
+    "hq": "Skellefteå, Sweden",
+    "owner": "House of Discs",
+    "history": "Latitude 64 manufactures from Skellefteå. Equip and Vendis became majority owners of parent Mountain Village in 2022. House of Discs grew out of that group and includes Latitude 64, Dynamic Discs, Westside, Kastaplast and Discmania.",
+    "sources": [
+      {
+        "label": "Latitude 64’s company and manufacturing history",
+        "url": "https://latitude64.com/pages/about-us"
+      },
+      {
+        "label": "Clearwater’s account of the 2022 Mountain Village investment",
+        "url": "https://www.clearwatercf.com/en-gb/experience/transactions/clearwater-advises-mountain-village-on-the-sale-to-equip-capital-and-vendis-capital/"
+      },
+      {
+        "label": "Vendis Capital’s House of Discs portfolio",
+        "url": "https://www.vendiscapital.com/brands/house-of-discs"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "Present",
+        "producer": "Latitude 64",
+        "note": "Design and manufacturing for the Latitude 64 brand take place in Skellefteå.",
+        "source": {
+          "label": "Latitude 64’s company and manufacturing history",
+          "url": "https://latitude64.com/pages/about-us"
+        }
+      }
+    ]
+  },
+  "Millennium": {
+    "founded": 1995,
+    "history": "John Houck and Harold Duvall founded Millennium. The lineup includes its own models and variants developed with molding partner Innova.",
+    "sources": [
+      {
+        "label": "Millennium’s company history",
+        "url": "https://shop.golfdisc.com/about-us"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "1995–present",
+        "producer": "Innova",
+        "note": "Millennium identifies Innova Champion Discs as its molding partner in its account of how its product line has grown since 1995.",
+        "source": {
+          "label": "Millennium’s molding partnership announcement",
+          "url": "https://www.golfdisc.com/news/"
+        }
+      }
+    ]
+  },
+  "Westside Discs": {
+    "founded": 2003,
+    "owner": "House of Discs",
+    "history": "Westside began as a Finnish importer and developed its own line with Latitude 64. In November 2017, Dynamic Discs and Latitude 64 announced a joint acquisition that they said had closed in September.",
+    "sources": [
+      {
+        "label": "Dynamic Discs’ account of the Latitude 64 partnerships",
+        "url": "https://www.dynamicdiscs.com/pages/golf-disc-manufacturers"
+      },
+      {
+        "label": "Dynamic Discs’ November 2017 Westside acquisition announcement",
+        "url": "https://blog.dynamicdiscs.com/2017/11/special-announcement-big-changes-ahead.html"
+      },
+      {
+        "label": "Vendis Capital’s House of Discs portfolio",
+        "url": "https://www.vendiscapital.com/brands/house-of-discs"
+      }
+    ],
+    "productionTimeline": [
+      {
+        "years": "From 2009",
+        "producer": "Latitude 64",
+        "note": "Westside began developing its own disc line in cooperation with Latitude 64.",
+        "source": {
+          "label": "Dynamic Discs’ account of the Latitude 64 partnerships",
+          "url": "https://www.dynamicdiscs.com/pages/golf-disc-manufacturers"
+        }
+      }
+    ]
+  }
+}
