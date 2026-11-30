@@ -14,14 +14,27 @@
     ]
   },
   "DGA": {
-    "history": "The Disc Golf Association sold a professional disc line molded by Discraft by 1998. Today its fairway and distance driver lines are also manufactured by Discraft.",
+    "history": "The Disc Golf Association worked with Innova in the early 1990s and introduced a professional line made by Discraft by 1998. Today Discraft makes DGA’s fairway and distance driver lines.",
     "sources": [
       {
         "label": "Discraft’s DGA distribution and stock catalog",
         "url": "https://discgolf.discraft.com/forms/stock.pdf"
+      },
+      {
+        "label": "Flying Disc Museum’s independent DGA collection history",
+        "url": "https://www.flyingdiscmuseum.com/disc-golf/dga"
       }
     ],
     "productionTimeline": [
+      {
+        "years": "1991–1992 (documented)",
+        "producer": "Innova",
+        "note": "Innova supplied discs to DGA in the early 1990s. DGA’s contemporary advertisements describe a joint professional line and Stingray-based molds.",
+        "source": {
+          "label": "Disc Golf Journal’s June–July 1991 Innova interview and DGA advertisement",
+          "url": "https://www.flyingdiscmuseum.com/discgolfjournal_vol-1_no-1.pdf"
+        }
+      },
       {
         "years": "1998",
         "producer": "Discraft",
@@ -182,7 +195,7 @@
   },
   "Innova": {
     "founded": 1983,
-    "history": "Innova introduced its first purpose-built golf disc in 1983. Its manufacturing relationships include the original Discmania line, Millennium and Infinite Discs.",
+    "history": "Innova introduced the Eagle in 1983 and brought injection molding in-house in the late 1980s. Its manufacturing relationships include early DGA discs, the original Discmania line, Millennium and Infinite Discs.",
     "sources": [
       {
         "label": "Innova’s company history",
@@ -191,12 +204,12 @@
     ],
     "productionTimeline": [
       {
-        "years": "1983–present",
+        "years": "Late 1980s–present",
         "producer": "Innova",
-        "note": "Innova developed the Eagle in 1983 and produces discs under its own brand.",
+        "note": "Innova developed the Eagle in 1983 and began molding its own discs in-house in the late 1980s.",
         "source": {
-          "label": "Innova’s company history",
-          "url": "https://www.innovadiscs.com/home/about-us/"
+          "label": "Innova’s 40th anniversary manufacturing timeline",
+          "url": "https://www.innovadiscs.com/innova-news/time-flies-innova-40th-anniversary/"
         }
       }
     ]
@@ -290,11 +303,15 @@
   "Westside Discs": {
     "founded": 2003,
     "owner": "House of Discs",
-    "history": "Westside began as a Finnish importer and developed its own line with Latitude 64. Its branding draws on the Kalevala.",
+    "history": "Westside began as a Finnish importer and developed its own line with Latitude 64. In November 2017, Dynamic Discs and Latitude 64 announced a joint acquisition that they said had closed in September.",
     "sources": [
       {
         "label": "Dynamic Discs’ account of the Latitude 64 partnerships",
         "url": "https://www.dynamicdiscs.com/pages/golf-disc-manufacturers"
+      },
+      {
+        "label": "Dynamic Discs’ November 2017 Westside acquisition announcement",
+        "url": "https://blog.dynamicdiscs.com/2017/11/special-announcement-big-changes-ahead.html"
       },
       {
         "label": "Vendis Capital’s House of Discs portfolio",
