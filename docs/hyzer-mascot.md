@@ -9,6 +9,11 @@ pet.
 **Status: Part 1 (the look) and Part 2 (the coach wiring) are built, with every mood on a real
 event.** Committed on the branch only: no push, no PR, no deploy.
 
+> **Nov 28, 2026: Hyzer 2D (branch `claude/hyzer-2d`).** The rendered 3D disc below (Wobnimo) is
+> replaced by a flat 2D Hyzer with a glowing screen face. See [Hyzer 2D](#hyzer-2d-nov-28-2026) at
+> the end. Sections 1, 2 and 5 describe the retired 3D look. Everything in section 3 about moods,
+> lines, timers, dismissal and the coach still holds.
+
 **Freddy's rulings (Nov 14):**
 
 - **Take A**, cool and a little cocky. Take B (cute and friendly) is retired; it is in commit 31b7b89.
@@ -266,3 +271,85 @@ Captures from the coach itself:
 - [Thinking](assets/hyzer-mascot/coach-thinking.png)
 - [Celebrating](assets/hyzer-mascot/coach-celebrating.png)
 - [Error](assets/hyzer-mascot/coach-error.png)
+
+## Hyzer 2D (Nov 28, 2026)
+
+Branch `claude/hyzer-2d`, off `origin/main` at 3ef29e5. Freddy switched Hyzer up completely (Crosswalk
+task `lrdz36`): the rendered 3D disc is replaced by a **flat 2D Hyzer**. He is still a disc, front-facing:
+a red body with a subtle rim, and a dark navy **screen face** in the middle, like a stamp that came
+alive, with simple cyan-white glowing eyes and mouth in the style of Freddy's robot-head reference
+sheet. This is a renderer swap only: moods, events, lines, timers (the 2-minute sleep), dismissal,
+the poke and the answer pipeline are unchanged.
+
+**Drawing.** `public/hyzer-face.mjs`: inline SVG, no dependencies, no image assets. The disc is a red
+`#c81e2c` body with a dark outer edge, two dark stamp dashes on the rim, a deeper `#ad1823` flight
+plate with a light lip, a gloss arc, and a rounded navy screen (radial `#1b2f58` to `#091024`). Every
+glowing feature is one round-capped quadratic stroke with a soft cyan halo stroke under it: a stroke
+with no length is a dot, a long one is a line or an arc. Every face therefore has the same shape, and
+one face morphs into the next by interpolation (a dot eye bends into a happy arc; the eyes and mouth
+gather into the "…").
+
+**Faces (mood → face):**
+
+| Mood | Face |
+| --- | --- |
+| idle | soft dot eyes, a small smile set off-centre (the cocky smirk); blinks, glances aside now and then, gentle bob and breath |
+| listening | bigger dot eyes set a little higher, a small neutral mouth, head cocked 4°; blinks and glances |
+| thinking | eyes and mouth gather into "…", the dots light and lift in turn; the rim dashes turn slowly |
+| speaking | happy half-moon eyes; the mouth opens and closes at a talking pace that never quite repeats |
+| celebrating | closed happy arcs `^ ^`, a big grin, little hops, the rim dashes whirl |
+| error | worried slanted eyes glancing aside, a small frown, a "!" that pops in, one short shiver on entry |
+| sleeping | glow dimmed, eyes closed, slow breathing, a "z" drifting up |
+
+A tap on him gets a wink (in idle and listening) alongside the coach's poke aside; his mood never moves.
+
+**Red angry eyes: not used.** The reference sheet has them, but the only failure he acts out is a
+question that didn't get through ("Clipped a tree. Ask me again."), which is sheepish, not angry. Angry
+red eyes on a red disc read as menacing rather than cocky, so error is worried eyes, a frown and a "!".
+
+**Motion.** All motion is one `requestAnimationFrame` loop that exists only while he is mounted, that
+is while the coach panel is open; closing the panel disposes him, and the launcher is a static inline
+SVG of the idle face, so a closed coach draws 0 frames. A mood change eases the pose weights over
+300 ms (ease-in-out cubic); a change that interrupts another blends on from wherever he is, never a
+cut. Each mood's own motion keeps its rhythm while it fades out. Blinks come every 2.4–6 s (one in five
+is a double blink) and take 200 ms; glances aside ease out and back. Under `prefers-reduced-motion` the
+loop never starts: each mood is a held still face, swapped at once.
+
+**Launcher.** `web/index.html` carries the idle face inline (`svg('idle')` from the module, minus the
+hidden "!" and "z"), still classed `.coach-hyzer-still`, so the launcher needs no image request.
+`public/hyzer-still.png`, `public/hyzer.mjs` and `public/vendor/wobnimo/` are no longer loaded by the
+app; they stay in the tree for the Part 1 spike pages until Freddy accepts the 2D look.
+
+**Cost (gzip -9 bytes).**
+
+| | Before (3D) | After (2D) |
+| --- | --- | --- |
+| Loaded when the panel opens | Wobnimo 25,357 + `hyzer.mjs` 2,360 = 27,717 | `hyzer-face.mjs` 5,319 |
+| Launcher still | `hyzer-still.png` 5,932 (a request) | inline SVG, +499 on `web/index.html` |
+| `coach.js` / `coach.css` | 4,933 / 1,687 | 4,862 / 1,722 |
+| All coach assets | 40,269 | 12,402 (−27,867) |
+
+**Tests.** `tests/hyzer-coach-browser.mjs` keeps every behaviour check and reads the new drawing:
+the mood is `data-mood` on the panel's SVG, the frame counter is `stats.frames` from the module, and
+each mood's face is read off the strokes (dot eyes, arcs, "…", frown and "!", dim and closed). New
+checks: a blink closes and opens over several frames, the face eases into thinking over several
+frames with no step bigger than half the change, the speaking mouth keeps moving, and reduced motion
+shows the right still face per mood with 0 frames.
+
+**Captures** (`node spikes/hyzer-mascot/capture-2d.mjs --record`, mocked coach, real events):
+
+- [Every mood in default, Paper and Dusk](assets/hyzer-mascot/hyzer-2d/sheet.png), and each one in the
+  panel heading: `assets/hyzer-mascot/hyzer-2d/<theme>-<mood>.png`, plus `<theme>-launcher.png`.
+- [The recording](assets/hyzer-mascot/hyzer-2d/recording.gif) (15.3 s, 30 fps): listening, idle with
+  a blink and glances, a tap (his aside and a wink), thinking, speaking, idle, an Add to bag save (the
+  sheet itself is off camera), celebrating, idle. The same frames as
+  [recording.webm](assets/hyzer-mascot/hyzer-2d/recording.webm) (VP9).
+- The recording steps Playwright's fake clock 1/30 s per frame and screenshots each step, so it plays
+  at the page's true speed. A live screencast was tried first: headless Chromium sends no screencast
+  frames while a coach request is in flight (the page itself keeps drawing every frame, checked with
+  a `requestAnimationFrame` probe), which showed up as a 2.2 s freeze in the thinking face.
+- `--record` writes the PNG frames and `frames.json` to `work/hyzer-2d-frames/`. The GIF was made from
+  them with Pillow and the webm with Playwright's bundled ffmpeg (JPEG frames piped in, `libvpx-vp9`);
+  neither tool is a repo dependency.
+
+Smoothness is Freddy's call by eye.
