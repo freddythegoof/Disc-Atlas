@@ -33,8 +33,10 @@
 .coach-dialog :focus-visible,.coach-launch:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 @media(max-width:700px){.coach-dialog{inset:12px;width:calc(100vw - 24px);height:calc(100dvh - 24px);padding:20px}.coach-heading h2{font-size:25px}}
 @media(max-height:600px){.coach-dialog{inset:8px 12px 8px auto;height:calc(100dvh - 16px);padding:16px}.coach-heading{padding-bottom:8px}.coach-disclosure{max-height:36px;overflow:auto}#coachStatus{margin:10px 0}.coach-heading .eyebrow{display:none}}
-/* Hyzer the Disc: live beside the title while the panel is open, a still on the launcher. Dismissed, both give way to the ✦ and the plain label. */
+/* Hyzer the Disc: live beside the title while the panel is open, his still idle face on the launcher. Dismissed, both give way to the ✦ and the plain label. */
 .coach-hyzer{width:60px;height:60px;flex:none;margin:-6px -6px -8px -8px}
+.coach-hyzer svg{display:block;width:100%;height:100%;overflow:visible}
+.hyzer-face{overflow:visible}
 .coach-title{flex:1;min-width:0}
 .coach-hyzer-line{margin:4px 0 0;font-size:12px;line-height:1.35;color:var(--muted);font-style:italic;min-height:1.35em}
 :root[data-hyzer="hidden"] .coach-hyzer-line{display:none}
