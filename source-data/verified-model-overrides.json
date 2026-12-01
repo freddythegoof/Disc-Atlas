@@ -2440,6 +2440,248 @@
         "source": "",
         "note": "Listed in the retrieved DiscIt / Marshall Street flight catalog. This does not independently verify ongoing production."
       }
+    },
+    {
+      "id": "476b8d16ec4a",
+      "brand": "Meridian Discs",
+      "approvalName": "Altitude ",
+      "catalogName": "Altitude",
+      "flightNumbers": {
+        "speed": 12,
+        "glide": 6,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Distance Driver",
+      "source": "https://meridiandiscs.com/products/altitude",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 12 | 6 | -3 | 1 and calls it a distance driver (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Slate. The PDGA approval name keeps a trailing space; catalogName is Altitude. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/altitude",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus and Marbled Slate as of 2026-12-01."
+      }
+    },
+    {
+      "id": "e19fd131de24",
+      "brand": "Meridian Discs",
+      "approvalName": "Butte",
+      "catalogName": "Butte",
+      "flightNumbers": {
+        "speed": 1,
+        "glide": 1,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/butte",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 1 | 1 | 0 | 1 and calls it a putt and approach disc (checked 2026-12-01). Plastic offered: Marbled Clarus. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/butte",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "592987d45733",
+      "brand": "Meridian Discs",
+      "approvalName": "Chasm",
+      "catalogName": "Chasm",
+      "flightNumbers": {
+        "speed": 11,
+        "glide": 5,
+        "turn": -1,
+        "fade": 3
+      },
+      "category": "Distance Driver",
+      "source": "https://meridiandiscs.com/products/marbled-slate-chasm",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer Marbled Slate Chasm page lists flight numbers 11 | 5 | -1 | 3 and calls it a distance driver (checked 2026-12-01). The Marbled Clarus Chasm page lists the same numbers and is sold out. A separate Starry Slate run titled \"Not A Chasm\" is in stock with unpublished numbers (11 | ? | ? | ?) and is not used. Plastics offered: Marbled Slate, Marbled Clarus. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/marbled-slate-chasm",
+        "note": "Sold on the manufacturer's online store in Marbled Slate as of 2026-12-01. The Marbled Clarus Chasm listing is sold out."
+      }
+    },
+    {
+      "id": "992808335813",
+      "brand": "Meridian Discs",
+      "approvalName": "Current",
+      "catalogName": "Current",
+      "flightNumbers": {
+        "speed": 7,
+        "glide": 5,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Fairway Driver",
+      "source": "https://meridiandiscs.com/products/prototype-current-copy",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 7 | 5 | -1 | 1 and calls it a fairway driver (checked 2026-12-01). Plastics offered: Marbled Slate, Marbled Hyalite. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/prototype-current-copy",
+        "note": "Sold on the manufacturer's online store in Marbled Slate and Marbled Hyalite as of 2026-12-01."
+      }
+    },
+    {
+      "id": "2df76f6fbf84",
+      "brand": "Meridian Discs",
+      "approvalName": "Mojave ",
+      "catalogName": "Mojave",
+      "flightNumbers": {
+        "speed": 3,
+        "glide": 4,
+        "turn": 0,
+        "fade": 2
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/2-2-mgt-team-only",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 3 | 4 | 0 | 2 and calls it a putting and throwing putter (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Graphite. The PDGA approval name keeps a trailing space; catalogName is Mojave. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/2-2-mgt-team-only",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "2aca4e8c82d5",
+      "brand": "Meridian Discs",
+      "approvalName": "Oasis",
+      "catalogName": "Oasis",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://meridiandiscs.com/products/oasis",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 5 | 5 | -3 | 1 and calls it an understable midrange (checked 2026-12-01). Plastic offered: Marbled Clarus. The page says the red and blue runs are flatter and less stable than the clear run; the printed mold numbers are the ones used. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/oasis",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "6144e051208c",
+      "brand": "Meridian Discs",
+      "approvalName": "Ravine ",
+      "catalogName": "Ravine",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": 0,
+        "fade": 2
+      },
+      "category": "Midrange",
+      "source": "https://meridiandiscs.com/products/ravine",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 5 | 5 | 0 | 2 and calls it a straight-to-stable midrange (checked 2026-12-01). Plastic offered: Marbled Clarus. The PDGA approval name keeps a trailing space; catalogName is Ravine. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/ravine",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "48f1b2bebe8d",
+      "brand": "Meridian Discs",
+      "approvalName": "Strait ",
+      "catalogName": "Strait",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://foundationdiscs.com/products/strait",
+      "sourceLabel": "Foundation Disc Golf",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Not listed on meridiandiscs.com (product slug and store search, checked 2026-12-01). Foundation Disc Golf quotes the manufacturer description and lists flight numbers 5 | 5 | -1 | 1 for a beaded midrange in Clarus, in stock. Mint Discs quotes the same manufacturer numbers and is sold out. Lucky Disc Golf lists a conflicting 7 | 5 | -1 | 1 and calls it a fairway driver; those numbers are not used. Plastic offered: Clarus. The PDGA approval name keeps a trailing space; catalogName is Strait. Confidence: Medium.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://foundationdiscs.com/products/strait",
+        "note": "Not on the manufacturer store as of 2026-12-01. Foundation Disc Golf has Clarus Strait in stock."
+      }
+    },
+    {
+      "id": "e781aa6a0de0",
+      "brand": "Meridian Discs",
+      "approvalName": "Trench ",
+      "catalogName": "Trench",
+      "flightNumbers": {
+        "speed": 4,
+        "glide": 3,
+        "turn": 0,
+        "fade": 4
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/borealis-trench",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 4 | 3 | 0 | 4 and calls it an overstable approach disc (checked 2026-12-01). Plastics offered: Borealis, Starry Slate. The PDGA approval name keeps a trailing space; catalogName is Trench. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/borealis-trench",
+        "note": "Sold on the manufacturer's online store in Borealis and Starry Slate as of 2026-12-01."
+      }
+    },
+    {
+      "id": "3fa3c0ee71be",
+      "brand": "Meridian Discs",
+      "approvalName": "Tundra",
+      "catalogName": "Tundra",
+      "flightNumbers": {
+        "speed": 2,
+        "glide": 4,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/tundra-1",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 2 | 4 | 0 | 1 and calls it a putter (checked 2026-12-01). Plastic offered: Marbled Graphite. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/tundra-1",
+        "note": "Sold on the manufacturer's online store in Marbled Graphite as of 2026-12-01."
+      }
+    },
+    {
+      "id": "a40a1a3e53bb",
+      "brand": "Meridian Discs",
+      "approvalName": "Vale",
+      "catalogName": "Vale",
+      "flightNumbers": {
+        "speed": 9,
+        "glide": 3,
+        "turn": 0,
+        "fade": 4
+      },
+      "category": "Fairway Driver",
+      "source": "https://meridiandiscs.com/products/team-early-access",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 9 | 3 | 0 | 4 and calls it an overstable fairway driver (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Slate, Borealis. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/team-early-access",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus, Marbled Slate, and Borealis as of 2026-12-01."
+      }
     }
   ]
 }
