@@ -18,6 +18,9 @@ const dir = 'outputs/hyzer-coach' + (theme ? '-' + theme : '');
 fs.rmSync(dir, {recursive: true, force: true}); fs.mkdirSync(dir, {recursive: true});
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.webp': 'image/webp'};
 const answer = 'Try a stable fairway driver for that wooded hole: a controlled flat release keeps it on line, and the fade at the end is predictable. Field test: throw five at 80% power and note where each one finishes.';
+const thinkingQuestion = 'Which fairway for a wooded hole?';
+let releaseThinkingAnswer;
+const thinkingAnswerReady = new Promise(resolve => {releaseThinkingAnswer = resolve;});
 const discs = [{id: '3d60892b6812', brand: 'Innova', name: 'Destroyer', flightSource: 'https://www.innovadiscs.com/disc/destroyer/'}, {id: 'e70f48273d7f', brand: 'Innova', name: 'Wraith', flightSource: 'https://www.marshallstreetdiscgolf.com/?s=wraith&post_type=product'}];
 const bagItems = []; let bagSeq = 1;
 const json = (res, status, data) => {res.writeHead(status, {'Content-Type': 'application/json'}); res.end(JSON.stringify(data));};
@@ -27,8 +30,10 @@ const server = http.createServer(async (req, res) => {
  if (url.pathname === '/api/coach' && req.method === 'GET') return json(res, 200, {remaining: 20});
  if (url.pathname === '/api/coach') {
   let body = ''; for await (const chunk of req) body += chunk;
+  const question = JSON.parse(body).messages.at(-1).content;
+  if (question === thinkingQuestion) await thinkingAnswerReady;
   await new Promise(r => setTimeout(r, 900));
-  if (/fail/.test(JSON.parse(body).messages.at(-1).content)) return json(res, 503, {error: 'The AI coach is temporarily unavailable. Please try again later.'});
+  if (/fail/.test(question)) return json(res, 503, {error: 'The AI coach is temporarily unavailable. Please try again later.'});
   return json(res, 200, {answer, discs, provider: 'workers-ai', remaining: 19});
  }
  if (url.pathname === '/api/bag' && req.method === 'GET') return json(res, 200, {bag: {bag_model: 'Custom bag', capacity: 20, main_capacity: 16, sort_mode: 'manual', rack_style: 'steel'}, discs: bagItems});
@@ -96,6 +101,7 @@ const shot = async (p, name) => {const r = await p.locator('.coach-heading').bou
 try {
  // Closed: the launcher wears his still idle face; the renderer is not even downloaded.
  let p = await page();
+ await p.clock.install();
  await p.goto(base); await p.waitForTimeout(1500);
  assert.equal(engineRequests.length, 0, 'renderer not loaded while the coach is closed');
  assert.ok(await p.locator('.coach-hyzer-still').isVisible(), 'launcher shows the still');
@@ -128,15 +134,29 @@ try {
  }));
  assert.ok(blink && blink.between >= 3, 'idle: a blink that closes and opens over several frames: ' + JSON.stringify(blink));
  check(`idle (dot eyes, smirk) when the question box loses focus; blinks, eyes shut and back over ${blink.between} in-between frames`);
- await p.waitForTimeout(400); // let that blink finish opening before the next mood
- // Faces morph: from the moment he starts thinking, his eyes ease down into the "…" over many frames, no cut.
- await p.evaluate(() => {const svg = document.querySelector('#coachHyzer svg'); window.hyzerMorph = []; new MutationObserver((_, o) => {o.disconnect(); const t0 = performance.now();
-  (function grab() {window.hyzerMorph.push(Number(svg.querySelector('.hz-l').getAttribute('stroke-width'))); if (performance.now() - t0 < 450) requestAnimationFrame(grab);})();}).observe(svg, {attributes: true, attributeFilter: ['data-mood']});});
- await ask(p, 'Which fairway for a wooded hole?'); await waitMood(p, 'thinking', 500); await waitFace(p, 'thinking', 800);
- const morph = await p.evaluate(() => window.hyzerMorph), steps = morph.slice(1).map((v, i) => Math.abs(v - morph[i])), span = Math.max(...morph) - Math.min(...morph);
- assert.ok(morph.filter(v => v < 9.8 && v > 7.7).length >= 4 && Math.max(...steps) < span * 0.5, `the face eases into thinking, no cut: ${morph.map(v => v.toFixed(1)).join(' ')}`);
+ // Sample the mouth stroke on a controlled clock. Blinks only affect the eyes.
+ const mouthWidth = () => p.locator('#coachHyzer .hz-m').evaluate(el => Number(el.getAttribute('stroke-width')));
+ await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now() + 1000)));
+ const morph = [await mouthWidth()];
+ try {
+  await ask(p, thinkingQuestion);
+  assert.equal(await mood(p), 'thinking', 'a submitted question starts the thinking pose');
+  for (let elapsed = 50; elapsed <= 350; elapsed += 50) {
+   await p.clock.runFor(50);
+   morph.push(await mouthWidth());
+  }
+ } finally {
+  releaseThinkingAnswer();
+  await p.clock.resume();
+ }
+ assert.equal(morph[0], 3, 'the mouth starts at its resting width');
+ assert.equal(morph.at(-1), 7.5, 'the mouth settles at the thinking dot width');
+ const intermediate = new Set(morph.filter(w => w > 3 && w < 7.5));
+ const steps = morph.slice(1).map((w, i) => Math.abs(w - morph[i]));
+ assert.ok(intermediate.size >= 4 && Math.max(...steps) < 2.25, 'the face eases into thinking, no cut: ' + morph.join(' '));
+ await waitFace(p, 'thinking', 800);
  await p.waitForTimeout(300); await shot(p, 'thinking');
- check(`thinking ("…" dots) while the question is in flight, morphing in over ${morph.filter(v => v < 9.8 && v > 7.7).length} in-between frames`);
+ check(`thinking ("…" dots) while the question is in flight, with ${intermediate.size} distinct intermediate widths`);
  await waitMood(p, 'speaking', 3000); const spoke = Date.now(); await waitFace(p, 'speaking'); await p.waitForTimeout(300); await shot(p, 'speaking');
  // Speaking: the mouth opens and closes smoothly the whole time.
  const mouth = await p.evaluate(() => new Promise(done => {const w = [], t0 = performance.now(); (function grab() {w.push(Number(document.querySelector('#coachHyzer .hz-m').getAttribute('stroke-width'))); if (performance.now() - t0 < 800) requestAnimationFrame(grab); else done(w);})();}));
