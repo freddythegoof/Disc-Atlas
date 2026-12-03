@@ -204,7 +204,9 @@ try {
  await page.keyboard.press('Escape');await detail.waitFor({state:'hidden'});assert.deepEqual(await viewer(v=>v.outDiscs),[driver.id]);
  await driverSlot.focus();await page.keyboard.press('Enter');await slidHome();
  // The list's names open the same panel; an unrated mold's Show on Atlas is disabled with a reason.
- await page.locator(`#bagStorage [data-bag-inspect="${odd.id}"]`).click();await detail.waitFor({state:'visible'});
+ await page.locator('[data-bag-view="gallery"]').click();
+ await page.locator(`[data-gallery-disc="${odd.id}"]`).click();
+ await page.locator('[data-gallery-action="details"]').click();await detail.waitFor({state:'visible'});
  assert.ok(await page.locator('[data-show-on-atlas]').isDisabled());assert.match(await detail.locator('#bagDetailUnmapped').innerText(),/no flight ratings/);
  await page.locator('#closeDetail').click();await detail.waitFor({state:'hidden'});
  assert.deepEqual(navigations,[],'No navigation or reload on My Bag');

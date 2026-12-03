@@ -5,29 +5,73 @@ import {photoURL} from './disc-photo.mjs';
 import {haloBand,haloModel} from './disc3d/halo.mjs';
 import {shapeForDisc,thumbtrackOf} from './disc3d/shape.mjs';
 const title=d=>d?.catalogName||d?.name||'Catalog mold unavailable';
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const flight=d=>d&&[d.speed,d.glide,d.turn,d.fade].every(Number.isFinite)?[d.speed,d.glide,d.turn,d.fade].join(' / '):'';
+const VIEW_KEY='disc-atlas-gallery-view';
 const CLASSES={distance:'Distance driver',fairway:'Fairway driver',mid:'Midrange',putter:'Putter',unknown:'Unclassified'};
 const EMPTY={all:'discs',distance:'drivers',fairway:'fairways',mid:'midranges',putter:'putters'};
-export function albumItems(items,lookup,filter='all'){
+export function albumItems(items,lookup,filter='all',reverse=false){
  const owned=[...new Map(items.filter(i=>i.status!=='lost').map(i=>[i.id,i])).values()];
- return rackOrder(owned.filter(i=>filter==='all'||bagClass(lookup(i.mold_id))===filter),{
+ const ordered=rackOrder(owned.filter(i=>filter==='all'||bagClass(lookup(i.mold_id))===filter),{
   classOf:i=>bagClass(lookup(i.mold_id)),
   compare:(a,b)=>(lookup(b.mold_id)?.speed??-1)-(lookup(a.mold_id)?.speed??-1)||title(lookup(a.mold_id)).localeCompare(title(lookup(b.mold_id)))||(a.added_at||'').localeCompare(b.added_at||'')||a.id.localeCompare(b.id),
  });
+ return reverse?ordered.reverse():ordered;
+}
+function discCard(item,d){
+ const photo=photoURL(item);
+ const stock=d?.stampAsset;
+ const art=photo
+  ?`<img class="gallery-photo" src="${escape(photo)}" alt="" loading="lazy" decoding="async">`
+  :stock?`<img class="gallery-stamp" src="/${escape(stock)}" alt="" loading="lazy" decoding="async">`:'';
+ const detail=[item.plastic,item.weight_g&&`${item.weight_g} g`].filter(Boolean).join(' · ');
+ const numbers=flight(d);
+ return `<li class="gallery-card">
+  <button type="button" data-gallery-disc="${escape(item.id)}" class="gallery-open">
+   <span class="gallery-art" aria-hidden="true"><span class="gallery-face" style="--disc-color:${escape(item.color||'#e6c668')}">${art}</span></span>
+   <span class="gallery-card-copy"><strong>${escape(title(d))}</strong>
+    <span class="gallery-card-meta">
+     <span class="gallery-disc-info">${escape(detail)}</span>
+     ${item.in_bag===false?'':'<span class="gallery-bag-tag">In my bag</span>'}
+    </span>
+   </span>
+   <span class="gallery-card-flight"${numbers?' title="Speed, glide, turn, fade"':''}>${numbers||'Unrated'}</span>
+  </button>
+ </li>`;
 }
 export class AllDiscsGallery{
- constructor(root,{lookup}){
-  this.root=root;this.lookup=lookup;this.visible=false;this.filter='all';this.index=0;this.items=[];this.revision=0;this.clay=false;
+ constructor(root,{lookup,move,edit,remove,details}){
+  this.root=root;this.lookup=lookup;this.visible=false;this.filter='all';this.index=0;this.items=[];this.revision=0;this.clay=false;this.reverse=false;
+  this.cardView='grid';this.view='grid';this.actions={move,edit,remove,details};
+  try{if(localStorage.getItem(VIEW_KEY)==='list')this.cardView=this.view='list';}catch{}
   this.pose={view:'top',tilt:0,flipped:false};
   this.stage=root.querySelector('[data-album-stage]');this.host=root.querySelector('[data-album-viewer]');
   this.empty=root.querySelector('[data-album-empty]');this.message=root.querySelector('[data-album-message]');
+  this.cards=root.querySelector('[data-gallery-cards]');this.big=root.querySelector('[data-gallery-big]');
   root.addEventListener('click',event=>{
    const filter=event.target.closest('[data-album-filter]'),step=event.target.closest('[data-album-step]');
-   if(filter){this.filter=filter.dataset.albumFilter;this.index=0;this.items=albumItems(this.collection,this.lookup,this.filter);this.render();}
+   const view=event.target.closest('[data-gallery-view]'),card=event.target.closest('[data-gallery-disc]');
+   const action=event.target.closest('[data-gallery-action]');
+   if(filter){this.filter=filter.dataset.albumFilter;this.index=0;this.sort();this.render();}
+   if(event.target.closest('[data-gallery-reverse]')){
+    this.reverse=!this.reverse;
+    this.sort(this.items[this.index]?.id);
+    this.render();
+   }
+   if(view)this.setView(view.dataset.galleryView);
+   if(card){
+    const index=this.items.findIndex(item=>item.id===card.dataset.galleryDisc);
+    if(index!==-1){this.index=index;this.setView('big');root.querySelector('[data-gallery-view="big"]').focus();}
+   }
+   if(action && this.items[this.index])this.actions[action.dataset.galleryAction]?.(this.items[this.index],action);
    if(step)this.step(Number(step.dataset.albumStep));
   });
+  this.cards.addEventListener('error',event=>{
+   if(event.target instanceof HTMLImageElement)event.target.hidden=true;
+  },true);
   // Capture before the viewer's arrows. Navigation, forms and open dialogs keep their own keys.
   window.addEventListener('keydown',event=>{
-   if(!this.visible||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||document.querySelector('dialog[open]')||document.querySelector('#detail:not([hidden])'))return;
+   if(!this.visible||this.view!=='big'||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||document.querySelector('dialog[open]')||document.querySelector('#detail:not([hidden])'))return;
    if(event.target.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="radiogroup"]'))return;
    const step={ArrowLeft:-1,ArrowRight:1}[event.key];if(!step)return;
    event.preventDefault();event.stopImmediatePropagation();this.step(step);
@@ -46,30 +90,70 @@ export class AllDiscsGallery{
   };
   this.stage.addEventListener('pointerup',release,true);this.stage.addEventListener('pointercancel',release,true);
   // Hide before the shared viewer reacts to a theme and potentially rebuilds its appearance.
-  window.addEventListener('atlas-theme-change',()=>{if(this.visible)this.render();});
+  window.addEventListener('atlas-theme-change',()=>{if(this.visible && this.view==='big')this.renderAlbum();});
   // A photo disc's look (photo or game asset) and its stamp ink are display choices (photo-stamps.mjs).
   // Only a photo disc can change with them, so a stock disc on show is left alone.
-  window.addEventListener('atlas-palette-change',()=>{if(this.visible&&this.module&&photoURL(this.items[this.index]))this.render();});
+  window.addEventListener('atlas-palette-change',()=>{if(this.visible&&this.view==='big'&&this.module&&photoURL(this.items[this.index]))this.renderAlbum();});
  }
  sync(visible,collection){
-  if(!visible){this.visible=false;this.root.hidden=true;this.revision++;cancelAnimationFrame(this.appearanceFrame);this.viewer?.dispose();this.viewer=null;this.filter='all';this.index=0;this.collection=[];this.items=[];this.pose={view:'top',tilt:0,flipped:false};return;}
+  if(!visible){
+   if(!this.visible)return;
+   this.visible=false;this.root.hidden=true;this.releaseViewer();
+   this.filter='all';this.index=0;this.collection=[];this.items=[];
+   this.view=this.cardView;this.cards.replaceChildren();this.pose={view:'top',tilt:0,flipped:false};
+   return;
+  }
+  if(this.visible && this.collection===collection)return;
   const selected=this.items[this.index]?.id;
-  this.visible=true;this.root.hidden=false;this.collection=collection;this.items=albumItems(collection,this.lookup,this.filter);
-  this.index=Math.max(0,this.items.findIndex(i=>i.id===selected));this.render();
+  this.visible=true;this.root.hidden=false;this.collection=collection;this.sort(selected);this.render();
  }
- step(delta){if(!this.items.length)return;this.index=(this.index+delta+this.items.length)%this.items.length;this.render();}
+ sort(selected){
+  this.items=albumItems(this.collection,this.lookup,this.filter,this.reverse);
+  this.index=Math.max(0,this.items.findIndex(i=>i.id===selected));
+ }
+ setView(view){
+  if(this.view===view)return;
+  this.view=view;
+  if(view!=='big'){
+   this.cardView=view;this.releaseViewer();
+   try{localStorage.setItem(VIEW_KEY,view);}catch{}
+  }
+  this.render();
+ }
+ releaseViewer(){
+  this.revision++;cancelAnimationFrame(this.appearanceFrame);
+  if(this.viewer)this.pose=this.viewer.getPose();
+  this.viewer?.dispose();this.viewer=null;
+ }
+ step(delta){if(!this.items.length)return;this.index=(this.index+delta+this.items.length)%this.items.length;this.renderAlbum();}
  render(){
+  const big=this.view==='big';
+  this.root.dataset.galleryMode=this.view;
+  this.big.hidden=!big;this.cards.hidden=big;
+  for(const button of this.root.querySelectorAll('[data-gallery-view]'))button.setAttribute('aria-pressed',String(button.dataset.galleryView===this.view));
+  for(const button of this.root.querySelectorAll('[data-album-filter]'))button.setAttribute('aria-pressed',String(button.dataset.albumFilter===this.filter));
+  const reverse=this.root.querySelector('[data-gallery-reverse]');
+  reverse.setAttribute('aria-pressed',String(this.reverse));
+  reverse.textContent=this.reverse?'Reverse order':'Drivers first';
+  this.empty.hidden=!!this.items.length;
+  this.empty.textContent=`No ${EMPTY[this.filter]} in the collection yet`;
+  if(big){this.cards.replaceChildren();this.renderAlbum();}
+  else this.cards.innerHTML=this.items.map(item=>discCard(item,this.lookup(item.mold_id))).join('');
+ }
+ renderAlbum(){
   const revision=++this.revision,item=this.items[this.index],d=item&&this.lookup(item.mold_id);
   cancelAnimationFrame(this.appearanceFrame);this.host.getAnimations().forEach(a=>a.cancel());
   this.host.style.visibility='hidden';this.root.dataset.appearance='loading';
-  for(const b of this.root.querySelectorAll('[data-album-filter]'))b.setAttribute('aria-pressed',String(b.dataset.albumFilter===this.filter));
   for(const b of this.root.querySelectorAll('[data-album-step]'))b.disabled=!item;
   this.root.querySelector('[data-album-counter]').textContent=`${item?this.index+1:0} / ${this.items.length}`;
   this.root.querySelector('[data-album-name]').textContent=item?title(d):'';
   this.root.querySelector('[data-album-class]').textContent=item?CLASSES[bagClass(d)]:'';
-  this.root.querySelector('[data-album-flight]').textContent=d&&[d.speed,d.glide,d.turn,d.fade].every(Number.isFinite)?[d.speed,d.glide,d.turn,d.fade].join(' / '):'';
+  this.root.querySelector('[data-album-flight]').textContent=flight(d);
   this.root.querySelector('[data-album-bag]').hidden=!item||item.in_bag===false;
-  this.empty.hidden=!!item;this.empty.textContent=`No ${EMPTY[this.filter]} in the collection yet`;
+  this.root.querySelector('[data-gallery-actions]').hidden=!item;
+  this.root.querySelector('[data-gallery-action="move"]').textContent=item?.in_bag===false?'Add to bag':'Take out of bag';
+  this.root.querySelector('[data-gallery-action="edit"]').hidden=!d;
+  this.root.querySelector('[data-gallery-action="details"]').hidden=!d;
   this.stage.dataset.discId=item?.id||'';
   // Let the shared resolver use measured dimensions even without flight ratings.
   const model=!!d&&!!shapeForDisc({model:d.model3d,specs:d.specs,flight:{speed:d.speed,turn:d.turn,fade:d.fade}});

@@ -164,14 +164,15 @@ test('My Map refreshes colors and its disc set without reloading the page',async
   assert.equal(await page.evaluate(()=>myMap===window.previousPersonalMap),false,'color changes invalidate the personal map key');
   assert.equal(await page.evaluate(()=>BagApp.mapRimColors().get(discs.find(d=>d.name==='Pyro').id)),'#ff8000');
   await page.waitForFunction(()=>atlasArt.get(discs.find(d=>d.name==='Pyro'),'#008080',94,'#ff8000'));
-  // The existing picker can move a copy to Storage while My Map remains open.
-  await page.evaluate(()=>BagApp.add(discs.find(d=>d.name==='Pyro'),{id:'copy-0',mold_id:discs.find(d=>d.name==='Pyro').id,plastic:'Neutron',weight_g:175,wear:10,color:'#008080',rim_color:'#ff8000',in_bag:true,pocket:'main'}));
-  await page.locator('#bagDestination').selectOption('storage');await page.locator('#saveDisc').click();
+  await page.locator('[data-bag-view="bag"]').click();
+  await page.locator('[data-bag-move="copy-0"]').click();
+  await page.locator('[data-bag-view="map"]').click();
   await page.waitForFunction(()=>myMap.ids.size===1&&filtered.length===1);
   assert.equal(await page.evaluate(()=>filtered[0].name),'Tempo');
-  // Bring that stored copy back, then add, lose, find and remove a third mold without a reload.
-  await page.locator('[data-bag-view="bag"]').click();await page.locator('[data-bag-list="storage"]').click();
-  await page.locator('#bagStorage [data-bag-move="copy-0"]').click();
+  // Bring that copy back from Gallery, then add, lose, find and remove a third mold.
+  await page.locator('[data-bag-view="gallery"]').click();
+  await page.locator('[data-gallery-disc="copy-0"]').click();
+  await page.locator('[data-gallery-action="move"]').click();
   await page.locator('[data-bag-view="map"]').click();await page.waitForFunction(()=>myMap.ids.size===2);
   await page.evaluate(()=>BagApp.add(discs.find(d=>d.name==='Destroyer')));await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
   await page.waitForFunction(()=>myMap.ids.size===3&&filtered.length===3);

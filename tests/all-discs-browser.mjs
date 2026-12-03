@@ -28,17 +28,26 @@ try{
  });
  const tab=name=>page.locator(`[data-bag-view="${name}"]`);
  const filter=name=>page.locator(`[data-album-filter="${name}"]`),counter=page.locator('[data-album-counter]'),stage=page.locator('[data-album-stage]');
+ const view=(name,p=page)=>p.locator(`[data-gallery-view="${name}"]`).click();
+ const cards=()=>page.locator('[data-gallery-disc]').evaluateAll(nodes=>nodes.map(node=>node.dataset.galleryDisc));
+ const reverse=()=>page.locator('[data-gallery-reverse]').click();
+ const storefront=async(name,p=page)=>{
+  await p.evaluate(()=>document.fonts.ready);
+  await p.locator('#allDiscsGallery').screenshot({path:`${dir}/storefront-${name}.png`,animations:'disabled'});
+ };
  const api=async(path='',method='GET',body)=>{const r=await page.request.fetch(base+'/api/bag'+path,{method,headers:await page.evaluate(()=>({'Content-Type':'application/json',Origin:location.origin,'X-Atlas-CSRF':AtlasAccount.current.csrfToken})),...(body?{data:body}:{})});assert.ok(r.ok(),await r.text());return r.json();};
- const reload=async()=>{await page.reload();await page.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);await page.locator('#myBagLoadState').waitFor({state:'hidden'});await tab('storage').click();};
+ const reload=async()=>{await page.reload();await page.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);await page.locator('#myBagLoadState').waitFor({state:'hidden'});await tab('gallery').click();};
  const current=()=>stage.getAttribute('data-disc-id');
  const expectCounter=async text=>{await page.waitForFunction(t=>document.querySelector('[data-album-counter]')?.textContent===t,text);};
  await page.goto(base+'/?bag=1');await page.locator('#myBagSignIn').click();
  const link=page.getByRole('link',{name:'Continue with Google',exact:true});await link.waitFor();
  const redirect=await page.request.get(base+await link.getAttribute('href'),{maxRedirects:0});await page.goto(redirect.headers().location);await page.getByRole('link',{name:'Continue as Atlas Player'}).click();
- await page.waitForFunction(()=>window.AtlasAccount?.current?.user);await page.locator('#myBagEmpty').waitFor();await tab('storage').click();
- // Gallery is a collection section beside Storage and Lost.
+ await page.waitForFunction(()=>window.AtlasAccount?.current?.user);await page.locator('#myBagEmpty').waitFor();
+ assert.deepEqual(await page.locator('#myBagViews button').allInnerTexts(),['Bag','My Map','Gallery','Lost']);
+ assert.equal(await page.locator('#storageScene,#bagStorage,[data-add-destination="storage"],[data-bag-list="storage"],#bagDestination option[value="storage"]').count(),0);
  await tab('gallery').click({timeout:5000});
  await page.getByText('No discs in the collection yet',{exact:true}).waitFor();
+ await view('big');
  assert.equal(await counter.innerText(),'0 / 0');assert.ok(await stage.isHidden());
  assert.ok(await page.getByRole('button',{name:'Next disc',exact:true}).isDisabled());
  const fixtures=[['3d60892b6812','Star',true],['3d60892b6812','DX',false],['e70f48273d7f','Champion',false],['e9a88cc4f3b1','Champion',true],['7446eb39abe5','ESP',false],['ff4bf9e7743c','Putter Line Hard',true],['3ea9734a60f7','DX',false]];
@@ -49,7 +58,43 @@ try{
  const photoBytes=await page.evaluate(async bytes=>{const {preparePhoto}=await import('/disc-photo.mjs');const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/webp'}));const {blob}=await preparePhoto(bitmap,{});bitmap.close();return [...new Uint8Array(await blob.arrayBuffer())];},[...fs.readFileSync('tests/fixtures/stamped-disc.webp')]);
  const photoResponse=await page.request.put(base+'/api/bag/discs/'+owned[0].id+'/photo',{headers:await page.evaluate(()=>({'Content-Type':'image/webp',Origin:location.origin,'X-Atlas-CSRF':AtlasAccount.current.csrfToken})),data:Buffer.from(photoBytes)});
  assert.ok(photoResponse.ok(),await photoResponse.text());
- await reload();assert.ok(await page.locator('#storageScene').isVisible());await tab('gallery').click();await expectCounter('1 / 7');
+ const inventory=(await api()).discs;
+ assert.equal(inventory.length,8);
+ assert.equal(inventory.filter(item=>item.status!=='lost'&&!item.in_bag).length,4);
+ await reload();
+ const order=owned.map(item=>item.id);
+ assert.equal(await page.locator('#allDiscsGallery').getAttribute('data-gallery-mode'),'grid');
+ assert.deepEqual(await cards(),order,'Drivers first in Gallery, including every former Storage copy');
+ assert.equal(await page.locator('.gallery-bag-tag').count(),3);
+ assert.equal(await stage.locator('canvas').count(),0,'Browsing has no live viewer');
+ assert.equal(await page.locator('.gallery-photo').count(),1);
+ assert.ok(await page.locator('.gallery-stamp').count()>=1);
+ await page.evaluate(()=>document.querySelector('[data-theme-choice="light"]').click());
+ await storefront('desktop-grid');
+ await reverse();
+ assert.deepEqual(await cards(),[...order].reverse());
+ await storefront('desktop-reverse');
+ await view('list');
+ assert.deepEqual(await cards(),[...order].reverse(),'List keeps the reversed set and order');
+ await reverse();
+ assert.deepEqual(await cards(),order);
+ await storefront('desktop-list');
+ await reload();
+ assert.equal(await page.locator('#allDiscsGallery').getAttribute('data-gallery-mode'),'list','Grid/list preference survives a reload');
+ assert.deepEqual(await cards(),order);
+ await view('grid');
+ await filter('putter').click();
+ assert.deepEqual(await cards(),order.slice(-2),'Existing disc class filters also work in Grid');
+ await filter('all').click();
+ await page.locator(`[data-gallery-disc="${owned[1].id}"]`).click();
+ await expectCounter('2 / 7');
+ assert.equal(await current(),owned[1].id,'A card opens its own copy in Big');
+ const move=page.locator('[data-gallery-action="move"]');
+ await move.click();await page.waitForFunction(()=>document.querySelector('[data-gallery-action="move"]').textContent==='Take out of bag');
+ assert.equal((await api('/discs/'+owned[1].id)).disc.in_bag,true);
+ await move.click();await page.waitForFunction(()=>document.querySelector('[data-gallery-action="move"]').textContent==='Add to bag');
+ assert.deepEqual((await api()).discs,inventory,'Display modes and round-trip placement preserve all records');
+ await filter('all').click();await expectCounter('1 / 7');
  await page.waitForFunction(()=>BagApp.scenes.album?.state.props?.mold==='Destroyer'&&BagApp.scenes.album.debug.photo?.userData.photoReady);
  assert.equal(await stage.locator('canvas').count(),1);assert.equal(await current(),owned[0].id);
  assert.ok(await page.locator('[data-album-bag]').isVisible());
@@ -87,8 +132,11 @@ try{
  // Do not steal arrows from sliders or other page controls.
  await page.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
  const tilt=page.locator('#allDiscsGallery [data-disc3d-tilt]');await tilt.focus();await page.keyboard.press('ArrowRight');await expectCounter('1 / 7');assert.equal(await tilt.inputValue(),'1');
- await tab('bag').click();await page.keyboard.press('ArrowRight');assert.ok(await page.locator('#allDiscsGallery').isHidden());await tab('storage').click();assert.ok(await page.locator('#storageScene').isVisible());
- await tab('gallery').click();await page.evaluate(()=>document.querySelector('[data-theme-choice="light"]').click());
+ await tab('bag').click();await page.keyboard.press('ArrowRight');assert.ok(await page.locator('#allDiscsGallery').isHidden());
+ await tab('lost').click();assert.equal(await page.locator(`[data-memorial-id="${lost.id}"]`).count(),1);
+ await tab('gallery').click();await view('big');await page.evaluate(()=>document.querySelector('[data-theme-choice="light"]').click());
+ await page.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
+ await storefront('desktop-big');
  const shots=async(p,size)=>{
   for(const theme of ['light','black'])for(const cls of ['all','putter']){
    await p.evaluate(t=>document.querySelector(`[data-theme-choice="${t}"]`).click(),theme);await p.locator(`[data-album-filter="${cls}"]`).click();
@@ -101,7 +149,11 @@ try{
  await shots(page,'desktop');
  const phone=await browser.newContext({ignoreHTTPSErrors:true,storageState:await context.storageState(),viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const p=await phone.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/?bag=1');await p.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);await p.locator('#myBagLoadState').waitFor({state:'hidden'});
- await p.locator('[data-bag-view="gallery"]').click();await p.locator('[data-album-stage] canvas').waitFor();
+ await p.locator('[data-bag-view="gallery"]').click();await storefront('phone-grid',p);
+ await view('list',p);await storefront('phone-list',p);
+ await view('big',p);await p.locator('[data-album-stage] canvas').waitFor();
+ await p.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
+ await storefront('phone-big',p);
  const cdp=await phone.newCDPSession(p),box=await p.locator('[data-album-stage] canvas').boundingBox();
  const swipe=async(from,to,y=box.y+box.height/2)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:from,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:to,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});};
  await swipe(box.x+box.width*.8,box.x+box.width*.2);await p.waitForFunction(()=>document.querySelector('[data-album-counter]').textContent==='2 / 7');
@@ -117,15 +169,19 @@ try{
  // Owned-but-unrated entries do not get fabricated flight data or a previous disc's model.
  const unrated=await page.evaluate(()=>discs.find(d=>d.speed==null)?.id);assert.ok(unrated);
  for(const i of owned)await api('/discs/'+i.id,'DELETE');
- await api('/discs','POST',{mold_id:unrated,plastic:'Unknown',wear:8,weight_g:173,color:'#e6c668'});
- await reload();await tab('gallery').click();await expectCounter('1 / 1');
+ await api('/discs','POST',{mold_id:unrated,plastic:'Unknown',wear:8,weight_g:173,color:'#e6c668',in_bag:false});
+ await reload();await view('big');await expectCounter('1 / 1');
  await page.waitForFunction(()=>BagApp.scenes.album?.state.source==='pdga');
  assert.ok(await stage.isVisible(),'An unrated disc with real PDGA measurements still has a 3D album view');
  assert.equal(await page.locator('[data-album-flight]').innerText(),'');
+ await page.locator('[data-gallery-action="details"]').click();
+ await page.locator('#detail').waitFor({state:'visible'});
+ assert.ok(await page.locator('#detail [data-show-on-atlas]').isDisabled());
+ assert.match(await page.locator('#bagDetailUnmapped').innerText(),/no flight ratings/);
+ await page.locator('#closeDetail').click();await page.locator('#detail').waitFor({state:'hidden'});
  await filter('putter').click();await page.getByText('No putters in the collection yet',{exact:true}).waitFor();await expectCounter('0 / 0');
- await reload();assert.ok(await page.locator('#storageScene').isVisible());
- // Demo access remains list-only with signed-in collection navigation hidden.
- const demo=await browser.newContext({ignoreHTTPSErrors:true}),d=await demo.newPage();await d.goto(base+'/?bag=1');await d.locator('#myBagDemo').waitFor();await d.locator('[data-bag-list="storage"]').click();
- assert.equal(await d.locator('[data-storage-mode]').count(),0);assert.ok(await d.locator('#myBagViews').isHidden());assert.ok(await d.locator('#bagStorage').isVisible());await demo.close();
+ // Demo access retains the read-only Bag with signed-in collection navigation hidden.
+ const demo=await browser.newContext({ignoreHTTPSErrors:true}),d=await demo.newPage();await d.goto(base+'/?bag=1');await d.locator('#myBagDemo').waitFor();
+ assert.ok(await d.locator('#myBagViews').isHidden());assert.ok(await d.locator('#bagLineup').isVisible());assert.equal(await d.locator('#bagStorage').count(),0);await demo.close();
  assert.deepEqual(errors,[]);console.log('All Discs browser: ownership, order, controls, wrap, filters, photo, clay, touch, reset, empty/unrated, demo and eight screenshots passed.');
 }finally{await browser?.close();server.kill();}
