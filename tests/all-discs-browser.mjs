@@ -51,10 +51,10 @@ try{
  assert.equal(await counter.innerText(),'0 / 0');assert.ok(await stage.isHidden());
  assert.ok(await page.getByRole('button',{name:'Next disc',exact:true}).isDisabled());
  const fixtures=[['3d60892b6812','Star',true],['3d60892b6812','DX',false],['e70f48273d7f','Champion',false],['e9a88cc4f3b1','Champion',true],['7446eb39abe5','ESP',false],['ff4bf9e7743c','Putter Line Hard',true],['3ea9734a60f7','DX',false]];
- const owned=[];for(const [mold_id,plastic,in_bag] of fixtures)owned.push((await api('/discs','POST',{mold_id,plastic,in_bag,wear:8,weight_g:173,color:'#e6c668'})).disc);
+ const owned=[];for(const [mold_id,plastic,in_bag] of fixtures)owned.push((await api('/discs','POST',{mold_id,plastic,in_bag,wear:8,weight_g:173,color:plastic==='DX'?'#4364b4':'#e6c668'})).disc);
  const lost=(await api('/discs','POST',{mold_id:'7446eb39abe5',plastic:'ESP',wear:8,weight_g:173,color:'#70b7cd'})).disc;
  await api('/discs/'+lost.id,'PATCH',{status:'lost',lostDate:'2026-10-16'});
- // A real private R2 photo, consumed by the actual viewer rather than an image placeholder.
+ // A real private photo that Gallery must leave out of its model views.
  const photoBytes=await page.evaluate(async bytes=>{const {preparePhoto}=await import('/disc-photo.mjs');const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/webp'}));const {blob}=await preparePhoto(bitmap,{});bitmap.close();return [...new Uint8Array(await blob.arrayBuffer())];},[...fs.readFileSync('tests/fixtures/stamped-disc.webp')]);
  const photoResponse=await page.request.put(base+'/api/bag/discs/'+owned[0].id+'/photo',{headers:await page.evaluate(()=>({'Content-Type':'image/webp',Origin:location.origin,'X-Atlas-CSRF':AtlasAccount.current.csrfToken})),data:Buffer.from(photoBytes)});
  assert.ok(photoResponse.ok(),await photoResponse.text());
@@ -67,8 +67,13 @@ try{
  assert.deepEqual(await cards(),order,'Drivers first in Gallery, including every former Storage copy');
  assert.equal(await page.locator('.gallery-bag-tag').count(),3);
  assert.equal(await stage.locator('canvas').count(),0,'Browsing has no live viewer');
- assert.equal(await page.locator('.gallery-photo').count(),1);
- assert.ok(await page.locator('.gallery-stamp').count()>=1);
+ assert.equal(await page.locator('.gallery-photo').count(),0,'Grid does not show the uploaded photo');
+ const firstCard=page.locator(`[data-gallery-disc="${owned[0].id}"]`);
+ await firstCard.locator('.disc-thumbnail.has-3d canvas').waitFor();
+ assert.ok(await firstCard.locator('canvas').evaluate(canvas=>!!canvas.getContext('2d')),'Grid uses a raster snapshot');
+ const secondCard=page.locator(`[data-gallery-disc="${owned[1].id}"] canvas`);
+ await secondCard.waitFor();
+ assert.notEqual(await firstCard.locator('canvas').evaluate(canvas=>canvas.toDataURL()),await secondCard.evaluate(canvas=>canvas.toDataURL()),'Copies of the same mold keep their own colors');
  await page.evaluate(()=>document.querySelector('[data-theme-choice="light"]').click());
  await storefront('desktop-grid');
  await reverse();
@@ -78,6 +83,7 @@ try{
  assert.deepEqual(await cards(),[...order].reverse(),'List keeps the reversed set and order');
  await reverse();
  assert.deepEqual(await cards(),order);
+ await firstCard.locator('.disc-thumbnail.has-3d canvas').waitFor();
  await storefront('desktop-list');
  await reload();
  assert.equal(await page.locator('#allDiscsGallery').getAttribute('data-gallery-mode'),'list','Grid/list preference survives a reload');
@@ -95,12 +101,16 @@ try{
  await move.click();await page.waitForFunction(()=>document.querySelector('[data-gallery-action="move"]').textContent==='Add to bag');
  assert.deepEqual((await api()).discs,inventory,'Display modes and round-trip placement preserve all records');
  await filter('all').click();await expectCounter('1 / 7');
- await page.waitForFunction(()=>BagApp.scenes.album?.state.props?.mold==='Destroyer'&&BagApp.scenes.album.debug.photo?.userData.photoReady);
+ await page.waitForFunction(()=>BagApp.scenes.album?.state.props?.mold==='Destroyer'&&document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
  assert.equal(await stage.locator('canvas').count(),1);assert.equal(await current(),owned[0].id);
  assert.ok(await page.locator('[data-album-bag]').isVisible());
- assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),true);assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),false);
- await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),false);
- await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),true);
+ assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo),null,'Big shows the model without a photo texture');
+ assert.equal(await page.evaluate(()=>BagApp.scenes.album.state.props.color),inventory.find(item=>item.id===owned[0].id).color);
+ await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),false);
+ await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),true);
+ await page.locator('[data-gallery-action="details"]').click();
+ await page.waitForFunction(()=>Disc3D.viewer?.debug.photo?.userData.photoReady);
+ await page.locator('#closeDetail').click();await page.locator('#detail').waitFor({state:'hidden'});
  const next=page.getByRole('button',{name:'Next disc',exact:true}),prev=page.getByRole('button',{name:'Previous disc',exact:true});
  await next.click();await expectCounter('2 / 7');assert.equal(await current(),owned[1].id);assert.ok(await page.locator('[data-album-bag]').isHidden());
  await prev.click();await expectCounter('1 / 7');await prev.click();await expectCounter('7 / 7');await next.click();await expectCounter('1 / 7');
@@ -127,7 +137,7 @@ try{
  assert.equal(new Set(seen).size,7);assert.ok(!seen.includes(lost.id));assert.equal(await stage.locator('canvas').count(),1);
  await page.evaluate(()=>{for(let i=0;i<50;i++)document.querySelector('[data-album-step="1"]').click();});
  await expectCounter('2 / 7');await page.waitForFunction(()=>BagApp.scenes.album?.debug.photo===null);
- assert.equal(await stage.locator('canvas').count(),1,'Rapid flips reuse one viewer and discard the old photo');
+ assert.equal(await stage.locator('canvas').count(),1,'Rapid flips reuse one viewer');
  await filter('all').click();await expectCounter('1 / 7');
  // Do not steal arrows from sliders or other page controls.
  await page.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
@@ -140,7 +150,7 @@ try{
  const shots=async(p,size)=>{
   for(const theme of ['light','black'])for(const cls of ['all','putter']){
    await p.evaluate(t=>document.querySelector(`[data-theme-choice="${t}"]`).click(),theme);await p.locator(`[data-album-filter="${cls}"]`).click();
-   if(cls==='all')await p.waitForFunction(()=>BagApp.scenes.album?.debug.photo?.userData.photoReady);
+   await p.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
    await p.evaluate(()=>{BagApp.scenes.album.setTilt(0);BagApp.scenes.album.setView('angle',{instant:true});return document.fonts.ready;});await p.waitForTimeout(400);
    await p.locator('#allDiscsGallery').screenshot({path:`${dir}/${size}-${cls}-${theme}.png`});
    assert.ok(await p.locator('[data-bag-view="gallery"]').isVisible());
@@ -165,7 +175,41 @@ try{
  await swipe(slider.x+slider.width*.2,slider.x+slider.width*.8,slider.y+slider.height/2);
  assert.equal(await p.locator('[data-album-counter]').innerText(),'7 / 7','A touch slider drag must not turn the album page');
  assert.notEqual(await phoneTilt.inputValue(),'0','The touch gesture still adjusts release angle');
- await shots(p,'phone');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await phone.close();
+ await shots(p,'phone');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.close();
+ // A large signed-in collection takes one shared snapshot context across Grid and List.
+ const crowded=await phone.newPage();crowded.on('pageerror',e=>errors.push(e.message));
+ await crowded.addInitScript(()=>{
+  const getContext=HTMLCanvasElement.prototype.getContext,seen=new WeakSet();
+  window.galleryWebGLContexts=0;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   const context=getContext.call(this,type,...args);
+   if(context&&['webgl','webgl2','experimental-webgl'].includes(type)&&!seen.has(this)){
+    seen.add(this);window.galleryWebGLContexts++;
+   }
+   return context;
+  };
+ });
+ await crowded.route('**/api/bag',async route=>{
+  if(route.request().method()!=='GET')return route.continue();
+  const response=await route.fetch(),bag=await response.json();
+  const active=inventory.filter(item=>item.status!=='lost');
+  const entries=Array.from({length:64},(_,i)=>({...active[i%active.length],id:'gallery-phone-'+i,in_bag:false}));
+  await route.fulfill({response,json:{...bag,discs:entries}});
+ });
+ await crowded.goto(base+'/?bag=1');await crowded.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);
+ await crowded.locator('#myBagLoadState').waitFor({state:'hidden'});
+ await crowded.locator('[data-bag-view="gallery"]').click();await view('grid',crowded);
+ const crowdedCards=crowded.locator('[data-gallery-disc]');
+ assert.equal(await crowdedCards.count(),64);
+ await crowdedCards.first().scrollIntoViewIfNeeded();await crowdedCards.first().locator('canvas').waitFor();
+ const sharedContexts=await crowded.evaluate(()=>window.galleryWebGLContexts);
+ assert.equal(await crowdedCards.last().locator('canvas').count(),0,'Offscreen cards wait for scrolling');
+ await crowdedCards.last().scrollIntoViewIfNeeded();await crowdedCards.last().locator('canvas').waitFor();
+ assert.equal(await crowded.evaluate(()=>window.galleryWebGLContexts),sharedContexts,'Scrolling creates no WebGL contexts per card');
+ await view('list',crowded);await crowdedCards.last().scrollIntoViewIfNeeded();await crowdedCards.last().locator('canvas').waitFor();
+ assert.equal(await crowded.evaluate(()=>window.galleryWebGLContexts),sharedContexts,'List reuses the snapshot renderer');
+ assert.equal(await crowded.evaluate(()=>BagApp.scenes.album),null);
+ await phone.close();
  // Owned-but-unrated entries do not get fabricated flight data or a previous disc's model.
  const unrated=await page.evaluate(()=>discs.find(d=>d.speed==null)?.id);assert.ok(unrated);
  for(const i of owned)await api('/discs/'+i.id,'DELETE');
@@ -183,5 +227,5 @@ try{
  // Demo access retains the read-only Bag with signed-in collection navigation hidden.
  const demo=await browser.newContext({ignoreHTTPSErrors:true}),d=await demo.newPage();await d.goto(base+'/?bag=1');await d.locator('#myBagDemo').waitFor();
  assert.ok(await d.locator('#myBagViews').isHidden());assert.ok(await d.locator('#bagLineup').isVisible());assert.equal(await d.locator('#bagStorage').count(),0);await demo.close();
- assert.deepEqual(errors,[]);console.log('All Discs browser: ownership, order, controls, wrap, filters, photo, clay, touch, reset, empty/unrated, demo and eight screenshots passed.');
+ assert.deepEqual(errors,[]);console.log('All Discs browser: owned-copy models, detail photo, controls, touch and 64-disc phone snapshot checks passed.');
 }finally{await browser?.close();server.kill();}

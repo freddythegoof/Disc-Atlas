@@ -21,8 +21,9 @@ const server=spawn(process.execPath,[wrangler,'dev','--config',config,'--local',
 let logs='',browser;for(const stream of [server.stdout,server.stderr])stream.on('data',d=>logs+=d);
 const ready=()=>new Promise(resolve=>{const r=https.get(base,{rejectUnauthorized:false,family:4},res=>{res.resume();resolve(res.statusCode===200);});r.on('error',()=>resolve(false));r.setTimeout(500,()=>r.destroy());});
 const report={phase,base:process.env.GALLERY_FIXES_BASE||'7170e7305fd861dc2eb4a879336dc991e99061bf',machine:{platform,arch:process.arch,release:os.release(),cpu:os.cpus()[0]?.model,node:process.version,args:gpuArgs},renderer:{},checks:{},appearance:[],perf:process.env.GALLERY_FIXES_EVIDENCE_ONLY?JSON.parse(fs.readFileSync(file(phase),'utf8')).perf:[]},errors=[];
-// Compare Big to the same shared viewer in the pre-storefront Gallery.
+// Replay the chosen Gallery baseline with the same local fixtures and renderer.
 const baselineFiles=before?new Map([['/','web/index.html'],['/my-bag.js','public/my-bag.js'],['/my-bag.css','public/my-bag.css'],['/all-discs-gallery.js','public/all-discs-gallery.js']].map(([url,file])=>[url,{body:execFileSync('git',['show',report.base+':'+file]),contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/javascript'}])):null;
+const legacyPlacement=before&&!baselineFiles.get('/').body.includes('data-gallery-view="big"');
 const installBaseline=async c=>{if(before)await c.route('**/*',route=>{const u=new URL(route.request().url()),file=baselineFiles.get(u.pathname);if(u.origin===base&&file){(report.baselineRoutes??=[]).push(u.pathname);return route.fulfill(file);}return route.fallback();});};
 try{
  const deadline=Date.now()+45000;while(!await ready()){if(Date.now()>deadline||server.exitCode!==null)throw Error(logs);await new Promise(r=>setTimeout(r,200));}
@@ -41,7 +42,7 @@ try{
   await p.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);
   await p.locator('#myBagLoadState').waitFor({state:'hidden'});
   await p.locator('[data-bag-view="gallery"]').click();
-  if(!before)await p.locator('[data-gallery-view="big"]').click();
+  const big=p.locator('[data-gallery-view="big"]');if(await big.isVisible())await big.click();
   await p.waitForFunction(()=>!!BagApp.scenes.album);
  };
  const appearanceReady=()=>{const v=BagApp.scenes.album;if(!v)return false;const p=v.state.props,photo=v.debug.photo,stamp=v.debug.stamp.material.map;return !!p&&(!p.photoURL||photo?.userData.photoReady)&&(!p.stampAsset||p.photoURL||stamp?.userData.stampAsset);};
@@ -52,12 +53,19 @@ try{
  let releaseStamp;const stampGate=new Promise(r=>releaseStamp=r);await context.route('**/stamps/discraft/stalker.png',async route=>{await stampGate;await route.continue();});
  await enter(page);
  report.navigation=await page.locator('#myBagViews [data-bag-view]').allInnerTexts();
- report.checks.placement=report.navigation.join('|')===(before?'Bag|My Map|Storage|Gallery|Lost':'Bag|My Map|Gallery|Lost');
+ report.checks.placement=report.navigation.join('|')===(legacyPlacement?'Bag|My Map|Storage|Gallery|Lost':'Bag|My Map|Gallery|Lost');
  await page.locator('#myBagViews').screenshot({path:`${dir}/${phase}-navigation.png`});
  report.initialView=await page.evaluate(()=>BagApp.scenes.album.state.view);report.checks.top=report.initialView==='top';
  const observe=async p=>p.evaluate(()=>{window.galleryAppearanceFrames=[];window.galleryAppearanceStop=false;const frame=()=>{const v=BagApp.scenes.album,h=document.querySelector('[data-album-viewer]');if(v&&h){const p=v.state.props,ready=p?.photoURL?!!v.debug.photo?.userData.photoReady:!p?.stampAsset||!!v.debug.stamp.material.map?.userData.stampAsset;const rect=h.getBoundingClientRect(),style=getComputedStyle(h);galleryAppearanceFrames.push({t:performance.now(),ready,visible:rect.height>0&&style.visibility!=='hidden'&&style.opacity!=='0'&&!h.hidden});}if(!galleryAppearanceStop)requestAnimationFrame(frame);};requestAnimationFrame(frame);});
- await observe(page);await page.waitForTimeout(250);await shot('photo-pending');releasePhoto();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('photo-ready');
- report.appearance.push(await page.evaluate(()=>{galleryAppearanceStop=true;return {kind:'photo',frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};}));await context.unroute(/\/api\/bag\/discs\/[^/]+\/photo\?/);
+ await observe(page);
+ if(before){
+  await page.waitForTimeout(250);await shot('photo-pending');releasePhoto();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('photo-ready');
+ }else{
+  await page.waitForFunction(appearanceReady);
+  assert.ok(await page.evaluate(()=>!BagApp.scenes.album.state.props.photoURL&&!BagApp.scenes.album.debug.photo),'Big is ready without the uploaded photo');
+  await shot('model-with-photo-held');releasePhoto();
+ }
+ report.appearance.push(await page.evaluate(kind=>{galleryAppearanceStop=true;return {kind,frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};},before?'photo':'model with photo held'));await context.unroute(/\/api\/bag\/discs\/[^/]+\/photo\?/);
  await observe(page);await page.locator('[data-album-step="1"]').click();await page.waitForTimeout(250);await shot('stamp-pending');releaseStamp();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('stamp-ready');
  report.appearance.push(await page.evaluate(()=>{galleryAppearanceStop=true;return {kind:'stock stamp',frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};}));await context.unroute('**/stamps/discraft/stalker.png');
  report.checks.noPopIn=report.appearance.every(r=>r.wrongFrames===0);
@@ -68,7 +76,8 @@ try{
  if(!before){
   await page.locator('[data-bag-view="bag"]').click();await page.locator('[data-bag-view="gallery"]').click();
   assert.equal(await page.locator('[data-gallery-disc]').count(),owned.length);
-  assert.equal(await page.locator('#allDiscsGallery canvas').count(),0);
+  await page.locator('[data-gallery-disc]').first().locator('.disc-thumbnail.has-3d canvas').waitFor();
+  assert.equal(await page.locator('[data-album-stage] canvas').count(),0);
   assert.equal(await page.evaluate(()=>BagApp.scenes.album),null);
   await page.locator('[data-gallery-view="big"]').click();await page.waitForFunction(appearanceReady);assert.equal(await page.evaluate(()=>BagApp.scenes.album.state.view),'top');await shot('default-top');
   // Preset choices, filters, keys and swaps all retain the selection, scoped to this gallery session.
