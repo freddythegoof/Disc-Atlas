@@ -16,7 +16,9 @@ export function observeThumbnails(root,lookup,{personal=false}={}){
   return style?.ink?{...style,finish:{id:'flat'}}:null;
  };
  let state=lists.get(root);
- if(state){state.observer.disconnect();window.removeEventListener('atlas-photo-ready',state.onPhoto);window.removeEventListener('atlas-theme-change',state.onTheme);cancelAnimationFrame(state.frame);state.pending.clear();for(const t of state.stamps.values())t.dispose();}
+ if(state){lists.delete(root);state.observer.disconnect();window.removeEventListener('atlas-photo-ready',state.onPhoto);window.removeEventListener('atlas-theme-change',state.onTheme);cancelAnimationFrame(state.frame);state.pending.clear();for(const t of state.stamps.values())t.dispose();}
+ const hosts=root.querySelectorAll('[data-disc-thumbnail]');
+ if(!hosts.length)return;
  state={pending:new Set(),visible:new Set(),stamps:new Map(),frame:0};lists.set(root,state);
  let art=null,loading=false,failed=false;
  const schedule=()=>{
@@ -66,5 +68,5 @@ export function observeThumbnails(root,lookup,{personal=false}={}){
   for(const e of entries)if(e.isIntersecting){state.visible.add(e.target);state.pending.add(e.target);}else{state.visible.delete(e.target);state.pending.delete(e.target);state.stamps.get(e.target)?.dispose();state.stamps.delete(e.target);}
   schedule();
  });
- for(const host of root.querySelectorAll('[data-disc-thumbnail]'))state.observer.observe(host);
+ for(const host of hosts)state.observer.observe(host);
 }

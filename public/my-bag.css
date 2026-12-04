@@ -450,11 +450,7 @@ body[data-view="bag"] main {display:none!important}
 .gallery-open {position:relative;display:grid;width:100%;height:100%;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px 10px;padding:0 0 14px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);text-align:left}
 .gallery-open:hover {border-color:var(--muted)}
 .gallery-art {grid-column:1/-1;display:grid;place-items:center;width:100%;aspect-ratio:1.13;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 50% 46%,var(--panel),var(--surface) 74%)}
-.gallery-face {position:relative;display:grid;place-items:center;width:72%;aspect-ratio:1;overflow:hidden;border:1px solid #0004;border-radius:50%;background:radial-gradient(circle at 34% 24%,#fff4,#fff1 40%,#0002 75%),var(--disc-color);box-shadow:inset 0 0 0 4px #0002,0 7px 12px #0002}
-.gallery-face img {display:block;aspect-ratio:1}
-.gallery-face img[hidden] {display:none}
-.gallery-photo {width:100%;height:100%;object-fit:cover}
-.gallery-stamp {width:72%;object-fit:contain}
+.gallery-art .disc-thumbnail {display:block;width:72%;height:auto;aspect-ratio:1;margin:0}
 .gallery-card-copy {min-width:0;padding-inline-start:12px}
 .gallery-card-copy strong {display:block;font:600 15px/1.3 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
 .gallery-disc-info {display:none;color:var(--muted);font-size:12px}
@@ -464,7 +460,7 @@ body[data-view="bag"] main {display:none!important}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-card {contain-intrinsic-size:auto 68px}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-open {min-height:64px;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border-radius:10px}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-art {grid-column:1;grid-row:1;aspect-ratio:1;border:0;border-radius:6px}
-.all-discs-gallery[data-gallery-mode="list"] .gallery-face {width:82%}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-art .disc-thumbnail {width:82%}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-card-copy {padding:0}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-card-meta {display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:2px}
 .all-discs-gallery[data-gallery-mode="list"] .gallery-disc-info {display:block}
