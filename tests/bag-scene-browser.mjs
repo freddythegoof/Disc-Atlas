@@ -33,15 +33,14 @@ try{
  await page.goto(redirect.headers().location);await page.getByRole('link',{name:'Continue as Atlas Player'}).click();
  await page.waitForFunction(()=>window.AtlasAccount?.current?.user);await page.locator('#myBagEmpty').waitFor();await phase('open');
  assert.equal(await page.locator('#accountButton').innerText(),'Hi Atlas');
- // My Bag shows one list at a time (Bag, Storage or Lost).
- const showList=name=>page.locator(`#bagListPicker [data-bag-list="${name}"]`).click();
- await showList('storage');assert.ok(await page.locator('#bagStorageEmpty').isVisible());await showList('bag');
+ const tab=view=>page.locator(`[data-bag-view="${view}"]`);
+ await tab('gallery').click();assert.ok(await page.locator('[data-album-empty]').isVisible());await tab('bag').click();
  await page.locator('#emptyBagDirectory').click();await page.locator('#rows .directory-add').first().click();await page.locator('#addDestinationMenu').getByRole('menuitem',{name:'Bag',exact:true}).click();await page.locator('#addDiscDialog').waitFor();
  assert.equal(await page.locator('#bagDiscColor').inputValue(),'#e6c668');await page.locator('#bagPlastic').selectOption('Champion');assert.equal(await page.locator('#bagDiscColor').inputValue(),'#70b7cd');
  await page.locator('#bagDiscColor').fill('#ed7868');await page.locator('#bagPlastic').selectOption('DX');assert.equal(await page.locator('#bagDiscColor').inputValue(),'#ed7868','custom color survives plastic change');
  await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
  await page.evaluate(async()=>{const headers={'Content-Type':'application/json','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken};
-  const bag=await fetch('/api/bag',{method:'PUT',headers,body:JSON.stringify({bag_model:'Grip BX3',bag_color:'#343c49'})});if(!bag.ok)throw Error(await bag.text());
+  const bag=await fetch('/api/bag',{method:'PUT',headers,body:JSON.stringify({bag_model:'Grip BX3',bag_color:'#6b3341'})});if(!bag.ok)throw Error(await bag.text());
   for(const disc of [
    {mold_id:'3d60892b6812',plastic:'Champion',wear:5,weight_g:170,color:'#70b7cd',notes:'Forehand only'},
    {mold_id:'35dae588c670',plastic:'Neutron',wear:7,weight_g:175,color:'#a7c68c'},
@@ -51,24 +50,51 @@ try{
    {mold_id:'9152771e1f7b',plastic:'DX',wear:3,weight_g:180,color:'#79b3a8',in_bag:false,notes:'Backup · windy rounds'}
   ]){const r=await fetch('/api/bag/discs',{method:'POST',headers,body:JSON.stringify(disc)});if(!r.ok)throw Error(await r.text());}
  });
- await page.goto(base+'/?bag=1');await phase('open');await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length===7);
+ await page.goto(base+'/?bag=1');await phase('open');await page.waitForFunction(()=>document.querySelectorAll('#bagLineup [data-bag-edit]').length===6);
  assert.equal(await page.locator('#bagSlotMeter').innerText(),'6 / 23');assert.equal(await page.locator('#bagSlotMeter').getAttribute('title'),'18 main + 4 putter + 1 extra');
  // The 3D bag: a WebGL canvas plus a positioned hit layer that carries focus, hover and labels.
  assert.equal(await page.locator('#bagScene').getAttribute('data-engine'),'ready');assert.equal(await page.locator('#bagScene .bag-3d-stage > canvas').count(),1);
  assert.equal(await page.locator('#bagScene .bag-hit-layer').getAttribute('role'),'group');
  assert.equal(await page.locator(':not(.bag-goto-slot) > .bag-slot-hollow').count(),17);assert.equal(await page.locator('.bag-goto-slot > .bag-slot-hollow').count(),1,'Empty go-to slot');assert.equal(await page.locator('[data-pocket="putter"] [data-physical-disc]').count(),2);
  const speeds=await page.locator('[data-pocket="main"] [data-physical-disc]').evaluateAll(nodes=>nodes.map(n=>{const row=n.getAttribute('aria-label');return row.split(',')[0];}));assert.equal(speeds.at(-1),'Buzzz');
- await showList('storage');const stored=page.locator('#bagStorage [data-bag-move]').first(),storedId=await stored.getAttribute('data-bag-move');await stored.click();await page.waitForFunction(()=>document.querySelector('#bagSlotMeter').textContent==='7 / 23');
- assert.ok(await page.locator('#bagStorageEmpty').isVisible());assert.ok(await page.locator('[data-bag-move]').filter({hasText:'Store'}).count());
- await showList('bag');await page.locator(`[data-bag-move="${storedId}"]`).click();await page.waitForFunction(()=>document.querySelector('#bagSlotMeter').textContent==='6 / 23');
- await page.locator('#editBagModel').click();await page.locator('[data-bag-color="#436752"]').click();await page.locator('#saveBagModel').click();await page.locator('#bagModelDialog').waitFor({state:'hidden'});
- // The fabric material itself carries the saved color (read back from the live 3D scene).
+ await tab('gallery').click();
+ const storedId=await page.locator('.gallery-open:not(:has(.gallery-bag-tag))').getAttribute('data-gallery-disc');
+ await page.locator(`[data-gallery-disc="${storedId}"]`).click();await page.locator('[data-gallery-action="move"]').click();
+ await page.waitForFunction(()=>document.querySelector('#bagSlotMeter').textContent==='7 / 23');
+ await tab('bag').click();await phase('open');
+ await page.locator(`[data-bag-move="${storedId}"]`).click();await page.waitForFunction(()=>document.querySelector('#bagSlotMeter').textContent==='6 / 23');
+ // The existing fabric reads its saved color from the live 3D scene.
  const bagColor=()=>page.locator('[data-bag-canvas]').evaluate(n=>({color:n.bagViewer.bagColor,custom:n.bagViewer.customBagColor}));
- assert.deepEqual(await bagColor(),{color:'#436752',custom:'#436752'});
- await page.reload();await phase('open');assert.deepEqual(await bagColor(),{color:'#436752',custom:'#436752'});
- await page.locator('#editBagModel').click();await page.locator('[data-bag-color="#343c49"]').click();await page.locator('#saveBagModel').click();await page.locator('#bagModelDialog').waitFor({state:'hidden'});
- assert.equal((await bagColor()).custom,null,'Default charcoal restores the model fabric');assert.notEqual((await bagColor()).color,'#436752');
+ const fabric=()=>page.locator('[data-bag-canvas]').evaluate(n=>n.bagViewer.bagFabricColors);
+ assert.deepEqual(await bagColor(),{color:'#6b3341',custom:'#6b3341'});
+ await page.reload();await phase('open');assert.deepEqual(await bagColor(),{color:'#6b3341',custom:'#6b3341'});
+ const legacyFabric=await fabric();
+ const builder=page.locator('#bagModelDialog');
+ const customize=()=>page.getByRole('button',{name:'Customize',exact:true}).click();
+ const save=async()=>{await builder.getByRole('button',{name:'Save bag',exact:true}).click();await builder.waitFor({state:'hidden'});};
+ const colors=['#6b3341','#753848','#472029'];
+ const labels=['Body','Secondary panel','Trim & details'];
+ assert.deepEqual(await page.locator('#bagIllustration').evaluate(svg=>['--bag-body','--bag-secondary','--bag-trim'].map(role=>svg.style.getPropertyValue(role))),colors);
+ await customize();
+ for(const [i,label] of labels.entries())assert.equal(await builder.getByLabel(label,{exact:true}).inputValue(),colors[i]);
+ await save();
+ assert.deepEqual(await fabric(),legacyFabric,'Saving without color edits keeps the full legacy fabric');
+ const readBag=async()=>(await (await page.request.get(base+'/api/bag')).json()).bag;
+ const unchanged=await readBag();
+ assert.deepEqual([unchanged.bag_body_color,unchanged.bag_secondary_color,unchanged.bag_trim_color],[null,null,null]);
+ await customize();
+ await builder.getByLabel('Secondary panel',{exact:true}).fill('#d8a958');
+ await save();
+ assert.deepEqual(await fabric(),{...legacyFabric,'Graphite pocket panels':'#d8a958'});
+ const partial=await readBag();
+ assert.deepEqual([partial.bag_body_color,partial.bag_secondary_color,partial.bag_trim_color],[null,'#d8a958',null]);
+ await customize();
+ await builder.getByLabel('Body',{exact:true}).fill('#286454');
+ await builder.getByLabel('Trim & details',{exact:true}).fill('#e6e6dc');
+ await save();
  await page.waitForFunction(()=>document.activeElement===document.querySelector('#editBagModel'));
+ const savedFabric={'Charcoal woven shell':'#286454','Graphite pocket panels':'#d8a958','Soft black piping':'#e6e6dc','Back padding and webbing':'#286454','Tonal seam thread':'#e6e6dc'};
+ assert.deepEqual(await fabric(),savedFabric);
  const discId=await page.locator('[data-pocket="main"] [data-physical-disc]').first().getAttribute('data-physical-disc');
  const disc=page.locator(`[data-physical-disc="${discId}"]`);
  await disc.focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.dataset.slotOrder),'1');await page.keyboard.press('Shift+Tab');assert.ok(await disc.evaluate(n=>n===document.activeElement));await page.keyboard.press('Escape');
@@ -106,7 +132,7 @@ try{
   // Park the pointer off the bag (the 680px bag now reaches the toggle's former spot after scrolling), so hover cannot take over from focus.
   await page.mouse.move(0,0);await disc.focus();await page.waitForTimeout(420);await page.evaluate(()=>scrollTo(0,0));assert.equal(await page.locator('#bagLiftInfo').getAttribute('data-visible'),'true');await shot(`named-${width}-${name}`);
   await page.locator('[data-bag-toggle]').focus();await page.waitForTimeout(400);assert.equal(await page.locator('#bagLiftInfo').getAttribute('data-visible'),'false');
-  await showList('storage');await page.locator('#bagStorage').scrollIntoViewIfNeeded();await shot(`storage-${width}-${name}`);await showList('bag');
+  await tab('gallery').click();await page.locator('#allDiscsGallery').scrollIntoViewIfNeeded();await shot(`gallery-${width}-${name}`);await tab('bag').click();await phase('open');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  // Measure actual frame cadence during repeated lifts (ordinary browser load).
@@ -116,9 +142,10 @@ try{
  // A real touch context: a tap slides the disc out; tapping its label opens its details.
  const touch=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:360,height:800},isMobile:true,hasTouch:true,storageState:await context.storageState()});
  const mobile=await touch.newPage();await mobile.goto(base+'/?bag=1');await mobile.waitForFunction(()=>document.querySelector('#bagScene').dataset.phase==='open');
+ assert.deepEqual(await mobile.locator('[data-bag-canvas]').evaluate(n=>n.bagViewer.bagFabricColors),savedFabric,'All regions load from the saved bag in a fresh context');
  const touchId=await mobile.locator('[data-pocket="main"] [data-physical-disc]').first().getAttribute('data-physical-disc'),touchDisc=mobile.locator(`[data-physical-disc="${touchId}"]`);await touchDisc.tap();await mobile.waitForFunction(()=>document.querySelector('#bagScene').dataset.staging==='still' && document.querySelector('#bagScene').dataset.out);assert.deepEqual(await mobile.locator('[data-bag-canvas]').evaluate(n=>n.bagViewer.outDiscs),[touchId],'The first tap slides the disc out');await mobile.waitForTimeout(250);assert.equal(await mobile.locator('#detail').isVisible(),false,'The tap opens no details (Oct 7)');await mobile.locator(`[data-out-name="${touchId}"][data-shown]`).tap();await mobile.locator('.bag-disc-popup:not([hidden])').tap();await mobile.locator('#detail').waitFor();assert.ok(await mobile.locator('#myBagView').isVisible(),'Tapping its name, then the popup, opens its details on My Bag');await touch.close();
  await page.evaluate(()=>window.AtlasAccount.signOut());await page.waitForFunction(()=>!window.AtlasAccount.current.user);await page.locator('#myBagDemo').waitFor();await page.waitForFunction(()=>{const ids=[...document.querySelectorAll('[data-physical-disc]')].map(n=>n.dataset.physicalDisc);return ids.length===18&&ids.every(id=>id.startsWith('demo-'));});assert.equal(await page.locator('[data-bag-edit]').count(),0,'Signed out, the scene shows only the demo bag');assert.equal(await page.locator('#accountButton').innerText(),'Sign in');
  assert.deepEqual(errors,[]);fs.writeFileSync(dir+'/qa.json',JSON.stringify({passed:true,themes,widths,metrics,cadence,errors},null,2));
- await context.close();console.log('PASS: 3D bag handoff, stored colors, true totals, Storage, keyboard/touch/reduced motion, 36 theme screenshots and motion recording. '+JSON.stringify(cadence));
+ await context.close();console.log('PASS: 3D bag handoff, stored colors, true totals, Gallery, keyboard/touch/reduced motion, 36 theme screenshots and motion recording. '+JSON.stringify(cadence));
 }catch(error){if(page){console.error(JSON.stringify({errors,scene:await page.locator('#bagScene').evaluate(n=>({phase:n.dataset.phase,open:n.querySelector('[data-bag-canvas]')?.bagViewer?.compartmentProgress,renderer:n.querySelector('[data-bag-canvas]')?.bagViewer?.renderer,stage:JSON.stringify(n.querySelector('.bag-3d-stage')?.getBoundingClientRect()),scrollY,innerHeight,focused:document.activeElement.outerHTML.slice(0,250),discs:[...n.querySelectorAll('[data-physical-disc]')].map(d=>({id:d.dataset.physicalDisc,tab:d.getAttribute('tabindex'),lift:d.classList.contains('is-lifted')}))})),logs:logs.slice(-500)},null,2));await page.screenshot({path:dir+'/failure.png'});}throw error;}
 finally{if(browser)await browser.close();server.kill();}

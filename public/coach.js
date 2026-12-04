@@ -2,7 +2,7 @@
  const $ = selector => document.querySelector(selector), dialog = $('#coachDialog');
  if (!dialog) return;
  let chat = [], busy = false, remaining = null, epoch = 0, aborter = null, account = null, opener = null;
- // Hyzer the Disc, the coach's face. He is live only while the panel is open (the launcher wears a still image), acts
+ // Hyzer the Disc, the coach's face. He is live only while the panel is open (the launcher wears his still idle face), acts
  // out the coach's real states and nothing else, and stays hidden once dismissed (this browser only, like Appearance).
  const HYZER_KEY = 'disc-atlas-hyzer', SLEEP_AFTER = 120000;
  let hyzer = null, loading = null, failed = false, asleep = false, speakingUntil = 0, sleepTimer = 0, speakTimer = 0;
@@ -37,10 +37,10 @@
  function stir() {asleep = false; clearTimeout(sleepTimer); if (dialog.open) sleepTimer = setTimeout(() => {asleep = true; feel();}, SLEEP_AFTER); feel();}
  async function wake() {
   if (hyzer || loading || hyzerHidden() || !dialog.open) return;
-  loading = Promise.all([import('/vendor/wobnimo/wobnimo-0.2.0.js'), import('/hyzer.mjs')]);
+  loading = import('/hyzer-face.mjs');
   try {
-   const [{mount}, {default: spec}] = await loading;
-   if (dialog.open && !hyzerHidden() && !hyzer) hyzer = mount($('#coachHyzer'), spec, {state: mood(), floor: 0.35, framing: 0.9});
+   const {mount} = await loading;
+   if (dialog.open && !hyzerHidden() && !hyzer) hyzer = mount($('#coachHyzer'), {state: mood()});
   } catch { /* The coach works without its face. */ } finally {loading = null;}
  }
  function rest() {hyzer?.dispose(); hyzer = null; clearTimeout(sleepTimer); clearTimeout(speakTimer); clearTimeout(cheerTimer); failed = asleep = false; speakingUntil = cheeringUntil = 0;}

@@ -21,3 +21,35 @@ export async function keepPhotoLook(page,scope=page){
  await row.locator('label',{hasText:'Photo'}).click();
  await page.waitForFunction(()=>document.querySelector('#addDiscDialog .bag-photo-look input[value="photo"]')?.checked);
 }
+
+// A saved copy outside the bag is opened from Gallery. Historical reference builds
+// still expose that copy through their lower Storage list.
+export async function openCopyAction(page,id,action){
+ const rowAction=page.locator(`[data-bag-${action==='details'?'inspect':action}="${id}"]`).first();
+ if(await rowAction.count()){await rowAction.evaluate(node=>node.click());return;}
+ if(!await page.locator('[data-gallery-view="grid"]').count()){
+  await rowAction.evaluate(node=>node.click());
+  return;
+ }
+ await openGalleryCopy(page,id);
+ await page.locator(`[data-gallery-action="${action}"]`).click();
+}
+export async function openGalleryCopy(page,id){
+ await page.locator('[data-bag-view="gallery"]').click();
+ await page.locator('[data-gallery-view="grid"]').click();
+ await page.locator(`[data-gallery-disc="${id}"]`).click();
+}
+
+
+// The fallback fixture is an original photo, so encode it through the upload pipeline first.
+export function processedPhotoBytes(page,bytes){
+ return page.evaluate(async source=>{
+  const {preparePhoto}=await import('/disc-photo.mjs');
+  const bitmap=await createImageBitmap(new Blob([new Uint8Array(source)],{type:'image/webp'}));
+  try{
+   const {blob}=await preparePhoto(bitmap,{});
+   if(!blob)throw Error('The photo fixture could not be encoded.');
+   return [...new Uint8Array(await blob.arrayBuffer())];
+  }finally{bitmap.close();}
+ },[...bytes]);
+}

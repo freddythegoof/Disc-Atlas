@@ -55,7 +55,7 @@ try{
   ]){const r=await fetch('/api/bag/discs',{method:'POST',headers,body:JSON.stringify(details)});if(!r.ok)throw Error(await r.text());discs.push((await r.json()).disc);}
   return discs;
  });
- await page.reload();await phase();await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length===7);
+ await page.reload();await phase();await page.waitForFunction(()=>document.querySelectorAll('#bagLineup [data-bag-edit]').length===6);
  assert.equal(await page.locator('#bagSort').inputValue(),'speed');
  await page.locator('[data-slot-order="0"]').focus();await page.keyboard.press('Shift+Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'bagSort','Slot keyboard navigation reaches sort control');
  const initial=await lineup();assert.equal(initial.length,6);
@@ -88,22 +88,22 @@ try{
   await page.locator(`[data-physical-disc="${duplicate.id}"]`).focus();await page.waitForTimeout(400);
   assert.match(await page.locator('#bagLiftInfo').innerText(),/Seasoned copy · long turnovers/);assert.match(await page.locator('#bagLiftInfo').innerText(),/Less stable/);
   await page.locator('#bagLiftInfo').scrollIntoViewIfNeeded();await shot('duplicate-note',width,name);await page.keyboard.press('Escape');
-  await page.locator(`[data-bag-edit="${duplicate.id}"]`).click();await page.locator('.bag-stability-field').scrollIntoViewIfNeeded();await shot('duplicate-edit',width,name);await page.keyboard.press('Escape');
+  await page.locator(`[data-bag-edit="${duplicate.id}"]`).click();await page.locator('#addDiscDialog .bag-stability-field').scrollIntoViewIfNeeded();await shot('duplicate-edit',width,name);await page.keyboard.press('Escape');
   await page.locator('#bagSort').selectOption('speed');await page.waitForFunction(()=>!document.querySelector('#bagSort').disabled);await page.locator('#bagLineup .my-bag-disc').first().evaluate(n=>scrollTo(0,scrollY+n.getBoundingClientRect().top-20));await shot('duplicate-copies',width,name);
   await page.locator('#bagSort').selectOption('custom');await page.waitForFunction(()=>!document.querySelector('#bagSort').disabled);
   await page.locator(`[data-bag-edit="${fairway.id}"]`).click();assert.equal(await page.locator('#bagPocket').inputValue(),'putter');await page.locator('#addDiscDialog').evaluate(n=>n.scrollTop=0);await shot('pocket',width,name);await page.keyboard.press('Escape');
   await page.locator('#listTab').click();await page.locator('#search').fill('Destroyer');await page.locator('#rows .directory-row').first().waitFor();
   await page.locator('#rows [data-add-menu]').first().click();await shot('add-directory',width,name);await page.keyboard.press('Escape');
-  await add(page.locator('#rows .directory-row').first(),'Storage');assert.equal(await page.locator('#bagDestination').inputValue(),'storage');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
-  assert.equal((await data()).discs.at(-1).in_bag,false);
+  await add(page.locator('#rows .directory-row').first(),'Lost');assert.equal(await page.locator('#bagDestination').inputValue(),'lost');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
+  assert.equal((await data()).discs.at(-1).status,'lost');
   await page.locator('#mapTab').click();await page.evaluate(()=>select(discs.find(d=>d.id==='3d60892b6812')));await page.locator('#detail').waitFor({state:'visible'});
   await page.locator('#addToBag').click();await shot('add-map',width,name);await page.keyboard.press('Escape');
-  await add(page.locator('#detail'),'Storage');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});assert.equal((await data()).discs.at(-1).in_bag,false);
+  await add(page.locator('#detail'),'Lost');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});assert.equal((await data()).discs.at(-1).status,'lost');
   await page.evaluate(()=>{comparison=[selected];renderCompare();});await page.locator('#closeDetail').click();
   const compare=page.locator('#compareBar');await compare.locator('[data-add-menu]').click();await shot('add-comparison',width,name);await page.keyboard.press('Escape');
-  await add(compare,'Storage');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});assert.equal((await data()).discs.at(-1).in_bag,false);
+  await add(compare,'Lost');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});assert.equal((await data()).discs.at(-1).status,'lost');
   // Keyboard menu navigation, Escape and focus restoration.
-  const trigger=compare.locator('[data-add-menu]');await trigger.focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.dataset.addDestination),'storage');await page.keyboard.press('Escape');assert.ok(await trigger.evaluate(n=>document.activeElement===n));
+  const trigger=compare.locator('[data-add-menu]');await trigger.focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.dataset.addDestination),'lost');await page.keyboard.press('Escape');assert.ok(await trigger.evaluate(n=>document.activeElement===n));
   await page.evaluate(()=>{comparison=[];renderCompare();});await page.locator('#search').fill('');
   await page.locator('#zoomReset').click();await page.waitForFunction(()=>!cameraTween);
   const map=page.locator('#map'),rect=await map.boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);

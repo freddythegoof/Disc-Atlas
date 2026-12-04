@@ -81,18 +81,20 @@ try {
  assert.equal(await pocketOf(putter.id),'main');assert.equal(await inline(putter.id).inputValue(),'main');
  assert.equal(await slot(putter.id,'main').count(),1);assert.equal(await slot(putter.id,'putter').count(),0);
  check('Inline move to main persists across reload (API, list select and scene)');
- // Store and re-bag, change sort, and save an unrelated edit: still main after reload.
- await page.locator(`[data-bag-move="${putter.id}"]`).click();await page.waitForFunction(id=>document.querySelector(`[data-bag-move="${id}"]`)?.textContent==='Move to bag',putter.id);
- // My Bag shows one list at a time: the stored copy is in the Storage list.
- await page.locator('#bagListPicker [data-bag-list="storage"]').click();
- await page.locator(`[data-bag-move="${putter.id}"]`).click();await page.waitForFunction(id=>document.querySelector(`[data-bag-move="${id}"]`)?.textContent==='Store',putter.id);
- await page.locator('#bagListPicker [data-bag-list="bag"]').click();
+ // Take the copy out and add it back before changing the sort and editing its weight.
+ await page.locator(`[data-bag-move="${putter.id}"]`).click();
+ await page.locator(`[data-bag-move="${putter.id}"]`).waitFor({state:'hidden'});
+ await page.locator('[data-bag-view="gallery"]').click();
+ await page.locator(`[data-gallery-disc="${putter.id}"]`).click();
+ await page.locator('[data-gallery-action="move"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-gallery-action="move"]').textContent==='Take out of bag');
+ await page.locator('[data-bag-view="bag"]').click();
  await page.locator('#bagSort').selectOption('stability');await page.waitForFunction(()=>!document.querySelector('#bagSort').disabled);
  await page.locator(`[data-bag-edit="${putter.id}"]`).click();assert.equal(await page.locator('#bagPocket').inputValue(),'main');
  await page.locator('#bagWeight').fill('170');await page.locator('#saveDisc').click();await page.locator('#addDiscDialog').waitFor({state:'hidden'});
  await reload();
  assert.equal(await pocketOf(putter.id),'main');assert.equal(await slot(putter.id,'main').count(),1);assert.equal(await inline(putter.id).inputValue(),'main');
- check('Putter stays in main through Store/Bag, sort change, edit-sheet save and reload');
+ check('Putter stays in main through Gallery/Bag, sort change, edit-sheet save and reload');
 
  // 2. Go-to slot: empty hollow first, then any disc type renders centered above the main compartment.
  assert.equal(await page.locator('#bagScene .bag-goto-slot .bag-slot-hollow').count(),1,'Empty go-to slot is visible');

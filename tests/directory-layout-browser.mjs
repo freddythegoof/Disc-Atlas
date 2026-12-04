@@ -5,7 +5,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 // Directory rows (Oct 8). Each row's Add control is a labelled tonal button (plus and indicator only on
-// phones) inside the row surface, and the Bag / Storage menu it opens sits wholly inside the visible
+// phones) inside the row surface, and the Bag / Lost menu it opens sits wholly inside the visible
 // viewport, on the first row, on a row at the bottom of the screen (it flips above) and after scrolling.
 // Above 700 px the flight numbers sit in four columns under their own headings, and they and the disc
 // names grow with the viewport; phones keep their row type. "Brand" reads "Manufacturer" everywhere.
@@ -86,7 +86,7 @@ try{
   await assertMenu(`${width} scrolled further`,scrolled);
   await page.keyboard.press('Escape');
  }
- check('Bag / Storage menu fully visible, unclipped and on top at 1280, 1440, 1920, 390, 360 and 320 px (first row, bottom row flips above, scrolled list), classic scrollbars on');
+ check('Bag / Lost menu fully visible, unclipped and on top at 1280, 1440, 1920, 390, 360 and 320 px (first row, bottom row flips above, scrolled list), classic scrollbars on');
 
  // The Add button: one design at every width, inside the row surface.
  for(const width of [...desktop,...phone]){
@@ -100,7 +100,7 @@ try{
   });
   for(const b of info){
    assert.ok(b.icon&&b.indicator,`${width}: Add shows its plus icon and the dropdown indicator`);
-   assert.match(b.name,/^Add .+ to Bag, Storage or Lost$/,`${width}: Add keeps its accessible name`);
+   assert.match(b.name,/^Add .+ to Bag or Lost$/,`${width}: Add keeps its accessible name`);
    assert.ok(b.centred<=1,`${width}: Add sits centred in its row`);
    assert.ok(b.inset>=(width>700?16:8)-.5,`${width}: Add keeps clear of the list edge (${b.inset}px)`);
    assert.ok(b.scoreGap>=(width>700?12:4)-.5,`${width}: Add keeps clear of the index (${b.scoreGap}px)`);
@@ -126,7 +126,7 @@ try{
  await add.focus();await page.keyboard.press('Enter');
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.addDestination),'bag','Enter opens the menu on Bag');
  await page.keyboard.press('ArrowDown');
- assert.equal(await page.evaluate(()=>document.activeElement.dataset.addDestination),'storage','ArrowDown reaches Storage');
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.addDestination),'lost','ArrowDown reaches Lost');
  await page.keyboard.press('Escape');
  assert.ok(await add.evaluate(n=>document.activeElement===n));
  // Clicking Add again closes its menu (the press would otherwise light-dismiss and the click reopen it).
@@ -165,8 +165,8 @@ try{
   if(touch)await tab.close();
  }
  await add.click();await shoot('menu-1440-light');
- for(const [name,id] of [['Bag','addHintBag'],['Storage','addHintStorage']])assert.equal(await page.locator('#addDestinationMenu').getByRole('menuitem',{name,exact:true}).getAttribute('aria-describedby'),id);
- await page.locator('#addDestinationMenu').getByRole('menuitem',{name:'Storage',exact:true}).click();
+ for(const [name,id] of [['Bag','addHintBag'],['Lost','addHintLost']])assert.equal(await page.locator('#addDestinationMenu').getByRole('menuitem',{name,exact:true}).getAttribute('aria-describedby'),id);
+ await page.locator('#addDestinationMenu').getByRole('menuitem',{name:'Lost',exact:true}).click();
  await page.waitForTimeout(200);
  assert.ok(!(await page.evaluate(()=>document.querySelector('#addDestinationMenu').matches(':popover-open'))),'Choosing closes the menu');
  assert.ok(await page.locator('#myBagView').isVisible(),'Signed out, a choice shows the bag page and its sign-in prompt');

@@ -30,7 +30,8 @@ const server=http.createServer((req,res)=>{
  catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const gpuArgs=process.env.BAG3D_CHROMIUM_ARGS?process.env.BAG3D_CHROMIUM_ARGS.split(' ').filter(Boolean):process.platform==='win32'?['--use-angle=d3d11','--enable-gpu']:['--enable-gpu'];
+// Direct3D can differ between draws of the same pose on Windows. Use SwiftShader for the strict pixel comparison.
+const gpuArgs=process.env.BAG3D_CHROMIUM_ARGS?process.env.BAG3D_CHROMIUM_ARGS.split(' ').filter(Boolean):process.platform==='win32'?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--enable-gpu'];
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:gpuArgs});
 const errors=[];
 const check=label=>console.log('ok -',label);
