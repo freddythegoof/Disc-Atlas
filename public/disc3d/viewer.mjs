@@ -373,7 +373,7 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
   // The clear passes after the backdrop: the plate's, with the band's in its group (an overmold's opaque rim: none).
   clearList.forEach((mesh,i)=>{
    mesh.visible=clear;if(!clear||!i)return;
-   const wall=(i-1)>>1,kind=(i-1)&1?'shine':'filter',plate=clearPlate.walls[wall][kind];
+   const {wall,kind}=mesh.userData.clearPass,plate=clearPlate.walls[wall][kind];
    mesh.material=overmold?[plate,none]:band?[plate,(halo?clearHalo:clearBand).walls[wall][kind]]:plate;
   });
   if(!state.clear){stamp.renderOrder=0;if(photo)photo.renderOrder=0;printSide(THREE.FrontSide);}
