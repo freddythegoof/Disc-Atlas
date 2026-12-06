@@ -23,7 +23,7 @@ export function validateDiscDetails(data, disc, catalog, defaults = false) {
  if(!validColor(color))throw new Error('Choose a six-digit hex disc color.');
  const rim_color=isOvermold({...disc,record:disc.name})?value.rim_color ?? null:null;
  if(rim_color!==null && !validColor(rim_color))throw new Error('Choose a six-digit hex rim color.');
- if(typeof in_bag!=='boolean')throw new Error('Choose Bag or Storage.');
+ if(typeof in_bag!=='boolean')throw new Error('Choose whether the disc is in the bag.');
  // Clear plastics (docs/clear-plastic-discs.md): the copy's finish. An edit that does not mention it keeps the saved one.
  const finish=value.finish===undefined?'opaque':value.finish;
  if(!FINISHES.includes(finish))throw new Error('Choose Opaque or Clear plastic.');

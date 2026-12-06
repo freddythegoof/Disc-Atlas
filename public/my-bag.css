@@ -434,15 +434,57 @@ body[data-view="bag"] main {display:none!important}
 .my-bag-views button[aria-checked="true"] {background:var(--selected);color:var(--text);box-shadow:inset 0 0 0 1px var(--lime)}
 /* Gallery: the disc has the space, chrome stays in the controls. */
 .all-discs-gallery {margin:0 0 36px}
-.album-filters {justify-content:center;gap:6px;padding:16px 0;border-top:1px solid var(--line)}
+.gallery-controls {display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:14px 0 0}
+.gallery-views {display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.gallery-views button {min-width:46px;min-height:44px;padding:0 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+.gallery-views button[aria-pressed="true"] {background:var(--panel);color:var(--text);box-shadow:0 1px 4px var(--shadow)}
+.gallery-sort {min-height:44px;white-space:nowrap}
+.gallery-sort[aria-pressed="true"] {background:var(--selected)}
+.gallery-sort::after {content:'↓';margin-inline-start:8px}
+.gallery-sort[aria-pressed="true"]::after {content:'↑'}
+.album-filters {justify-content:flex-start;gap:6px;padding:12px 0 18px}
 .album-filters button {min-height:44px;padding:0 14px}
+.gallery-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.gallery-cards[hidden] {display:none}
+.gallery-card {min-width:0;content-visibility:auto;contain-intrinsic-size:auto 286px}
+.gallery-open {position:relative;display:grid;width:100%;height:100%;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px 10px;padding:0 0 14px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);text-align:left}
+.gallery-open:hover {border-color:var(--muted)}
+.gallery-art {grid-column:1/-1;display:grid;place-items:center;width:100%;aspect-ratio:1.13;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 50% 46%,var(--panel),var(--surface) 74%)}
+.gallery-art .disc-thumbnail {display:block;width:72%;height:auto;aspect-ratio:1;margin:0}
+.gallery-card-copy {min-width:0;padding-inline-start:12px}
+.gallery-card-copy strong {display:block;font:600 15px/1.3 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.gallery-disc-info {display:none;color:var(--muted);font-size:12px}
+.gallery-card-flight {margin-inline-end:12px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gallery-bag-tag {position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:10px;color:var(--text)}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-cards {grid-template-columns:1fr;gap:6px}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-card {contain-intrinsic-size:auto 68px}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-open {min-height:64px;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border-radius:10px}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-art {grid-column:1;grid-row:1;aspect-ratio:1;border:0;border-radius:6px}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-art .disc-thumbnail {width:82%}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-card-copy {padding:0}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-card-meta {display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:2px}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-disc-info {display:block}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-card-flight {margin:0}
+.all-discs-gallery[data-gallery-mode="list"] .gallery-bag-tag {position:static;padding:2px 6px}
+.gallery-disc-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.gallery-disc-actions[hidden] {display:none}
+.gallery-disc-actions button {min-height:44px}
+.all-discs-gallery :is(.gallery-open,.gallery-controls button,.gallery-disc-actions button):focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+@media(max-width:700px) {
+ .gallery-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .gallery-card {contain-intrinsic-size:auto 175px}
+ .gallery-open {grid-template-columns:minmax(0,1fr);gap:5px;padding-bottom:10px;border-radius:12px}
+ .gallery-card-copy {padding-inline:9px}
+ .gallery-card-copy strong {font-size:14px}
+ .gallery-card-flight {margin-inline:9px}
+}
 .album-stage {position:relative;max-width:860px;margin:0 auto;touch-action:pan-y}
 .all-discs-gallery[data-appearance="loading"] .album-stage::after {content:'Loading appearance…';position:absolute;inset:0 0 auto;height:clamp(280px,40dvh,440px);display:grid;place-items:center;color:var(--muted);font-size:12px;pointer-events:none}
 .album-viewer {max-width:720px;margin:auto}
 .album-viewer .disc3d-viewport {height:clamp(280px,40dvh,440px);background:radial-gradient(ellipse 65% 60% at 50% 55%,var(--accent-soft),transparent 78%)}
 .album-viewer :is(.disc3d-toolbar,.disc3d-tilt,.disc3d-profile) {max-width:520px;margin-inline:auto}
 .album-viewer .disc3d-toolbar button {min-height:44px}
-.album-bag {position:absolute;top:14px;left:16px;z-index:1;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--panel);font-size:11px;pointer-events:none}
+.album-bag {position:absolute;top:14px;right:16px;z-index:1;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--panel);font-size:11px;pointer-events:none}
 .album-navigation {display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:16px;max-width:620px;margin:24px auto 0}
 .album-navigation>button {width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--text);background:var(--surface);font-size:23px;transition:background var(--dur-ui) var(--ease-out)}
 .album-navigation>button:hover {background:var(--selected)}
@@ -460,7 +502,7 @@ body[data-view="bag"] main {display:none!important}
  .all-discs-gallery .album-filters button {flex:1;padding:0 7px;font-size:11px}
  .album-viewer .disc3d-viewport {height:clamp(240px,34dvh,340px)}
  .album-navigation {gap:8px;margin-top:20px}
- .album-bag {top:8px;left:6px}
+ .album-bag {top:8px;right:6px}
 }
 .my-map {padding-top:8px}
 .my-map-heading {display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}

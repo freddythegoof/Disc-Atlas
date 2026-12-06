@@ -1,17 +1,18 @@
 // Clear finish opacity (docs/clear-opacity.md), end to end on the local signed-in harness: the slider shows on Clear only,
 // saves on the account and survives a reload; each position reaches the list thumbnail, the panel and pop-out viewers, the bag
-// (pocket and pulled), Storage's racks and a pulled rack disc, and Lost; near-glass shows the page through it and full opacity
+// (pocket and pulled), Gallery Big, and Lost; near-glass shows the page through it and full opacity
 // is the opaque disc in that colour, pixel for pixel, on Paper and Midnight; and moving it never makes a game asset again.
 // The Raptor's photo is the player's and is never committed: it is used when it sits in the ignored
 // work/clear-plastic-discs/input/, else the committed stamped-disc fixture. Shots go to the ignored work/clear-opacity/evidence/suite/.
 //   node tests/clear-opacity-browser.mjs
 import assert from 'node:assert/strict';
+import {openCopyAction,openGalleryCopy,processedPhotoBytes} from './photo-flow.mjs';
 import fs from 'node:fs';
 import {startHarness} from './display-harness.mjs';
 
 const OUT='work/clear-opacity/evidence/suite',RAPTOR='work/clear-plastic-discs/input/raptor-0cef6b2f.webp';
 fs.mkdirSync(OUT,{recursive:true});
-const photo=fs.readFileSync(fs.existsSync(RAPTOR)?RAPTOR:'tests/fixtures/stamped-disc.webp');
+const haveRaptor=fs.existsSync(RAPTOR),photoSource=fs.readFileSync(haveRaptor?RAPTOR:'tests/fixtures/stamped-disc.webp');
 const check=label=>console.log('ok -',label);
 const h=await startHarness({port:Number(process.env.CLEAR_PORT||8874),state:'work/clear-opacity/d1'});
 const {page,base,errors,context}=h;
@@ -60,7 +61,7 @@ try{
  check('each position asks what it says of the plastic; today\'s asks nothing');
 
  // 2. The sheet.
- const edit=async d=>{await page.locator(`[data-bag-edit="${d}"]`).first().evaluate(n=>n.click());await page.waitForSelector('#addDiscDialog[open]');};
+ const edit=async d=>{await openCopyAction(page,d,'edit');await page.waitForSelector('#addDiscDialog[open]');};
  const close=async()=>{await page.keyboard.press('Escape');await page.waitForSelector('#addDiscDialog:not([open])');};
  const save=async()=>{await page.locator('#saveDisc').click();await page.waitForSelector('#addDiscDialog:not([open])');};
  const slide=value=>page.locator('#bagOpacity').evaluate((n,v)=>{n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));},String(value));
@@ -120,7 +121,7 @@ try{
  // 3. The viewer, panel and pop-out: read off the drawing buffer from the top view, Paper against Midnight.
  const theme=async scheme=>{await page.emulateMedia({colorScheme:scheme});await page.waitForFunction(t=>document.documentElement.dataset.theme===t,scheme==='dark'?'midnight':'light');await wait(700);};
  const inspect=async d=>{
-  await openBag();await page.locator(`[data-bag-inspect="${d}"]`).first().evaluate(n=>n.click());
+  await openBag();await openCopyAction(page,d,'details');
   await page.waitForFunction(()=>document.querySelector('#detail .disc3d-stage')?.dataset.state==='ready');await wait(1500);
   await page.locator('#detail [data-disc3d] button',{hasText:/^Top$/}).click();await wait(900);
  };
@@ -186,17 +187,16 @@ try{
  await theme('light');
  check('My Bag: each position in its pocket and pulled out, both themes');
 
- // 5. Storage: copies of one mold rack by their value, one batch each, and pull out as themselves.
- await page.goto(base+'/?bag=1');await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length>=5);
- await page.locator('#myBagViews [data-bag-view="storage"]').click();
- await page.locator('#storageScene[data-engine="ready"]').waitFor({timeout:30000});await wait(1200);
- const racks=()=>page.evaluate(()=>window.BagApp.scenes.storage.state);
- assert.equal((await racks()).batches,4,'the Raptor; a Buzzz at 0, at 60, and at 100 with the opaque batch');
- const host=await page.locator('#storageScene').boundingBox();
- await page.screenshot({path:`${OUT}/storage-racks.png`,clip:{x:0,y:Math.max(0,host.y),width:1440,height:Math.min(1000-Math.max(0,host.y),host.height)}});
- await page.evaluate(d=>window.BagApp.scenes.storage.pull(d),id['rack-glass']);await wait(2500);
- await page.screenshot({path:`${OUT}/storage-glass-pulled.png`,clip:{x:0,y:Math.max(0,host.y),width:1440,height:Math.min(1000-Math.max(0,host.y),host.height)}});
- check('Storage racks copies by their value and pulls them out as themselves');
+ // 5. Gallery Big opens individual unbagged copies of the same mold.
+ await page.goto(base+'/?bag=1');
+ for(const copy of ['rack-glass','rack-solid']){
+  await openGalleryCopy(page,id[copy]);
+  const gallery=page.locator('#allDiscsGallery[data-appearance="ready"]');
+  await gallery.waitFor();
+  assert.equal(await gallery.locator('[data-album-stage]').getAttribute('data-disc-id'),id[copy]);
+ }
+ await page.locator('#allDiscsGallery [data-album-stage]').screenshot({path:OUT+'/gallery-big.png'});
+ check('Gallery Big opens each unbagged copy');
 
  // 6. Lost, and the list's thumbnails, which carry the value and redraw at it.
  await page.locator('#myBagViews [data-bag-view="lost"]').click();await page.locator('#lostScene[data-engine="ready"]').waitFor({timeout:30000});
@@ -213,7 +213,8 @@ try{
  check('Lost and the bag list follow the value');
 
  // 7. Opacity is plastic, not print: a game asset made once stays through every move, and no make runs for it.
- const put=await page.evaluate(async([d,bytes])=>{const r=await fetch('/api/bag/discs/'+d+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});return r.status;},[id.raptor,[...photo]]);
+ const photo=haveRaptor?[...photoSource]:await processedPhotoBytes(page,photoSource);
+ const put=await page.evaluate(async([d,bytes])=>{const r=await fetch('/api/bag/discs/'+d+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});return r.status;},[id.raptor,photo]);
  assert.equal(put,200);
  const stampOf=d=>page.evaluate(d=>fetch('/api/bag/stamps',{credentials:'same-origin'}).then(r=>r.json()).then(j=>j.stamps.find(s=>s.disc_id===d)||null),d);
  await openBag();await edit(id.raptor);

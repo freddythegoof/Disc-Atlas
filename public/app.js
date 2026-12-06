@@ -157,7 +157,7 @@ function updateDetail(html,fade=false){
  if(fade)fadeDetail(panel,ghosts);
  reanchorDropdown();
 }
-function addDestinationControl(d,classes,id='') {return `<button ${id?'id="'+id+'"':''} class="${classes}" type="button" data-add-menu="${esc(d.id)}" aria-label="Add ${esc(d.catalogName||d.name)} to Bag, Storage or Lost" aria-haspopup="menu" aria-controls="addDestinationMenu" aria-expanded="false">${classes==='directory-add'?'<svg class="directory-add-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg><span class="directory-add-label">Add</span>':'＋ Add to'} ${DropdownIndicator.indicator(classes==='directory-add'?'sm':'md')}</button>`;}
+function addDestinationControl(d,classes,id='') {return `<button ${id?'id="'+id+'"':''} class="${classes}" type="button" data-add-menu="${esc(d.id)}" aria-label="Add ${esc(d.catalogName||d.name)} to Bag or Lost" aria-haspopup="menu" aria-controls="addDestinationMenu" aria-expanded="false">${classes==='directory-add'?'<svg class="directory-add-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg><span class="directory-add-label">Add</span>':'＋ Add to'} ${DropdownIndicator.indicator(classes==='directory-add'?'sm':'md')}</button>`;}
 // Flight numbers as four cells: wide screens set them in columns, phones read the same " / " text inline.
 function flightCells(d){return d.speed==null?'Not yet rated':[d.speed,d.glide,d.turn,d.fade].map(v=>`<span>${v}</span>`).join('<span class="nums-sep"> / </span>');}
 // Thumbtrack: one line with a small top-view glyph drawn to the feature's geometry, never from a photo. Lit

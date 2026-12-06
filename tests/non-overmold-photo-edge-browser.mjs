@@ -4,8 +4,8 @@
 // no load-time cleanup, no aligner snap.
 //
 // Cases (tests/photo-edge-shared.mjs): stamp, halo, wraith and clean (one piece), pixel (overmold), each uploaded
-// through the real editor on a local Wrangler + D1, into the bag and into Storage. Each draws in the detail panel
-// (top and 3/4), My Bag pulled and Storage pulled.
+// through the real editor on local Wrangler + D1. Each draws in the detail panel (top and 3/4), My Bag pulled,
+// and Gallery Big after the second copy is taken out of the bag.
 //
 // EDGE_REFERENCE=<built checkout> draws every surface through that tree first, then through this one, in one run
 // on one GPU, and requires the same photo meshes, the same texture bytes and the same pixels (GPU tolerance).
@@ -16,6 +16,7 @@ import https from 'node:https';
 import {createRequire} from 'node:module';
 import {spawn,execFileSync} from 'node:child_process';
 import {caseList,addDisc,referenceTree,pixelDiff} from './photo-edge-shared.mjs';
+import {openGalleryCopy} from './photo-flow.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const config='tests/auth.wrangler.jsonc',state='work/non-overmold-photo-edge/local',base='https://localhost:8841',dir='outputs/photo-edge';
 const wrangler='node_modules/wrangler/wrangler-dist/cli.js',SAME=process.env.EDGE_REFERENCE_SAME!=='0';
@@ -71,14 +72,32 @@ try{
  assert.deepEqual(gone,{photoCleanup:false,snapToDisc:false,cleanModule:false},'no cleanup or snap left in the tree');
 
  const {cases:CASES,seam}=await caseList(page,['stamp','halo','wraith','clean','pixel']);
- for(const destination of ['bag','storage'])for(const [,c] of CASES)await addDisc(page,dir,c,destination);
+ const ids={bag:{},gallery:{}},seen=new Set();
+ for(const where of ['bag','gallery'])for(const [key,c] of CASES){
+  await addDisc(page,dir,c);
+  const {discs}=await (await page.request.get(base+'/api/bag')).json();
+  const copy=discs.find(d=>!seen.has(d.id));
+  assert.ok(copy,'the editor saved a new copy');
+  seen.add(copy.id);ids[where][key]=copy.id;
+  if(where==='gallery'){
+   const code=await page.evaluate(async id=>{
+    const headers={'Content-Type':'application/json','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken};
+    return (await fetch('/api/bag/discs/'+id,{method:'PATCH',headers,body:JSON.stringify({in_bag:false})})).status;
+   },copy.id);
+   assert.equal(code,200);
+  }
+ }
  assert.equal(await page.locator('.photo-aligner-snap').count(),0,'the aligner has no snap line');
- const data=await (await page.request.get(base+'/api/bag')).json(),n=CASES.length;
- assert.equal(data.discs.length,2*n);
- const ids={bag:{},storage:{}};data.discs.forEach((d,i)=>{ids[i<n?'bag':'storage'][CASES[i%n][0]]=d.id;});
+ const data=await (await page.request.get(base+'/api/bag')).json();
+ assert.equal(data.discs.length,2*CASES.length);
+ const copies=new Map(data.discs.map(d=>[d.id,d]));
  // Product law: classification is the catalog's, never the photo's. Only the overmold samples a rim.
- metrics.stored=Object.fromEntries(data.discs.map((d,i)=>[(i<n?'bag-':'storage-')+CASES[i%n][0],{photo_rim_color:d.photo_rim_color,rim_color:d.rim_color,color:d.color}]));
- for(const where of ['bag','storage'])for(const [k] of CASES){
+ metrics.stored={};
+ for(const where of ['bag','gallery'])for(const [key,id] of Object.entries(ids[where])){
+  const {photo_rim_color,rim_color,color}=copies.get(id);
+  metrics.stored[where+'-'+key]={photo_rim_color,rim_color,color};
+ }
+ for(const where of ['bag','gallery'])for(const [k] of CASES){
   if(k==='pixel')assert.ok(metrics.stored[where+'-pixel'].photo_rim_color,'the Pixel samples its rim');
   else assert.equal(metrics.stored[where+'-'+k].photo_rim_color,null,`${k}: one piece, no rim sample`);
  }
@@ -109,7 +128,7 @@ try{
    await once(Object.values(urls)[0]);
    for(const [k,url] of Object.entries(urls)){const runs=[await once(url),await once(url),await once(url)].sort((a,b)=>a-b);out[k]=+runs[1].toFixed(1);}
    clearPhotoCache();return out;
-  },Object.fromEntries(data.discs.slice(0,n).map((d,i)=>[CASES[i][0],'/api/bag/discs/'+encodeURIComponent(d.id)+'/photo?v='+encodeURIComponent(d.texture_key)])));
+  },Object.fromEntries(Object.entries(ids.bag).map(([key,id])=>[key,'/api/bag/discs/'+encodeURIComponent(id)+'/photo?v='+encodeURIComponent(copies.get(id).texture_key)])));
   // Detail panel: the top view (where the ring is measured) and the default 3/4 view.
   await page.goto(base+'/?bag=1');await page.locator(`[data-bag-edit="${ids.bag.stamp}"]`).waitFor();
   for(const [k] of CASES){
@@ -152,27 +171,14 @@ try{
    const png=await page.screenshot({clip:m.clip,path:`${dir}/${label}-${k}-bag-pulled.png`});
    result[k].bag={look:m.look,photo:m.photo,overmold:m.overmold,rings:await rings(png,{cx:m.clip.width/2,cy:m.clip.height/2,R:m.R})};
   }
-  // Storage: the rack's pulled disc, face on to the camera.
-  await page.goto(base+'/?bag=1');await page.getByRole('radio',{name:'Storage',exact:true}).and(page.locator('[data-bag-view]')).click();
-  await page.locator('#storageScene[data-engine="ready"]').waitFor({timeout:30000});
-  // The rack frames itself on open; let that camera glide finish before the first pull and zoom.
-  await page.waitForFunction(()=>window.BagApp.scenes.storage&&!window.BagApp.scenes.storage.state.moving,null,{timeout:15000});await page.waitForTimeout(1200);
-  for(const [k] of CASES){
-   await page.waitForFunction(()=>window.BagApp.scenes.storage&&!window.BagApp.scenes.storage.state.moving,null,{timeout:15000});
-   await page.evaluate(id=>window.BagApp.scenes.storage.pull(id),ids.storage[k]);
-   await page.waitForFunction(id=>window.BagApp.scenes.storage.state.pulled===id&&!window.BagApp.scenes.storage.state.moving,ids.storage[k],{timeout:15000});await page.waitForTimeout(900);
-   const canvas=page.locator('#storageScene [data-collection-canvas]'),project=()=>page.evaluate(id=>window.BagApp.scenes.storage.project(id),ids.storage[k]);
-   // Where the pulled disc stands once it has stopped: two readings 250 ms apart within half a pixel.
-   const still=async()=>{let a=await project();for(let i=0;i<40;i++){await page.waitForTimeout(250);const b=await project();if(Math.hypot(b.x-a.x,b.y-a.y)<.5)return b;a=b;}throw Error('The pulled disc never settled');};
-   await page.locator('#storageScene').screenshot({path:`${dir}/${label}-${k}-storage-scene.png`});
-   // Ctrl + scroll zooms about the pointer (one notch of 60, about 1.8×): close enough to read the edge.
-   // Measured after the scene shot, which scrolls the page to the scene.
-   let at=await still(),box=await canvas.boundingBox();await page.mouse.move(box.x+at.x,box.y+at.y);await page.keyboard.down('Control');
-   await page.mouse.wheel(0,-60);await page.keyboard.up('Control');
-   await page.waitForFunction(()=>!window.BagApp.scenes.storage.state.moving,null,{timeout:15000});at=await still();
-   box=await canvas.boundingBox();
-   const half=110;await page.screenshot({clip:{x:box.x+at.x-half,y:box.y+at.y-half,width:2*half,height:2*half},path:`${dir}/${label}-${k}-storage-pulled.png`});
-   await page.evaluate(()=>{window.BagApp.scenes.storage.zoomTo(1);window.BagApp.scenes.storage.putBack();});await page.mouse.move(2,2);
+  await page.goto(base+'/?bag=1');
+  if(await page.locator('[data-gallery-view="grid"]').count()){
+   for(const [k] of CASES){
+    await openGalleryCopy(page,ids.gallery[k]);
+    const stage=page.locator('#allDiscsGallery[data-appearance="ready"] [data-album-stage]');
+    assert.equal(await stage.getAttribute('data-disc-id'),ids.gallery[k]);
+    await stage.screenshot({path:`${dir}/${label}-${k}-gallery-big.png`});
+   }
   }
   return result;
  };
@@ -184,7 +190,7 @@ try{
  const label=reference?'current':'shoulder',now=metrics.current=await surfaces(label);
  if(reference){
   metrics.pixelDiff={};
-  for(const [k] of CASES)for(const s of ['panel-angle','panel-top','bag-pulled','storage-pulled'])metrics.pixelDiff[k+'-'+s]=await pixelDiff(page,`${dir}/reference-${k}-${s}.png`,`${dir}/current-${k}-${s}.png`);
+  for(const [k] of CASES)for(const s of ['panel-angle','panel-top','bag-pulled'])metrics.pixelDiff[k+'-'+s]=await pixelDiff(page,`${dir}/reference-${k}-${s}.png`,`${dir}/current-${k}-${s}.png`);
  }
  metrics.cleanupRequests=requests.filter(u=>/photo-clean/.test(u)&&!u.endsWith('?probe'));
  fs.writeFileSync(`${dir}/metrics.json`,JSON.stringify(metrics,null,2));
@@ -213,10 +219,10 @@ try{
   for(const [k] of CASES){
    const a=metrics.reference[k].panel,b=now[k].panel;
    assert.deepEqual([a.mesh,a.texture,a.photoReach,a.rim],[b.mesh,b.texture,b.photoReach,b.rim],`${k}: the reference draws the same photo mesh and texture`);
-   for(const s of ['panel-angle','panel-top','bag-pulled','storage-pulled']){const d=metrics.pixelDiff[k+'-'+s];assert.ok(!d.size&&d.over8<=d.pixels*.002,`${k} ${s}: the same as the reference (${JSON.stringify(d)})`);}
+   for(const s of ['panel-angle','panel-top','bag-pulled']){const d=metrics.pixelDiff[k+'-'+s];assert.ok(!d.size&&d.over8<=d.pixels*.002,`${k} ${s}: the same as the reference (${JSON.stringify(d)})`);}
   }
  }
  assert.deepEqual(errors,[]);
- const cmp=reference?'; vs reference '+CASES.map(([k])=>k+' '+Math.max(...['panel-angle','panel-top','bag-pulled','storage-pulled'].map(s=>metrics.pixelDiff[k+'-'+s].max))).join(', ')+' max diff':'';
+ const cmp=reference?'; vs reference '+CASES.map(([k])=>k+' '+Math.max(...['panel-angle','panel-top','bag-pulled'].map(s=>metrics.pixelDiff[k+'-'+s].max))).join(', ')+' max diff':'';
  console.log(`ok - photos stop at the shoulder: stamp ${OUTER.map(f=>ring(now.stamp.panel,f).crossings).join('/')} crossings at ${OUTER.join('/')} R, halo ${ring(now.halo.panel,.94).rgb} at 0.94 R; Pixel stops at its seam, rim ${pix.rim}; texture ${Object.entries(now.textureMs).map(([k,v])=>k+' '+v).join(', ')} ms${cmp}`);
 }finally{await browser?.close();server.kill();}
