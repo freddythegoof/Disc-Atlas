@@ -2,7 +2,7 @@
 
 ## Public Cloudflare Workers deployment
 
-Public URL: https://disc-atlas-public.disc-atlas-explorer.workers.dev
+Public URL: https://discatlas.net
 
 The live site is the public Worker (`workers/public.mjs`, `wrangler.public.jsonc`).
 Run `pnpm build:workers` to package the public atlas, or `pnpm deploy:workers`
