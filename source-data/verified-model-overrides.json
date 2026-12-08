@@ -2981,6 +2981,29 @@
         "source": "https://1010discs.com/trash-panda-tropos/",
         "note": "The cited catalog lists this release. Continuing production is unverified."
       }
+    },
+    {
+      "id": "8cb8cd46aa5d",
+      "brand": "Latitude 64",
+      "approvalName": "Wild",
+      "catalogName": "Wild",
+      "flightNumbers": {
+        "speed": 14,
+        "glide": 6,
+        "turn": -1,
+        "fade": 3
+      },
+      "category": "Distance Driver",
+      "source": "https://latitude64.com/products/max-wild-prototype",
+      "sourceLabel": "Latitude 64",
+      "checkedAt": "2026-12-06",
+      "confidenceLabel": "High",
+      "flightMatchNote": "Latitude 64's official Max Wild Prototype product page lists 14 / 6 / -1 / 3 and cites PDGA certification 26-85, approved 2026-06-29. The page describes this as a limited prototype test release and says future production runs may differ in flight.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://latitude64.com/products/max-wild-prototype",
+        "note": "Listed on Latitude 64's official Max Wild Prototype product page as a limited prototype test release. The page states future production runs may differ. Continuing production is unverified."
+      }
     }
   ]
 }
