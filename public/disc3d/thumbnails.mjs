@@ -3,6 +3,7 @@ import {catalogStampAsset,catalogStampPlacement,stampTexture} from './stamp.mjs'
 import {photoStampFor} from './photo-stamps.mjs';
 import {shapeForDisc,shapeFrame} from './shape.mjs';
 import {pageColor} from './clear.mjs';
+import {thumbnailLod} from './lod.mjs';
 
 const lists=new WeakMap();
 // Observe only the current rows. Hidden/offscreen rows neither initialize WebGL nor render a disc.
@@ -34,20 +35,25 @@ export function observeThumbnails(root,lookup,{personal=false}={}){
     const size=host.getBoundingClientRect().width,plate=host.dataset.plateColor,rim=host.dataset.rimColor||undefined;
     // A clear copy (disc3d/clear.mjs) filters the row's own background.
     const clear=host.dataset.finish==='clear'?{finish:'clear',page:pageColor(host.parentElement),trueColor:host.dataset.trueColor||null,opacity:host.dataset.opacity?Number(host.dataset.opacity):null}:null;
-    const entry=art.render({...d,photoURL:host.dataset.photoUrl||null,haloBand:host.dataset.haloBand||null,haloModel:host.dataset.haloModel||null,...clear},plate,size,rim);
+    // A large card (the Gallery grid) is drawn near its own size rather than as the atlas's 96 px image stretched.
+    const entry=art.render({...d,photoURL:host.dataset.photoUrl||null,haloBand:host.dataset.haloBand||null,haloModel:host.dataset.haloModel||null,...clear},plate,size,rim,thumbnailLod(size));
     // A photo disc in its game-asset look (photo-stamps.mjs): the disc bare (atlas-art drops the photo) under its stamp.
     const look=photoStampFor(host.dataset.photoUrl),asset=look?look.asset:host.dataset.photoUrl?null:catalogStampAsset(d);
     let ink=state.stamps.get(host);
     if(asset&&!ink){ink=stampTexture(d.catalogName||d.name,plate,{asset,style:ink2dOf(host),onChange:()=>{if(lists.get(root)===state&&state.visible.has(host)&&state.stamps.has(host)){state.pending.add(host);schedule();}}});state.stamps.set(host,ink);}
     if(entry){
      // Never reparent the cache's canvas: another row or the map can use the same image.
-     const canvas=document.createElement('canvas');canvas.width=canvas.height=entry.px;
-     canvas.getContext('2d').drawImage(entry.canvas,0,0);canvas.setAttribute('aria-hidden','true');
+     // The canvas has at least the device pixels it is shown at (it spans the host by 1/fill), so neither the disc nor
+     // its stamp is stretched by CSS afterwards; the stamp goes from its texture to that size in one smoothed step.
+     const px=Math.max(entry.px,Math.ceil(size/entry.fill*art.dpr));
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=px;
+     const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
+     g.drawImage(entry.canvas,0,0,px,px);canvas.setAttribute('aria-hidden','true');
      if(ink?.userData.stampAsset){
       const {shape}=shapeForDisc({model:d.model3d,specs:d.specs,flight:d}),{Rs,R}=shapeFrame(shape);
       const placement=look?look.placement:catalogStampPlacement(d);
-      const width=entry.px*entry.fill*(placement?placement.diameterFraction/placement.assetInkFraction:Math.min(Rs*.78,6.2)/R);
-      canvas.getContext('2d').drawImage(ink.image,(entry.px-width)/2,(entry.px-width)/2,width,width);
+      const width=px*entry.fill*(placement?placement.diameterFraction/placement.assetInkFraction:Math.min(Rs*.78,6.2)/R);
+      g.drawImage(ink.image,(px-width)/2,(px-width)/2,width,width);
      }
      const pad=(1/entry.fill-1)/2*100;Object.assign(canvas.style,{left:-pad+'%',top:-pad+'%',width:100/entry.fill+'%',height:100/entry.fill+'%'});
      host.replaceChildren(canvas);host.classList.add('has-3d');

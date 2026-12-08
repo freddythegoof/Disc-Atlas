@@ -58,14 +58,10 @@ try{
  report.initialView=await page.evaluate(()=>BagApp.scenes.album.state.view);report.checks.top=report.initialView==='top';
  const observe=async p=>p.evaluate(()=>{window.galleryAppearanceFrames=[];window.galleryAppearanceStop=false;const frame=()=>{const v=BagApp.scenes.album,h=document.querySelector('[data-album-viewer]');if(v&&h){const p=v.state.props,ready=p?.photoURL?!!v.debug.photo?.userData.photoReady:!p?.stampAsset||!!v.debug.stamp.material.map?.userData.stampAsset;const rect=h.getBoundingClientRect(),style=getComputedStyle(h);galleryAppearanceFrames.push({t:performance.now(),ready,visible:rect.height>0&&style.visibility!=='hidden'&&style.opacity!=='0'&&!h.hidden});}if(!galleryAppearanceStop)requestAnimationFrame(frame);};requestAnimationFrame(frame);});
  await observe(page);
- if(before){
-  await page.waitForTimeout(250);await shot('photo-pending');releasePhoto();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('photo-ready');
- }else{
-  await page.waitForFunction(appearanceReady);
-  assert.ok(await page.evaluate(()=>!BagApp.scenes.album.state.props.photoURL&&!BagApp.scenes.album.debug.photo),'Big is ready without the uploaded photo');
-  await shot('model-with-photo-held');releasePhoto();
- }
- report.appearance.push(await page.evaluate(kind=>{galleryAppearanceStop=true;return {kind,frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};},before?'photo':'model with photo held'));await context.unroute(/\/api\/bag\/discs\/[^/]+\/photo\?/);
+ // Big shows the copy's uploaded photo, as the details panel does, and waits for it rather than flashing the bare model.
+ await page.waitForTimeout(250);await shot('photo-pending');releasePhoto();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('photo-ready');
+ if(!before)assert.ok(await page.evaluate(()=>!!BagApp.scenes.album.state.props.photoURL&&!!BagApp.scenes.album.debug.photo?.userData.photoReady),'Big shows the uploaded photo');
+ report.appearance.push(await page.evaluate(kind=>{galleryAppearanceStop=true;return {kind,frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};},'photo'));await context.unroute(/\/api\/bag\/discs\/[^/]+\/photo\?/);
  await observe(page);await page.locator('[data-album-step="1"]').click();await page.waitForTimeout(250);await shot('stamp-pending');releaseStamp();await page.waitForFunction(appearanceReady);await page.waitForTimeout(100);await shot('stamp-ready');
  report.appearance.push(await page.evaluate(()=>{galleryAppearanceStop=true;return {kind:'stock stamp',frames:galleryAppearanceFrames,wrongFrames:galleryAppearanceFrames.filter(f=>f.visible&&!f.ready).length};}));await context.unroute('**/stamps/discraft/stalker.png');
  report.checks.noPopIn=report.appearance.every(r=>r.wrongFrames===0);

@@ -1,6 +1,9 @@
-// Gallery uses shared model snapshots for cards and one interactive viewer in Big.
-import {bagClass,renderFinish} from './bag-values.js';
+// Gallery uses shared model snapshots for cards and one interactive viewer in Big. Both show a copy exactly as My Bag's
+// list and the details panel do: its photo (or its game-asset look), its rim, and its stamp ink and finish.
+import {bagClass,renderFinish,stampChoiceOf} from './bag-values.js';
 import {rackOrder} from './collection3d/rack-layout.mjs';
+import {photoURL} from './disc-photo.mjs';
+import {bagRimColor} from './disc3d/overmold.mjs';
 import {haloBand,haloModel} from './disc3d/halo.mjs';
 import {shapeForDisc,thumbtrackOf} from './disc3d/shape.mjs';
 const title=d=>d?.catalogName||d?.name||'Catalog mold unavailable';
@@ -18,7 +21,8 @@ export function albumItems(items,lookup,filter='all',reverse=false){
  return reverse?ordered.reverse():ordered;
 }
 function discCard(item,d){
- const art=window.DiscThumbnails.markup(d,item.color||'#e6c668',item.rim_color,null,haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,null,item.finish_opacity);
+ // The same arguments as My Bag's list row (my-bag.js), so a card and its bag row are one image.
+ const art=window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity);
  const detail=[item.plastic,item.weight_g&&`${item.weight_g} g`].filter(Boolean).join(' · ');
  const numbers=flight(d);
  return `<li class="gallery-card">
@@ -83,6 +87,13 @@ export class AllDiscsGallery{
   this.stage.addEventListener('pointerup',release,true);this.stage.addEventListener('pointercancel',release,true);
   // Hide before the shared viewer reacts to a theme and potentially rebuilds its appearance.
   window.addEventListener('atlas-theme-change',()=>{if(this.visible && this.view==='big')this.renderAlbum();});
+  // Stamp ink and finish follow Appearance unless a copy sets its own, and a photo disc can switch between its photo and
+  // its game-asset look (photo-stamps.mjs): the cards redraw as My Bag's list does, and Big takes the new look.
+  window.addEventListener('atlas-palette-change',()=>{
+   if(!this.visible)return;
+   if(this.view==='big'){if(this.module)this.renderAlbum();}
+   else if(this.cards.querySelector('[data-disc-thumbnail]'))window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true});
+  });
  }
  sync(visible,collection){
   if(!visible){
@@ -134,7 +145,8 @@ export class AllDiscsGallery{
   if(big){this.clearCards();this.renderAlbum();}
   else{
    this.cards.innerHTML=this.items.map(item=>discCard(item,this.lookup(item.mold_id))).join('');
-   window.DiscThumbnails.observe(this.cards,this.lookup);
+   // `personal`: the player's own copies, so stock stamps wear their ink, as in My Bag's list.
+   window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true});
   }
  }
  renderAlbum(){
@@ -167,21 +179,29 @@ export class AllDiscsGallery{
     model:d.model3d||null,specs:d.specs||null,flight:{speed:d.speed,turn:d.turn,fade:d.fade},thumbtrack:thumbtrackOf(d),mold:title(d),
     manufacturer:d.manufacturer,record:d.name,overmold:typeof d.overmold==='boolean'?d.overmold:undefined,
     color:item.color||'#e6c668',colors:{plate:item.color||'#e6c668',rim:item.rim_color||undefined},plastic:item.plastic||'premium',
-    photo_true_color:item.photo_true_color,haloBand:haloBand(item),haloModel:haloModel(item),finish:renderFinish(item),opacity:item.finish_opacity??null};
+    // The copy's photo and its stamp appearance, as the details panel passes them (my-bag.js detailAppearance, app.js
+    // viewerAppearance): the viewer projects the photo, or its game-asset look, and inks stock stamps in the player's style.
+    photoURL:photoURL(item),texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,
+    haloBand:haloBand(item),haloModel:haloModel(item),finish:renderFinish(item),opacity:item.finish_opacity??null,
+    stampStyle:window.DisplayPalette?.stampStyleFor?.(stampChoiceOf(item))||null};
    // ResizeObserver maintains an attached viewer; reattaching it would force a layout read per flip.
    if(v.element.parentNode!==this.host)v.attach(this.host);
    v.update(props);
    // Restore only the camera choice (and the turntable). The shared viewer still owns flip/tilt and the disc's angle.
    v.applyPose({...this.pose,tilt:v.state.tilt,flipped:v.state.flipped,turn:v.debug.discGroup.rotation.y});v.setClay(this.clay);
-   const asset=this.module.catalogStampAsset(props);
+   // A photo disc in its game-asset look shows its extracted stamp instead of the photo (photo-stamps.mjs).
+   const look=this.module.photoStampFor(props.photoURL);
+   const asset=look?look.asset:props.photoURL?null:this.module.catalogStampAsset(props);
    const reveal=(painted=false)=>{
     if(!this.visible||revision!==this.revision||v!==this.viewer)return;
-    const stamp=v.debug.stamp.material.map?.userData;
-    if(asset&&stamp?.stampFailed){
+    const photo=v.debug.photo?.userData,stamp=v.debug.stamp.material.map?.userData;
+    // A photo stamp this browser can no longer read hands the disc back to its photo (photo-stamps.mjs).
+    if(look&&stamp?.stampFailed){show();return;}
+    if(photo?.photoFailed||asset&&stamp?.stampFailed){
      this.root.dataset.appearance='failed';this.stage.setAttribute('aria-busy','false');
      this.message.hidden=false;this.message.textContent='This disc’s appearance couldn’t load. You can still browse the collection.';return;
     }
-    if(asset&&stamp?.stampAsset!==asset){this.appearanceFrame=requestAnimationFrame(()=>reveal());return;}
+    if(props.photoURL&&!look&&!photo?.photoReady||asset&&stamp?.stampAsset!==asset){this.appearanceFrame=requestAnimationFrame(()=>reveal());return;}
     // Let the shared viewer's already-scheduled frame paint the decoded assets before exposure.
     // A separate rAF turn also covers a ready callback that ran ahead of that renderer this frame.
     if(!painted){this.appearanceFrame=requestAnimationFrame(()=>reveal(true));return;}
@@ -197,6 +217,6 @@ export class AllDiscsGallery{
   };
   const failed=()=>{if(revision!==this.revision)return;this.viewer?.dispose();this.viewer=null;this.root.dataset.appearance='failed';this.stage.hidden=true;this.stage.setAttribute('aria-busy','false');this.message.hidden=false;this.message.textContent='The 3D view couldn’t load here. You can still browse every disc’s details.';};
   if(this.module){try{show();}catch{failed();}}
-  else (this.loading??=Promise.all([import('./disc3d/viewer.mjs'),import('./disc3d/stamp.mjs')]).then(([viewer,stamp])=>({...viewer,catalogStampAsset:stamp.catalogStampAsset}))).then(m=>{this.module=m;try{show();}catch{failed();}},failed);
+  else (this.loading??=Promise.all([import('./disc3d/viewer.mjs'),import('./disc3d/stamp.mjs'),import('./disc3d/photo-stamps.mjs')]).then(([viewer,stamp,photos])=>({...viewer,catalogStampAsset:stamp.catalogStampAsset,photoStampFor:photos.photoStampFor}))).then(m=>{this.module=m;try{show();}catch{failed();}},failed);
  }
 }
