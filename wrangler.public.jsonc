@@ -5,6 +5,10 @@
   "compatibility_date": "2026-05-15",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    {"pattern": "discatlas.net", "custom_domain": true},
+    {"pattern": "www.discatlas.net", "custom_domain": true}
+  ],
   "ai": {"binding": "AI", "remote": true},
   "vars": {"COACH_PROVIDER": "workers-ai"},
   "r2_buckets": [{"binding":"TEXTURES","bucket_name":"disc-atlas-textures"}],
@@ -13,7 +17,7 @@
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist/workers-public",
-    "run_worker_first": ["/api/*", "/auth/*", "/signin", "/profile", "/account-settings", "/signin-with-chatgpt", "/signout-with-chatgpt", "/callback"]
+    "run_worker_first": true
   },
   "d1_databases": [{
     "binding": "DB",

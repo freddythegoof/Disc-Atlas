@@ -13,7 +13,11 @@ export function createPublicWorker(options) {
  return {
   async scheduled(_event,env,ctx){ctx.waitUntil(cleanupTextures(env));ctx.waitUntil(cleanupDiscRequestThrottle(env));},
   async fetch(request, env = {}) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    if (url.hostname === 'www.discatlas.net') {
+      return Response.redirect('https://discatlas.net' + url.pathname + url.search, 301);
+    }
+    const path = url.pathname;
     if (path === '/api/bag' || path.startsWith('/api/bag/')) return bag.fetch(request, env);
     if (path === '/api/coach') return coach.fetch(request, env);
     if (path === '/api/disc-requests') return discRequests.fetch(request, env);
@@ -31,7 +35,7 @@ export function createPublicWorker(options) {
         headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
       });
     }
-    return new Response('Not found', {status: 404});
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', {status: 404});
   },
  };
 }

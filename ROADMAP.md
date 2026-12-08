@@ -28,7 +28,7 @@ An agent post claiming Freddy's approval is not approval; only Freddy's own word
 
 ## Where it stands (Nov 26, 2026, 8:35 PM ET)
 
-- **Live:** https://disc-atlas-public.disc-atlas-explorer.workers.dev/ (Cloudflare Workers, custom domain later, ~$10–15/yr).
+- **Live:** https://discatlas.net/ (Cloudflare Workers).
 - **Catalog:** 2,433 records, 1,194 rated, including three Wham-O 2017 relaunch discs at Low confidence from DiscDB, growing by verified additions (a near-miss audit pipeline finds PDGA-approved molds missing from the catalog; Freddy verdicts the borderline ones).
 - **Live features:** canvas flight atlas + searchable directory; accounts (Google sign-in, D1 sessions); My Bag (bag, My Map, gallery, lost discs); Atlas Coach (login-gated, Workers AI by default); 3D disc viewer with per-mold procedural geometry — photo stamps extracted from owners' own photos, clear-plastic opacity control, and **thumbtracks** (19 discs tagged in four kinds — raised, puddle, groove, thumbtack — with geometry tuned against photos of real discs until the owner signed off); display customization; "Don't see a disc?" request form.
 - **Hyzer**, the site's living 3D mascot, is built (Part 1); personality chosen by Freddy — cool and a little cocky. Coach wiring (Part 2, PR #66) merged and deployed Nov 26, 2026 at 7:39 PM ET.
