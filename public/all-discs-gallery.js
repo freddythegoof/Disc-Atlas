@@ -10,6 +10,8 @@ const title=d=>d?.catalogName||d?.name||'Catalog mold unavailable';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const flight=d=>d&&[d.speed,d.glide,d.turn,d.fade].every(Number.isFinite)?[d.speed,d.glide,d.turn,d.fade].join(' / '):'';
 const VIEW_KEY='disc-atlas-gallery-view';
+// How long Big waits for a copy's photo before it shows the plain model instead (renderAlbum).
+const PHOTO_TIMEOUT=8000;
 const CLASSES={distance:'Distance driver',fairway:'Fairway driver',mid:'Midrange',putter:'Putter',unknown:'Unclassified'};
 const EMPTY={all:'discs',distance:'drivers',fairway:'fairways',mid:'midranges',putter:'putters'};
 export function albumItems(items,lookup,filter='all',reverse=false){
@@ -40,7 +42,7 @@ function discCard(item,d){
 }
 export class AllDiscsGallery{
  constructor(root,{lookup,move,edit,remove,details}){
-  this.root=root;this.lookup=lookup;this.visible=false;this.filter='all';this.index=0;this.items=[];this.revision=0;this.clay=false;this.reverse=false;
+  this.root=root;this.lookup=lookup;this.visible=false;this.plainPhotos=new Set();this.filter='all';this.index=0;this.items=[];this.revision=0;this.clay=false;this.reverse=false;
   this.cardView='grid';this.view='grid';this.actions={move,edit,remove,details};
   try{if(localStorage.getItem(VIEW_KEY)==='list')this.cardView=this.view='list';}catch{}
   this.pose={view:'top',tilt:0,flipped:false};
@@ -101,6 +103,7 @@ export class AllDiscsGallery{
    this.visible=false;this.root.hidden=true;this.releaseViewer();
    this.filter='all';this.index=0;this.collection=[];this.items=[];
    this.view=this.cardView;this.clearCards();this.pose={view:'top',tilt:0,flipped:false};
+   this.plainPhotos.clear();delete this.root.dataset.photoFallback;
    return;
   }
   if(this.visible && this.collection===collection)return;
@@ -175,13 +178,16 @@ export class AllDiscsGallery{
    if(this.viewer)this.pose=this.viewer.getPose();
    this.viewer??=this.module.createDiscViewer({onClay:on=>{this.clay=on;}});
    const v=this.viewer;
+   // A photo that failed or hung this session (reveal, below) is not asked for again until the Gallery reopens: Big
+   // shows the plain model, as it does for a copy without a photo.
+   const url=photoURL(item),plain=this.plainPhotos.has(url);
    const props={brand:d.brand,stampAsset:d.stampAsset,stampPlacement:d.stampPlacement,
     model:d.model3d||null,specs:d.specs||null,flight:{speed:d.speed,turn:d.turn,fade:d.fade},thumbtrack:thumbtrackOf(d),mold:title(d),
     manufacturer:d.manufacturer,record:d.name,overmold:typeof d.overmold==='boolean'?d.overmold:undefined,
     color:item.color||'#e6c668',colors:{plate:item.color||'#e6c668',rim:item.rim_color||undefined},plastic:item.plastic||'premium',
     // The copy's photo and its stamp appearance, as the details panel passes them (my-bag.js detailAppearance, app.js
     // viewerAppearance): the viewer projects the photo, or its game-asset look, and inks stock stamps in the player's style.
-    photoURL:photoURL(item),texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,
+    photoURL:plain?null:url,texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,
     haloBand:haloBand(item),haloModel:haloModel(item),finish:renderFinish(item),opacity:item.finish_opacity??null,
     stampStyle:window.DisplayPalette?.stampStyleFor?.(stampChoiceOf(item))||null};
    // ResizeObserver maintains an attached viewer; reattaching it would force a layout read per flip.
@@ -192,12 +198,17 @@ export class AllDiscsGallery{
    // A photo disc in its game-asset look shows its extracted stamp instead of the photo (photo-stamps.mjs).
    const look=this.module.photoStampFor(props.photoURL);
    const asset=look?look.asset:props.photoURL?null:this.module.catalogStampAsset(props);
+   const started=performance.now();
    const reveal=(painted=false)=>{
     if(!this.visible||revision!==this.revision||v!==this.viewer)return;
     const photo=v.debug.photo?.userData,stamp=v.debug.stamp.material.map?.userData;
     // A photo stamp this browser can no longer read hands the disc back to its photo (photo-stamps.mjs).
     if(look&&stamp?.stampFailed){show();return;}
-    if(photo?.photoFailed||asset&&stamp?.stampFailed){
+    // A photo that fails, or has not arrived within PHOTO_TIMEOUT, gives way to the plain model (its catalog stamp) rather
+    // than leaving Big on an error. data-photo-fallback records why, for the gallery suites.
+    const fell=props.photoURL&&!look&&(photo?.photoFailed?'failed':!photo?.photoReady&&performance.now()-started>PHOTO_TIMEOUT?'timeout':null);
+    if(fell){this.plainPhotos.add(props.photoURL);this.root.dataset.photoFallback=fell;show();return;}
+    if(asset&&stamp?.stampFailed){
      this.root.dataset.appearance='failed';this.stage.setAttribute('aria-busy','false');
      this.message.hidden=false;this.message.textContent='This disc’s appearance couldn’t load. You can still browse the collection.';return;
     }

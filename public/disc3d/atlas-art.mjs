@@ -241,7 +241,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
   const image=document.createElement('canvas');image.width=image.height=px;
   // The viewport is the drawing buffer's bottom-left corner.
   image.getContext('2d').drawImage(canvas,0,side-px,px,px,0,0,px,px);
-  const entry={canvas:image,fill:(px-2)/px,lod,px,bytes:px*px*4,pending:!ready};
+  const entry={canvas:image,fill:(px-2)/px,lod,px,bytes:px*px*4,pending:!ready,key};
   images.set(key,entry);stats.bytes+=entry.bytes;
   // The finished image replaces its placeholder.
   const placeholder=(photo||ink)&&ready&&images.get(finalKey+'|pending');
@@ -268,13 +268,20 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  }
  warmGeometry.dispose();mesh.geometry=new THREE.BufferGeometry();mesh.material=plateMaterial;
  const probe=document.createElement('canvas');probe.width=probe.height=side;probe.getContext('2d').drawImage(canvas,0,0);
+ // Hands a drawn image to a caller that keeps it as its own (a finished large list thumbnail, disc3d/thumbnails.mjs):
+ // it leaves the cache, so the card's canvas is the only copy of a 448 px image rather than one of two. The next
+ // render of that disc draws it again.
+ function take(entry){
+  if(images.get(entry.key)===entry){images.delete(entry.key);stats.bytes-=entry.bytes;}
+  return entry.canvas;
+ }
  function dispose(){
   window.removeEventListener('atlas-photo-clear',clearPhotos);clearPhotos();
   for(const g of geometries.values())g.dispose();geometries.clear();images.clear();
   for(const ink of stamps.values())ink.dispose();stamps.clear();plainStamp.dispose();for(const m of foils.values())m.dispose();foils.clear();stampMesh.geometry.dispose();
   plateMaterial.dispose();rimMaterial.dispose();haloRimMaterial.dispose();for(const part of [clearPlate,clearBand,clearHalo])part.dispose();clearPaper.dispose();none.dispose();envTexture.dispose();renderer.dispose();
  }
- return {get,has,lookup,render,lodFor,stats,dispose,dpr,
+ return {get,has,lookup,render,take,lodFor,stats,dispose,dpr,
   // For tests and tuning.
   debug:{renderer,scene,camera,key,fill,slope,slopePower,plateMaterial,rimMaterial,haloRim,shapeOf,images,geometries}};
 }

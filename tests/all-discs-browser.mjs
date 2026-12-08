@@ -203,7 +203,8 @@ try{
   if(route.request().method()!=='GET')return route.continue();
   const response=await route.fetch(),bag=await response.json();
   const active=inventory.filter(item=>item.status!=='lost');
-  const entries=Array.from({length:64},(_,i)=>({...active[i%active.length],id:'gallery-phone-'+i,in_bag:false}));
+  // Each copy its own colour, as a real collection's are, so no two cards share one cached image.
+  const entries=Array.from({length:64},(_,i)=>({...active[i%active.length],id:'gallery-phone-'+i,in_bag:false,color:'#'+(0x406080+i*0x020301).toString(16)}));
   await route.fulfill({response,json:{...bag,discs:entries}});
  });
  await crowded.goto(base+'/?bag=1');await crowded.waitForFunction(()=>window.AtlasAccount?.current?.user&&discs.length>0);
@@ -216,6 +217,16 @@ try{
  assert.equal(await crowdedCards.last().locator('canvas').count(),0,'Offscreen cards wait for scrolling');
  await crowdedCards.last().scrollIntoViewIfNeeded();await crowdedCards.last().locator('canvas').waitFor();
  assert.equal(await crowded.evaluate(()=>window.galleryWebGLContexts),sharedContexts,'Scrolling creates no WebGL contexts per card');
+ // Memory: with every card drawn, a finished large card image exists once (the card's own canvas), not again in the cache
+ // (a card scrolled away while its stamp still loaded keeps a cached copy for its redraw, so a few may remain).
+ for(let i=0;i<64;i++){const card=crowdedCards.nth(i);await card.scrollIntoViewIfNeeded();await card.locator('canvas').waitFor();}
+ const gridMemory=await crowded.evaluate(async()=>{
+  const art=await (await import('/disc3d/atlas-art.mjs')).getAtlasArt(),cards=[...document.querySelectorAll('[data-gallery-disc] canvas')];
+  const large=[...art.debug.images.values()].filter(e=>/large$/.test(e.lod)&&!e.pending);
+  return {cards:cards.length,cardBytes:cards.reduce((s,c)=>s+c.width*c.height*4,0),cacheBytes:art.stats.bytes,largeCached:large.length,largeCachedBytes:large.reduce((s,e)=>s+e.bytes,0),dpr:art.dpr,renders:art.stats.renders,renderMs:+(art.stats.ms/Math.max(1,art.stats.renders)).toFixed(2)};
+ });
+ console.log('Gallery grid canvas memory (64 cards, phone dpr 2):',JSON.stringify({...gridMemory,totalMB:+((gridMemory.cardBytes+gridMemory.cacheBytes)/1e6).toFixed(1)}));
+ assert.equal(gridMemory.cards,64);assert.ok(gridMemory.largeCachedBytes<gridMemory.cardBytes/4,'Finished large card images are not cached twice');
  await view('list',crowded);await crowdedCards.last().scrollIntoViewIfNeeded();await crowdedCards.last().locator('canvas').waitFor();
  assert.equal(await crowded.evaluate(()=>window.galleryWebGLContexts),sharedContexts,'List reuses the snapshot renderer');
  assert.equal(await crowded.evaluate(()=>BagApp.scenes.album),null);
