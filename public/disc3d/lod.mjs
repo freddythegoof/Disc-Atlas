@@ -9,6 +9,17 @@ export const LODS=Object.freeze({
  full:Object.freeze({css:96,segments:96,detail:1}),
 });
 export const ORDER=Object.freeze(['low','mid','full']);
+// List thumbnails bigger than the full level (the Gallery's grid cards, about 130 to 220 px): drawn near their own size,
+// in two steps so a phone's card does not pay for a desktop's, never a 96 px image stretched. The full level's model;
+// never chosen by lodFor, so the atlas's discs stay within full.
+export const LARGE_LODS=Object.freeze({
+ large:Object.freeze({css:160,segments:96,detail:1}),
+ xlarge:Object.freeze({css:224,segments:96,detail:1}),
+});
+// The level a list thumbnail `size` CSS px across is drawn at (disc3d/thumbnails.mjs).
+export function thumbnailLod(size){
+ return size<=LODS.full.css?lodFor(size):size<=LARGE_LODS.large.css?'large':'xlarge';
+}
 // A disc keeps its level until its size is this share past a threshold, so a size hovering at a threshold
 // (a slow wheel nudge) never flips it back and forth. A held level also stands in, scaled, for a growing
 // disc only up to HOLD_LIMIT times its own size: beyond that it is too soft to keep showing.

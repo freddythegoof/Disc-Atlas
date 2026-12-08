@@ -2,7 +2,7 @@
 // keeps a size hovering at one from flipping a disc's level, and the hold while the camera is zooming.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LODS,LOD_MARGIN,HOLD_LIMIT,lodFor} from '../public/disc3d/lod.mjs';
+import {LODS,LARGE_LODS,LOD_MARGIN,HOLD_LIMIT,lodFor,thumbnailLod} from '../public/disc3d/lod.mjs';
 
 const {low,mid}=LODS;
 // Walks a list of sizes the way a draw loop does, each frame passing the level the last chose.
@@ -63,6 +63,14 @@ test('while zooming a level is held until a growing disc outgrows its image',()=
  assert.equal(lodFor(33,'low',true),'low');assert.equal(lodFor(33,'low',false),'mid');
  // A disc with no level yet (a first render) is chosen plainly even mid-zoom.
  assert.equal(lodFor(33,undefined,true),'mid');
+});
+
+test('a large list thumbnail gets a level of its own, which the atlas never picks',()=>{
+ assert.equal(thumbnailLod(48),'mid');assert.equal(thumbnailLod(LODS.full.css),'full');
+ assert.equal(thumbnailLod(LODS.full.css+1),'large');assert.equal(thumbnailLod(LARGE_LODS.large.css),'large');
+ assert.equal(thumbnailLod(LARGE_LODS.large.css+1),'xlarge');assert.equal(thumbnailLod(400),'xlarge');
+ for(const size of [96,160,300,1000])for(const prev of [undefined,'low','mid','full'])for(const hold of [false,true])assert.ok(!(lodFor(size,prev,hold) in LARGE_LODS));
+ assert.ok(LARGE_LODS.large.css>LODS.full.css&&LARGE_LODS.xlarge.css>LARGE_LODS.large.css);
 });
 
 test('a zoom held through a wheel gesture changes nothing until it settles',()=>{

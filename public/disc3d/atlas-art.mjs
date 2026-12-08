@@ -29,7 +29,7 @@ import {PLASTICS,discGeometry} from './mesh.mjs';
 import {photoSurface} from './photo.mjs';
 import {photoStampFor} from './photo-stamps.mjs';
 import {catalogStampAsset,catalogStampPlacement,stampTexture,stampGeometry,stampMaterial,colorStyle} from './stamp.mjs';
-import {LODS,ORDER,lodFor} from './lod.mjs';
+import {LODS,LARGE_LODS,ORDER,lodFor} from './lod.mjs';
 import {parseHalo} from './halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from './halo-shader.mjs';
 import {isClear,clearTint,clearPart,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
@@ -46,7 +46,9 @@ export function discShapeProps(d){
 // a zoom); the atlas then keeps its 2D orbs. Every phone GPU qualifies.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
 export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxBytes=48e6,maxGeometries=400}={}){
- const side=Math.ceil(LODS.full.css*dpr);
+ // The drawing buffer fits the full level. A large list thumbnail (lod.mjs LARGE_LODS) grows it for as long as such
+ // thumbnails are drawn; the next atlas-sized disc shrinks it back, so the map never reads back a bigger buffer.
+ const baseSide=Math.ceil(LODS.full.css*dpr);let side=baseSide;
  const canvas=document.createElement('canvas');
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
  // Not every browser reports software rendering as a caveat (headless Chromium's SwiftShader doesn't).
@@ -129,12 +131,14 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  // (disc3d/photo.mjs), so it is kept apart from the same photo on an opaque copy.
  const photoKeyOf=(d,s)=>{const {clear,tint}=photoOptions(d,s);return d.photoURL+(clear?'|clear:'+(tint||''):'');};
  const photoOptions=(d,s)=>{const clear=isClear(d.finish);const t=clearTint(d.finish,'',d.trueColor,{overmold:s.overmold});return {clear,tint:t.sampled?t.tint:null};};
- const photoOf=(d,s)=>{
+ // `size`: the decoded photo's side. A large list thumbnail (lod.mjs LARGE_LODS) is drawn up to 448 px, so it decodes
+ // a bigger copy than the atlas's discs need.
+ const photoOf=(d,s,size=256)=>{
   if(!d.photoURL)return null;
-  const key=photoKeyOf(d,s);
+  const key=photoKeyOf(d,s)+(size===256?'':'|'+size);
   let photo=photos.get(key);
   if(photo){photos.delete(key);photos.set(key,photo);return photo;}
-  photo=photoSurface(s.shape,d.photoURL,{overmold:s.overmold,size:256,like:plateMaterial,...photoOptions(d,s),onChange:()=>window.dispatchEvent(new CustomEvent('atlas-photo-ready',{detail:{url:d.photoURL}}))});photos.set(key,photo);
+  photo=photoSurface(s.shape,d.photoURL,{overmold:s.overmold,size,like:plateMaterial,...photoOptions(d,s),onChange:()=>window.dispatchEvent(new CustomEvent('atlas-photo-ready',{detail:{url:d.photoURL}}))});photos.set(key,photo);
   // A photo still loading is never evicted: with more photos on screen than live slots, evicting them
   // would restart every load forever.
   for(const [url,old] of photos){if(photos.size<=PHOTOS_LIVE)break;if(old.userData.photoReady||old.userData.photoFailed){photos.delete(url);old.userData.disposePhoto();}}
@@ -153,6 +157,8 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  }
  // `split`: the lathe split at the rim seam into plate and rim groups (an overmold, or a Halo copy's band).
  function geometryOf(s,lod,stock=false,placement=null,split=s.overmold,halo=false){
+  // A large list thumbnail (lod.mjs LARGE_LODS) is the full model, drawn bigger: it shares the full level's geometry.
+  if(LARGE_LODS[lod])lod='full';
   const key=s.key+'|'+lod+'|'+split+(halo?'|halo':'')+(stock?'|stamp|'+JSON.stringify(placement):'');
   let g=geometries.get(key);
   if(g){geometries.delete(key);geometries.set(key,g);return g;}
@@ -199,9 +205,10 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  function render(d,color,size,rim,lod=lodFor(size),official=false){
   d=asLook(d);const s=shapeOf(d);if(!s)return null;
   const asset=stampAssetOf(d,lod,official),c=colorsOf(s,color,rim,d.haloBand,d.haloModel),finalKey=keyOf(d,lod,c,asset),done=touch(finalKey);if(done)return done;
-  const photo=photoOf(d,s),ink=stampOf(d,c.plate,asset),ready=(!photo||photo.userData.photoReady)&&(!ink||ink.userData.stampAsset||ink.userData.stampFailed),key=finalKey+(ready?'':'|pending');
+  const photo=photoOf(d,s,LARGE_LODS[lod]?512:256),ink=stampOf(d,c.plate,asset),ready=(!photo||photo.userData.photoReady)&&(!ink||ink.userData.stampAsset||ink.userData.stampFailed),key=finalKey+(ready?'':'|pending');
   const cached=touch(key);if(cached)return cached;
-  const start=performance.now(),px=Math.max(8,Math.ceil(LODS[lod].css*dpr));
+  const start=performance.now(),px=Math.max(8,Math.ceil((LODS[lod]||LARGE_LODS[lod]).css*dpr));
+  const fit=Math.max(baseSide,px);if(fit!==side){side=fit;renderer.setSize(side,side,false);}
   // Two materials on an overmold or a Halo band; the photo's reach (photoOf) still follows the mold alone.
   const split=!!c.rim,band=split&&c.halo?haloRimMaterial:rimMaterial;
   mesh.geometry=geometryOf(s,lod,false,null,split,!!c.halo);mesh.material=split?[plateMaterial,band]:plateMaterial;

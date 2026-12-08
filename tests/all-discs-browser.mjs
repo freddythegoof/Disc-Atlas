@@ -54,7 +54,7 @@ try{
  const owned=[];for(const [mold_id,plastic,in_bag] of fixtures)owned.push((await api('/discs','POST',{mold_id,plastic,in_bag,wear:8,weight_g:173,color:plastic==='DX'?'#4364b4':'#e6c668'})).disc);
  const lost=(await api('/discs','POST',{mold_id:'7446eb39abe5',plastic:'ESP',wear:8,weight_g:173,color:'#70b7cd'})).disc;
  await api('/discs/'+lost.id,'PATCH',{status:'lost',lostDate:'2026-10-16'});
- // A real private photo that Gallery must leave out of its model views.
+ // A real private photo, shown in Gallery's cards and Big exactly as My Bag's list and the details panel show it.
  const photoBytes=await page.evaluate(async bytes=>{const {preparePhoto}=await import('/disc-photo.mjs');const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/webp'}));const {blob}=await preparePhoto(bitmap,{});bitmap.close();return [...new Uint8Array(await blob.arrayBuffer())];},[...fs.readFileSync('tests/fixtures/stamped-disc.webp')]);
  const photoResponse=await page.request.put(base+'/api/bag/discs/'+owned[0].id+'/photo',{headers:await page.evaluate(()=>({'Content-Type':'image/webp',Origin:location.origin,'X-Atlas-CSRF':AtlasAccount.current.csrfToken})),data:Buffer.from(photoBytes)});
  assert.ok(photoResponse.ok(),await photoResponse.text());
@@ -67,10 +67,17 @@ try{
  assert.deepEqual(await cards(),order,'Drivers first in Gallery, including every former Storage copy');
  assert.equal(await page.locator('.gallery-bag-tag').count(),3);
  assert.equal(await stage.locator('canvas').count(),0,'Browsing has no live viewer');
- assert.equal(await page.locator('.gallery-photo').count(),0,'Grid does not show the uploaded photo');
  const firstCard=page.locator(`[data-gallery-disc="${owned[0].id}"]`);
+ // A card is its bag row's image: the same photo, rim, plate and stamp choice (my-bag.js list row).
+ const thumbData=node=>Object.fromEntries([...node.attributes].filter(a=>a.name.startsWith('data-')).map(a=>[a.name,a.value]));
+ const cardThumb=await firstCard.locator('[data-disc-thumbnail]').evaluate(thumbData);
+ assert.match(cardThumb['data-photo-url'],/\/photo\?v=/,'The card carries the uploaded photo');
+ assert.deepEqual(cardThumb,await page.locator(`#myBagContents [data-disc-id="${owned[0].id}"] [data-disc-thumbnail]`).evaluate(thumbData),'Card and bag row describe the same appearance');
  await firstCard.locator('.disc-thumbnail.has-3d canvas').waitFor();
  assert.ok(await firstCard.locator('canvas').evaluate(canvas=>!!canvas.getContext('2d')),'Grid uses a raster snapshot');
+ // Sharp: the snapshot has at least the device pixels it is shown at, so CSS never stretches it.
+ const sharp=await firstCard.locator('canvas').evaluate(canvas=>({width:canvas.width,shown:canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,2)}));
+ assert.ok(sharp.shown>96&&sharp.width>=Math.floor(sharp.shown),`Grid snapshot ${sharp.width}px for ${sharp.shown.toFixed(1)} device px`);
  const secondCard=page.locator(`[data-gallery-disc="${owned[1].id}"] canvas`);
  await secondCard.waitFor();
  assert.notEqual(await firstCard.locator('canvas').evaluate(canvas=>canvas.toDataURL()),await secondCard.evaluate(canvas=>canvas.toDataURL()),'Copies of the same mold keep their own colors');
@@ -104,12 +111,15 @@ try{
  await page.waitForFunction(()=>BagApp.scenes.album?.state.props?.mold==='Destroyer'&&document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
  assert.equal(await stage.locator('canvas').count(),1);assert.equal(await current(),owned[0].id);
  assert.ok(await page.locator('[data-album-bag]').isVisible());
- assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo),null,'Big shows the model without a photo texture');
+ assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo?.userData.photoReady),true,'Big shows the uploaded photo');
  assert.equal(await page.evaluate(()=>BagApp.scenes.album.state.props.color),inventory.find(item=>item.id===owned[0].id).color);
- await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),false);
- await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),true);
+ assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),true);assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.stamp.visible),false);
+ await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),false);
+ await page.locator('#allDiscsGallery [data-disc3d-clay]').click();assert.equal(await page.evaluate(()=>BagApp.scenes.album.debug.photo.visible),true);
+ const bigLook=await page.evaluate(()=>{const p=BagApp.scenes.album.state.props;return {photoURL:p.photoURL,texture_key:p.texture_key,photo_rim_color:p.photo_rim_color,stampStyle:p.stampStyle};});
  await page.locator('[data-gallery-action="details"]').click();
  await page.waitForFunction(()=>Disc3D.viewer?.debug.photo?.userData.photoReady);
+ assert.deepEqual(await page.evaluate(()=>{const p=Disc3D.viewer.state.props;return {photoURL:p.photoURL,texture_key:p.texture_key,photo_rim_color:p.photo_rim_color,stampStyle:p.stampStyle};}),bigLook,'Big and the details panel draw the same photo and stamp appearance');
  await page.locator('#closeDetail').click();await page.locator('#detail').waitFor({state:'hidden'});
  const next=page.getByRole('button',{name:'Next disc',exact:true}),prev=page.getByRole('button',{name:'Previous disc',exact:true});
  await next.click();await expectCounter('2 / 7');assert.equal(await current(),owned[1].id);assert.ok(await page.locator('[data-album-bag]').isHidden());
@@ -137,7 +147,7 @@ try{
  assert.equal(new Set(seen).size,7);assert.ok(!seen.includes(lost.id));assert.equal(await stage.locator('canvas').count(),1);
  await page.evaluate(()=>{for(let i=0;i<50;i++)document.querySelector('[data-album-step="1"]').click();});
  await expectCounter('2 / 7');await page.waitForFunction(()=>BagApp.scenes.album?.debug.photo===null);
- assert.equal(await stage.locator('canvas').count(),1,'Rapid flips reuse one viewer');
+ assert.equal(await stage.locator('canvas').count(),1,'Rapid flips reuse one viewer and discard the old photo');
  await filter('all').click();await expectCounter('1 / 7');
  // Do not steal arrows from sliders or other page controls.
  await page.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='ready');
@@ -227,5 +237,5 @@ try{
  // Demo access retains the read-only Bag with signed-in collection navigation hidden.
  const demo=await browser.newContext({ignoreHTTPSErrors:true}),d=await demo.newPage();await d.goto(base+'/?bag=1');await d.locator('#myBagDemo').waitFor();
  assert.ok(await d.locator('#myBagViews').isHidden());assert.ok(await d.locator('#bagLineup').isVisible());assert.equal(await d.locator('#bagStorage').count(),0);await demo.close();
- assert.deepEqual(errors,[]);console.log('All Discs browser: owned-copy models, detail photo, controls, touch and 64-disc phone snapshot checks passed.');
+ assert.deepEqual(errors,[]);console.log('All Discs browser: owned-copy models, card and Big photos matching bag and details, sharp grid snapshots, controls, touch and 64-disc phone snapshot checks passed.');
 }finally{await browser?.close();server.kill();}
