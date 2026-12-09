@@ -2,7 +2,7 @@
 :root {
   color-scheme: light;
   --bg:#f7f8fa;--panel:#ffffff;--surface:#eef0f3;--selected:#e2e9f4;
-  --line:#dfe3e9;--muted:#687384;--text:#202731;--lime:#395fba;
+  --line:#dfe3e9;--muted:#5e6979;--text:#202731;--lime:#395fba;
   --accent-soft:#e8effe;--on-accent:#fff;--map-bg:#f7f8fa;--grid:#b2bdcc;
   --center-line:#8297b9;--shadow:#15234016;
   /* Okabe-Ito hue families, tuned for the atlas. Keep the yellow light;
@@ -52,7 +52,7 @@
 :root[data-theme="paper"] {
   color-scheme:light;
   --bg:#f6f2ea;--panel:#fffdf8;--surface:#efe9de;--selected:#e7e0d2;
-  --line:#e3dccd;--muted:#76695a;--text:#2b2520;--lime:#395fba;
+  --line:#e3dccd;--muted:#6b5f51;--text:#2b2520;--lime:#395fba;
   --accent-soft:#f1ebdf;--on-accent:#fff;--map-bg:#f6f2ea;--grid:#c6bba8;
   --center-line:#9c8b74;--shadow:#3a2a1418;--ambient:#c8956a14;
   --marker-edge:#625b50;--unknown:#7a6f62;
