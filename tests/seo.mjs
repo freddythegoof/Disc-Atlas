@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import test from 'node:test';
+
+const require = createRequire(import.meta.url);
+const wranglerRequire = createRequire(require.resolve('wrangler/package.json'));
+const {build} = wranglerRequire('esbuild');
+const {Miniflare} = wranglerRequire('miniflare');
+
+const output = new URL('../dist/workers-public/', import.meta.url);
+const read = (name) => readFileSync(new URL(name, output), 'utf8');
+const origin = 'https://discatlas.net';
+const publicPages = {
+  '/': 'index.html',
+  '/about': 'about.html',
+  '/privacy': 'privacy.html',
+  '/terms': 'terms.html',
+  '/catalog': 'catalog.html',
+};
+
+test('each public page has unique metadata and canonicals to the apex', () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const [path, file] of Object.entries(publicPages)) {
+    const head = read(file).split('</head>')[0];
+    const title = head.match(/<title>([^<]+)<\/title>/g);
+    const description = head.match(/<meta name="description" content="[^\"]+">/g);
+    assert.equal(title?.length, 1, file);
+    assert.equal(description?.length, 1, file);
+    titles.add(title[0]);
+    descriptions.add(description[0]);
+    assert.doesNotMatch(head, /noindex/i, file);
+    assert.ok(head.includes(`<link rel="canonical" href="${origin}${path}">`), file);
+    assert.ok(head.includes(`<meta property="og:url" content="${origin}${path}">`), file);
+    assert.match(head, /<meta property="og:title" content="[^\"]+">/);
+    assert.match(head, /<meta property="og:description" content="[^\"]+">/);
+    const [, shareImage] = head.match(/<meta property="og:image" content="https:\/\/discatlas\.net\/([^\"]+)">/);
+    assert.ok(readFileSync(new URL(shareImage, output)).length > 0);
+    assert.match(head, /<meta name="twitter:card" content="summary">/);
+  }
+  assert.equal(titles.size, 5);
+  assert.equal(descriptions.size, 5);
+  const [, structuredData] = read('index.html').match(/<script type="application\/ld\+json">([^<]+)<\/script>/);
+  assert.deepEqual(JSON.parse(structuredData)['@graph'].map((entity) => entity['@type']), ['WebSite', 'Organization']);
+});
+
+test('the sitemap lists public pages and robots excludes private paths and Bag queries', () => {
+  const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(urls.sort(), Object.keys(publicPages).map((path) => origin + path).sort());
+  const robots = read('robots.txt').trim().split(/\r?\n/);
+  assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`));
+  assert.ok(robots.includes('Allow: /'));
+  assert.ok(!robots.includes('Disallow: /'));
+  for (const path of ['/api/', '/auth/', '/signin', '/profile', '/account-settings', '/account-page', '/*?bag=1', '/*?*&bag=1']) {
+    assert.ok(robots.includes(`Disallow: ${path}`), path);
+  }
+  assert.match(read('account-page.html').split('</head>')[0], /noindex/);
+});
+
+test('the catalog starts on Directory and the home page links to it', () => {
+  const catalog = read('catalog.html');
+  assert.match(catalog, /<body data-view="list">/);
+  assert.match(catalog, /<button id="listTab" class="active">Directory/);
+  assert.match(catalog, /<div id="mapWrap" hidden>/);
+  assert.match(catalog, /<div id="directory">/);
+  assert.match(read('index.html'), /<body data-view="map">/);
+  assert.match(read('index.html'), /href="\/catalog"/);
+});
+
+test('the public legal page title and footer links use approved wording', () => {
+  assert.match(read('privacy.html'), /<title>Privacy notice — Disc Atlas<\/title>/);
+  for (const file of ['index.html', 'about.html']) {
+    assert.match(read(file), /href="\/terms\.html">Terms<\/a>/, file);
+  }
+});
+
+test('the built Worker serves public metadata and noindexes account and Bag views on both hosts', async () => {
+  const config = JSON.parse(readFileSync('wrangler.public.jsonc', 'utf8'));
+  const bundle = await build({entryPoints: [config.main], bundle: true, format: 'esm', write: false, external: ['cloudflare:*']});
+  const runtime = new Miniflare({
+    compatibilityDate: config.compatibility_date,
+    modulesRoot: process.cwd(),
+    modules: [{type: 'ESModule', path: resolve(config.main), contents: bundle.outputFiles[0].text}],
+    assets: {
+      directory: config.assets.directory,
+      binding: config.assets.binding,
+      routerConfig: {has_user_worker: true, invoke_user_worker_ahead_of_assets: config.assets.run_worker_first},
+    },
+  });
+  try {
+    for (const host of ['discatlas.net', 'disc-atlas-public.example.workers.dev']) {
+      for (const path of ['/signin', '/profile', '/account-settings', '/account-page', '/?bag=1', '/catalog?from=home&bag=1']) {
+        const response = await runtime.dispatchFetch(`https://${host}${path}`);
+        assert.equal(response.status, 200, `${host}${path}`);
+        assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow', `${host}${path}`);
+        await response.text();
+      }
+      for (const path of Object.keys(publicPages)) {
+        const response = await runtime.dispatchFetch(`https://${host}${path}`);
+        assert.equal(response.status, 200, `${host}${path}`);
+        assert.equal(response.headers.get('X-Robots-Tag'), null, `${host}${path}`);
+        assert.ok((await response.text()).includes(`<link rel="canonical" href="${origin}${path}">`));
+      }
+      for (const file of ['robots.txt', 'sitemap.xml']) {
+        const response = await runtime.dispatchFetch(`https://${host}/${file}`);
+        assert.equal(response.status, 200, `${host}/${file}`);
+        assert.equal(await response.text(), read(file));
+      }
+    }
+  } finally {
+    await runtime.dispose();
+  }
+});
