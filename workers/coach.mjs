@@ -95,6 +95,10 @@ async function readMessages(request) {
  if (messages[0].role !== 'user' || messages.at(-1).role !== 'user' || messages.some((m, i) => m.role !== (i % 2 ? 'assistant' : 'user'))) throw new Error('Invalid conversation');
  return messages;
 }
+export async function cleanupCoachUsage(env, date = new Date()) {
+ await env.DB.prepare('DELETE FROM atlas_coach_usage WHERE day<?').bind(date.toISOString().slice(0, 10)).run();
+}
+
 export function createCoach(auth, {openaiFetch, coachNow = () => new Date()} = {}) {
  return {async fetch(request, env) {
   if (!env.DB) return json({error: 'Coach storage is unavailable. Please try again.'}, 503);

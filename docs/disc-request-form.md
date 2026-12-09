@@ -63,10 +63,16 @@ No admin pattern exists in this repo, so review is a D1 query, not a route. Pend
 npx wrangler d1 execute disc-atlas-accounts --remote --config wrangler.public.jsonc --command "SELECT id, datetime(created_at,'unixepoch') AS received, disc_name, manufacturer, speed, glide, turn, fade, link, note, email FROM disc_requests WHERE status='pending' ORDER BY created_at"
 ```
 
-Close one once it's handled. `status` is free text, so use whatever words suit:
+When an addition ships, close its request and clear the contact address in the same update. The scheduled Worker also clears addresses on requests marked added or matched by name and manufacturer in the published catalog.
 
 ```bash
-npx wrangler d1 execute disc-atlas-accounts --remote --config wrangler.public.jsonc --command "UPDATE disc_requests SET status='added' WHERE id='PASTE-ID'"
+npx wrangler d1 execute disc-atlas-accounts --remote --config wrangler.public.jsonc --command "UPDATE disc_requests SET status='added', email=NULL WHERE id='PASTE-ID'"
+```
+
+To honor a removal request, locate the applicable request ID and clear its contact address without changing its status.
+
+```bash
+npx wrangler d1 execute disc-atlas-accounts --remote --config wrangler.public.jsonc --command "UPDATE disc_requests SET email=NULL WHERE id='PASTE-ID'"
 ```
 
 ## Tests

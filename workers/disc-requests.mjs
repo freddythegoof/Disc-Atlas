@@ -1,3 +1,5 @@
+import catalog from '../public/data.json' with {type: 'json'};
+
 // "Don't see a disc?" tips (docs/disc-request-form.md). No account is required, so the Worker bounds the input itself.
 // A request is a tip for human review: this module never touches the catalog and has no read route.
 const HOURLY_LIMIT = 5, MAX_BYTES = 8192, HOUR_SECONDS = 3600;
@@ -84,4 +86,27 @@ export function createDiscRequests({discRequestNow = () => Date.now()} = {}) {
 
 export async function cleanupDiscRequestThrottle(env, date = Date.now()) {
  await env.DB.prepare('DELETE FROM disc_request_throttle WHERE hour<?').bind(Math.floor(date / 1000 / HOUR_SECONDS)).run();
+}
+
+const identityPart = value => value.normalize('NFKC').trim().toLowerCase();
+const identity = (manufacturer, name) => JSON.stringify([identityPart(manufacturer), identityPart(name)]);
+const catalogIdentities = new Set(catalog.discs.flatMap(disc =>
+ [...new Set([disc.brand, disc.manufacturer].filter(Boolean))].flatMap(manufacturer =>
+  [...new Set([disc.name, disc.catalogName, ...(disc.aliases ?? [])].filter(Boolean))].map(name => identity(manufacturer, name)))));
+
+export async function cleanupCatalogRequestEmails(env) {
+ const pageSize = 90;
+ let after = '';
+ for (;;) {
+  const {results} = await env.DB.prepare(`SELECT id, disc_name, manufacturer, status FROM disc_requests
+   WHERE email IS NOT NULL AND id>? ORDER BY id LIMIT ?`).bind(after, pageSize).all();
+  const matched = results.filter(row => row.status === 'added' || catalogIdentities.has(identity(row.manufacturer, row.disc_name)));
+  if (matched.length) {
+   const placeholders = matched.map(() => '?').join(',');
+   await env.DB.prepare(`UPDATE disc_requests SET email=NULL WHERE email IS NOT NULL AND id IN (${placeholders})`)
+    .bind(...matched.map(row => row.id)).run();
+  }
+  if (results.length < pageSize) return;
+  after = results.at(-1).id;
+ }
 }
