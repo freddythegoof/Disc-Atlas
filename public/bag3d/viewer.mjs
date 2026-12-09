@@ -13,7 +13,7 @@ import {parseHalo} from '../disc3d/halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from '../disc3d/halo-shader.mjs';
 import {FUZED_SAW,parseFuzed} from '../disc3d/fuzed.mjs';
 import {fuzedUniformsFor,patchFuzed} from '../disc3d/fuzed-shader.mjs';
-import {isClear,clearTint,clearPart,clearRig,pageColor,CLEAR_ORDER} from '../disc3d/clear.mjs';
+import {isClear,clearTint,clearSplit,clearPart,clearRig,pageColor,CLEAR_ORDER} from '../disc3d/clear.mjs';
 import { bagLayout, GLB_ACCENT_POSE, MAIN, TOP, FRONT, DISC, BAG_BOX, STAGE, stageMode, scatterFrame } from './bag-layout.mjs';
 import {desktopPulledLayout,phonePulledFit,phonePulledLayout,PHONE_PULLED_COUNT,PHONE_PULLED_MAX,PULLED_SIZE_MS,PULLED_SPACE} from './pulled-sizing.mjs';
 export { parseDiscParams } from './disc-state.mjs';
@@ -549,19 +549,25 @@ export async function mountBag(container, {
   };
   const detailMaterial = color => new THREE.MeshPhysicalMaterial({ color, ...PLASTICS.premium, envMap: environment.texture, envMapIntensity: DETAIL.environment / renderer.toneMappingExposure });
   // A clear copy's photo is cut at its plate edge and, with the plastic's true colour, retinted (disc3d/photo.mjs).
-  // A FuZed copy's photo stops at its saw ring and never takes a true colour (disc3d/fuzed.mjs).
-  const clearPhotoOptions = (placement, overmold, fuzed = false) => { const clear = isClear(placement.finish); const tint = clearTint(placement.finish, placement.color, placement.trueColor, { overmold: overmold || fuzed }); return { clear, tint: tint.sampled ? tint.tint : null }; };
+  // A FuZed copy’s photo stops at its saw ring and never takes a true colour.
+  const clearPhotoOptions = (placement, overmold, fuzed = false) => { const clear = clearSplit(placement.finish, { overmold, opacity: placement.opacity ?? null, rimOpacity: placement.rimOpacity }).plate; const tint = clearTint(placement.finish, placement.color, placement.trueColor, { overmold: overmold || fuzed }); return { clear, tint: tint.sampled ? tint.tint : null }; };
   const fuzedRadius = parts => parts.fuzed ? FUZED_SAW.inner * parts.shape.diameter / 2 : null;
   // A FuZed copy's saw and inclusions (fuzed-shader.mjs): one set of uniforms per copy's model, shared by all its materials.
   const paintFuzed = (material, model) => patchFuzed(material, fuzedUniformsFor(model));
-  // A clear copy's passes, lit as a pulled disc's premium plate is (its band's with the copy's own Halo uniforms).
+  // A clear copy's passes, lit as a pulled disc's premium plate is (its band's with the copy's own Halo uniforms). An
+  // overmold's flight plate and rim piece each at their own opacity (docs/overmold-dual-opacity.md): a part at 100 stays
+  // the mesh's opaque plastic. Null when neither part is clear.
   const clearDisc = (mesh, placement, { overmold, band, halo, fuzed = false }) => {
+    const split = clearSplit(placement.finish, { overmold, opacity: placement.opacity ?? null, rimOpacity: placement.rimOpacity });
+    if (!split.plate && !split.rim) return null;
     const base = () => detailMaterial(new THREE.Color()), colors = overmold ? overmoldColors(placement.color, { rim: placement.rimColor }) : null;
-    const plate = clearPart(fuzed ? () => paintFuzed(base(), placement.fuzed) : base), rim = band ? clearPart(halo ? () => paintHalo(base(), placement.haloModel) : base, { page: plate.page }) : null;
+    const plate = split.plate ? clearPart(fuzed ? () => paintFuzed(base(), placement.fuzed) : base) : null, shared = plate ? { page: plate.page } : {};
+    const rim = band ? clearPart(halo ? () => paintHalo(base(), placement.haloModel) : base, shared) : split.rim ? clearPart(base, shared) : null;
     // The plastic's true colour, when the copy has one (docs/clear-plastic-true-color.md).
     const tint = clearTint(placement.finish, colors ? colors.plate : placement.color || '#e6c668', placement.trueColor, { overmold: overmold || fuzed, opacity: placement.opacity });
-    plate.paint(tint.wall, PLASTICS.premium, { exponent: tint.exponent, opacity: placement.opacity }); rim?.paint(placement.haloBand, PLASTICS.premium, { opacity: placement.opacity });
-    const rig = clearRig(mesh, { plate, band: rim, overmold }); rig.page(pageColor(container));
+    plate?.paint(tint.wall, PLASTICS.premium, { exponent: tint.exponent, opacity: placement.opacity });
+    if (band) rim.paint(placement.haloBand, PLASTICS.premium, { opacity: placement.opacity }); else rim?.paint(colors.rim, PLASTICS.premium, { opacity: split.rimOpacity });
+    const rig = clearRig(mesh, { plate, band: band ? rim : null, overmold, rim: overmold ? rim : null }); rig.page(pageColor(container));
     return rig;
   };
   // A Halo v2 band material: its own uniforms, so each copy draws its own wash and dye front.
@@ -1664,6 +1670,9 @@ export async function mountBag(container, {
         // A clear copy (disc3d/clear.mjs): the walls it draws, 1 in its pocket and 2 out large; 0 opaque; -1 if the page
         // behind it is not filled in (nothing for the walls to filter).
         clear: !record.clear ? 0 : record.clear.backdrop && record.clear.meshes[0].visible ? record.clear.meshes.filter(m => m.visible && /clear-.*-filter/.test(m.name)).length : -1,
+        // Which of its parts draw clear, [plate, rim] on a two-part disc (docs/overmold-dual-opacity.md): a clear part's own
+        // material is hidden under its passes.
+        clearParts: record.clear ? [mesh.material].flat().map(material => !material.visible) : null,
         position: placement.position.slice(), visible: mesh.visible,
         // Live pose and finish, for QA of the slide-out path and the clean (unlit) go-to.
         pose: mesh.position.toArray(), slide: record.slide, rise: record.out, glow: placement.empty ? 0 : [mesh.material].flat()[0].emissiveIntensity,
