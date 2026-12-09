@@ -1,4 +1,4 @@
-import {cpSync, mkdirSync, rmSync} from 'node:fs';
+import {cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import './check-catalog-rights.mjs';
 
@@ -7,7 +7,56 @@ const output = new URL('../dist/workers-public/', import.meta.url);
 rmSync(output, {recursive: true, force: true});
 mkdirSync(output, {recursive: true});
 cpSync(new URL('../public/', import.meta.url), output, {recursive: true});
-cpSync(new URL('../web/index.html', import.meta.url), new URL('index.html', output));
+
+const origin = 'https://discatlas.net';
+const atlas = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+const catalog = atlas
+ .replace('<body data-view="map">', '<body data-view="list">')
+ .replace('<button id="mapTab" class="active">', '<button id="mapTab">')
+ .replace('<button id="listTab">', '<button id="listTab" class="active">')
+ .replace('<h2 id="viewTitle">Find your line.</h2>', '<h2 id="viewTitle">Every mold. Every maker.</h2>')
+ .replace('<div id="mapWrap">', '<div id="mapWrap" hidden>')
+ .replace('<div id="directory" hidden>', '<div id="directory">');
+const pages = [
+ {path: '/', file: 'index.html', title: 'Disc Atlas — Explore disc golf flights', description: 'Explore PDGA-approved discs in an interactive flight atlas. Compare flight numbers, stability, and illustrative flight paths.', html: atlas.replace('<a href="/about.html">About</a>', '<a href="/about.html">About</a> · <a href="/catalog">Disc Directory</a>')},
+ {path: '/about', file: 'about.html', title: 'About Disc Atlas', description: 'Learn how Disc Atlas brings together disc approvals, flight ratings, and original artwork in an interactive flight map.'},
+ {path: '/privacy', file: 'privacy.html', title: 'Privacy notice — Disc Atlas', description: 'Learn how Disc Atlas handles account information, saved bags, disc requests, and Atlas Coach usage.'},
+ {path: '/terms', file: 'terms.html', title: 'Terms of service — Disc Atlas', description: 'Read the terms for using Disc Atlas, its interactive flight map, and its account features.'},
+ {path: '/catalog', file: 'catalog.html', title: 'Disc golf disc directory — Disc Atlas', description: 'Browse the Disc Atlas directory of PDGA-approved discs. Search by disc or manufacturer and compare flight ratings.', html: catalog},
+];
+const escapeHtml = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+for (const {path, file, title, description, html} of pages) {
+ const canonical = origin + path;
+ const meta = [
+  `<title>${escapeHtml(title)}</title>`,
+  `<meta name="description" content="${escapeHtml(description)}">`,
+  `<link rel="canonical" href="${canonical}">`,
+  `<meta property="og:title" content="${escapeHtml(title)}">`,
+  `<meta property="og:description" content="${escapeHtml(description)}">`,
+  `<meta property="og:url" content="${canonical}">`,
+  `<meta property="og:image" content="${origin}/art/disc-base.png">`,
+  '<meta property="og:type" content="website">',
+  '<meta name="twitter:card" content="summary">',
+ ];
+ if (path === '/') {
+  const site = {
+   '@context': 'https://schema.org',
+   '@graph': ['WebSite', 'Organization'].map((type) => ({'@type': type, name: 'Disc Atlas', url: canonical})),
+  };
+  meta.push(`<script type="application/ld+json">${JSON.stringify(site)}</script>`);
+ }
+ const target = new URL(file, output);
+ // Apply metadata to packaged HTML so approved legal source files stay byte-for-byte intact.
+ const source = html ?? readFileSync(target, 'utf8');
+ const page = source
+  .replace(/<title>[^<]*<\/title>/gi, '')
+  .replace(/<meta\b[^>]*\bname=["'](?:robots|description)["'][^>]*>/gi, '')
+  .replace('</head>', `\n${meta.join('\n')}\n</head>`);
+ writeFileSync(target, page);
+}
+const urls = pages.map(({path}) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
+writeFileSync(new URL('sitemap.xml', output), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+
 for (const name of ['bag-plastics', 'bag-models']) {
  cpSync(new URL(`../source-data/${name}.json`, import.meta.url), new URL(`${name}.json`, output));
 }

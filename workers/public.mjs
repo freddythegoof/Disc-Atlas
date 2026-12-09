@@ -28,11 +28,13 @@ export function createPublicWorker(options) {
     if (path === '/api/coach') return coach.fetch(request, env);
     if (path === '/api/disc-requests') return discRequests.fetch(request, env);
     if (path === '/api/account' || path.startsWith('/auth/')) return auth.fetch(request, env);
-    if (['/signin', '/profile', '/account-settings'].includes(path)) {
+    if (['/signin', '/profile', '/account-settings', '/account-page'].includes(path)) {
       if (!env.ASSETS) return new Response('Not found', {status: 404});
       // Use the canonical asset path so HTML handling keeps the requested account URL.
       const response = await env.ASSETS.fetch(new Request(new URL('/account-page', request.url), request));
-      const headers = new Headers(response.headers);headers.set('Cache-Control', 'no-store');
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'no-store');
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(response.body, {status: response.status, headers});
     }
     if (path.startsWith('/api/') || ['/signin-with-chatgpt', '/signout-with-chatgpt', '/callback'].includes(path)) {
@@ -41,7 +43,15 @@ export function createPublicWorker(options) {
         headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
       });
     }
-    return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', {status: 404});
+    if (!env.ASSETS) return new Response('Not found', {status: 404});
+    const response = await env.ASSETS.fetch(request);
+    // My Bag is a URL state of the public atlas and Directory, not a public landing page.
+    if (url.searchParams.get('bag') === '1' && response.headers.get('Content-Type')?.startsWith('text/html')) {
+      const headers = new Headers(response.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
+    }
+    return response;
   },
  };
 }

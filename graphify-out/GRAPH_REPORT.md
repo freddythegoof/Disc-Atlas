@@ -1,17 +1,17 @@
-# Graph Report - prelaunch-hardening  (2026-12-09)
+# Graph Report - seo-basics-qa  (2026-12-09)
 
 ## Corpus Check
-- 526 files · ~6,192,535 words
+- 527 files · ~6,194,457 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 316 file(s) not represented in the graph (top: .log 239, .gz 23, .css 17)
 
 ## Summary
-- 3677 nodes · 8004 edges · 185 communities (143 shown, 42 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 278 edges (avg confidence: 0.85)
+- 3690 nodes · 8023 edges · 191 communities (147 shown, 44 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 280 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ef0d721f`
+- Built from commit: `4eac0b26`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - workers/auth.mjs
 - Bag scene
 - bag.js
-- state
+- ref_node_child_process
 - scripts
 - disc-photo.mjs
 - sampling-audit-draw.mjs
@@ -28,7 +28,7 @@
 - disc3d-popout-browser.mjs
 - hyzer-face.mjs
 - manufacturer-diff.py
-- .zoom
+- initAtlasMap
 - halo-band-v2.mjs
 - my-bag.js
 - atlas-map.js
@@ -49,18 +49,18 @@
 - atlas-depth-browser.mjs
 - clear-true-color-browser.mjs
 - pnpm-install.mjs
-- photo-stamp-sync-browser.mjs
+- disc3d/viewer.mjs
 - bag-layout.mjs
 - disc-albedo.mjs
-- atlas-persist-browser.mjs
+- .zoom
 - devDependencies
 - photo-stamps.mjs
-- photo-stamp-level-browser.mjs
+- ref_node_http
 - photo-editor-races.mjs
 - compilerOptions
 - atlas-groups.js
 - accent-done-button-evidence.mjs
-- halo-band-sampling.mjs
+- mountGraveyard
 - bag-interactions-browser.mjs
 - components.json
 - Detail and pop-out viewer bridge
@@ -69,7 +69,7 @@
 - public/disc-stamp-extract.mjs
 - atlas-organic-browser.mjs
 - Catalog generation and stamp validation
-- apple-design-browser.mjs
+- about-hero.js
 - capture-2d.mjs
 - colourdiff.mjs
 - tests/auth.mjs
@@ -88,14 +88,14 @@
 - tests/disc-stamp-clear.mjs
 - atlas-speed-band-browser.mjs
 - stamps.mjs
-- ref_node_child_process
+- collection-scenes.js
 - photo-stamp-identity-browser.mjs
 - display-palette.mjs
-- disc3d/viewer.mjs
+- stage.mjs
 - gallery-fixes-browser.mjs
 - hyzer-coach-browser.mjs
-- delightPixels
-- atlas-lod.mjs
+- disc-stamp-worker.mjs
+- atlas-art.mjs
 - photo-albedo.mjs
 - bag-animation-perf.mjs
 - MergedRecords
@@ -104,7 +104,7 @@
 - buildClusters
 - palette.mjs
 - discraft-fraction-audit-browser.mjs
-- my-map-browser.mjs
+- photo-retake-browser.mjs
 - ref_node_path
 - StampManifestTests
 - Page
@@ -117,8 +117,8 @@
 - photo-stamp-assets-evidence.mjs
 - install-pnpm.sh
 - discraft_batch2_test.py
-- json
-- workers/bag.mjs
+- pathlib
+- photo-textures.mjs
 - stamp-extraction-fidelity.mjs
 - account.js
 - ref_node_module
@@ -136,7 +136,7 @@
 - public.mjs
 - cloudflare-env.d.ts
 - overrides
-- DiscmaniaIdentity
+- personal-lens.mjs
 - discraft-stamps-batch2-browser.mjs
 - postcss.config.mjs
 - raw.d.ts
@@ -145,7 +145,8 @@
 - photo.mjs
 - compose-discraft-fraction-proofs.py
 - shopping.js
-- bag-staging-browser.mjs
+- bag-popup-browser.mjs
+- spin-color-default-browser.mjs
 - disc-photo-qa.mjs
 - photo-level-measure.mjs
 - bag-v13-browser.mjs
@@ -157,13 +158,19 @@
 - more-packs-evidence.mjs
 - atlas-speed-band.mjs
 - 0017_disc_requests.sql
-- prompt-4-leftovers-browser.mjs
+- NameTag
 - tests/disc-stamp-delight.mjs
 - dropdown-indicator-browser.mjs
+- bag-collections-browser.mjs
+- atlas-organic.mjs
+- bag-demo.mjs
 - photo-stamp-sync.mjs
 - schema.ts
-- collection-scenes.js
-- theme
+- LostScene
+- bag-scene-browser.mjs
+- serve.mjs
+- bag-3d-browser.mjs
+- proof-discraft-batch2.py
 - photo-stamp-color-assets-evidence.mjs
 - overmold.mjs
 - bag-tweaks-browser.mjs
@@ -172,7 +179,6 @@
 - photo-stamp-color-assets-browser.mjs
 - qa.mjs
 - HttpCache
-- bag-v12-browser.mjs
 - drizzle-kit
 - engines
 - playwright
@@ -190,41 +196,41 @@
 10. `delightPixels()` - 34 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `editorFixture()` --indirect_call--> `isHalo()`  [INFERRED]
-  tests/photo-editor-races.mjs → public/disc3d/halo.mjs
-- `page()` --indirect_call--> `theme()`  [INFERRED]
-  tests/hyzer-coach-browser.mjs → public/collection-scenes.js
 - `layout()` --indirect_call--> `columns()`  [INFERRED]
   public/collection3d/graveyard.mjs → tests/bag-3d-layout.mjs
 - `sampled()` --calls--> `delightPixels()`  [EXTRACTED]
   tests/halo-band-sampling.mjs → public/disc-albedo.mjs
 - `labAt()` --calls--> `rgbToLab()`  [EXTRACTED]
   tests/disc-stamp-delight.mjs → public/disc-stamp-extract.mjs
+- `editorFixture()` --indirect_call--> `isHalo()`  [INFERRED]
+  tests/photo-editor-races.mjs → public/disc3d/halo.mjs
+- `setup()` --calls--> `createPublicWorker()`  [EXTRACTED]
+  tests/clear-opacity.mjs → workers/public.mjs
 
 ## Import Cycles
 - None detected.
 
-## Communities (185 total, 42 thin omitted)
+## Communities (191 total, 44 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.06
 Nodes (85): activeLens(), addDestinationControl(), applyTheme(), atlasPriority(), bagColors(), brandColor(), brandList(), brandPalette (+77 more)
 
 ### Community 1 - "workers/auth.mjs"
-Cohesion: 0.21
-Nodes (19): base64url(), body(), cookie(), createAuth(), account(), callback(), session(), start() (+11 more)
+Cohesion: 0.22
+Nodes (18): base64url(), body(), cookie(), createAuth(), account(), callback(), session(), start() (+10 more)
 
 ### Community 2 - "Bag scene"
 Cohesion: 0.10
-Nodes (10): accent(), BAG_SPRING, BagScene, div(), loadViewer(), POCKET, reduced(), stampStyle() (+2 more)
+Nodes (11): accent(), BAG_SPRING, BagScene, div(), loadViewer(), POCKET, reduced(), stampStyle() (+3 more)
 
 ### Community 3 - "bag.js"
 Cohesion: 0.10
 Nodes (49): dynamic, GET(), GET(), DELETE(), photoBytes(), POST(), PUT(), save() (+41 more)
 
-### Community 4 - "state"
-Cohesion: 0.04
-Nodes (36): state(), {chromium}, command(), server, bagCalls, checks, {chromium}, command() (+28 more)
+### Community 4 - "ref_node_child_process"
+Cohesion: 0.02
+Nodes (71): cli, [command, ...args], {chromium}, server, {chromium}, command(), errors, server (+63 more)
 
 ### Community 5 - "scripts"
 Cohesion: 0.03
@@ -232,7 +238,7 @@ Nodes (68): scripts, build, build:workers, db:generate, deploy:workers, dev, ins
 
 ### Community 6 - "disc-photo.mjs"
 Cohesion: 0.09
-Nodes (44): encodeHalo(), photoLook(), albedoCanvas(), bandRatio(), canvasBitmap(), canvasBlob(), checkPhotoSize(), colorStampBlob() (+36 more)
+Nodes (42): encodeHalo(), photoLook(), albedoCanvas(), canvasBitmap(), canvasBlob(), checkPhotoSize(), colorStampBlob(), createPhotoEditor() (+34 more)
 
 ### Community 7 - "sampling-audit-draw.mjs"
 Cohesion: 0.06
@@ -254,53 +260,49 @@ Nodes (23): dot(), ease(), face(), FACES, KEYS, lerp(), LIVELY, mix() (+15 more)
 Cohesion: 0.11
 Nodes (29): atomic_write(), base_name(), candidate_url(), clean(), compare(), config(), escape(), flights() (+21 more)
 
-### Community 12 - ".zoom"
-Cohesion: 0.17
-Nodes (24): animateZoom(), boundedCamera(), cameraMoving(), catchAtlasIntro(), changeZoom(), clearClusterTimers(), closeCluster(), immersiveMap() (+16 more)
+### Community 12 - "initAtlasMap"
+Cohesion: 0.16
+Nodes (26): animateZoom(), boundedCamera(), cameraMoving(), catchAtlasIntro(), changeZoom(), clearClusterTimers(), closeCluster(), immersiveMap() (+18 more)
 
 ### Community 13 - "halo-band-v2.mjs"
 Cohesion: 0.16
-Nodes (15): frontAt(), HALO_FEATHER, HALO_RING, FRONT_RING, ASYM_FEATHER, dE(), delit(), disc() (+7 more)
+Nodes (15): frontAt(), HALO_FEATHER, HALO_FORMAT, HALO_PLASTICS, HALO_RING, HALO_STREAKS, NAMES, dE() (+7 more)
 
 ### Community 14 - "my-bag.js"
-Cohesion: 0.04
-Nodes (65): seeThroughPlastic(), isHalo(), activateBag(), addMenu, addMenuOpen(), bagColorInputs, bagColorMap, bagColorRoles (+57 more)
+Cohesion: 0.05
+Nodes (43): seeThroughPlastic(), addMenu, addMenuOpen(), bagColorInputs, bagColorMap, bagColorRoles, bagFinishMap, bagHaloMap (+35 more)
 
 ### Community 15 - "atlas-map.js"
-Cohesion: 0.07
-Nodes (36): atlasPositions, CAMERA_AXES, cameraSpring, clusterPicks, comparisonMarkup(), comparisonPalette(), discArt(), dropMarkerArt() (+28 more)
+Cohesion: 0.06
+Nodes (43): artZooming(), atlasPositions, CAMERA_AXES, cameraLooksStill(), cameraSpring, clusterPicks, comparisonMarkup(), comparisonPalette() (+35 more)
 
 ### Community 16 - "Shared 3D disc viewer"
-Cohesion: 0.14
-Nodes (39): lightTheme(), angleDelta(), createDiscViewer(), applyMaterials(), applyPose(), applyTurn(), attach(), build() (+31 more)
-
-### Community 18 - "SceneView"
-Cohesion: 0.14
-Nodes (3): clamp(), NameTag, SceneView
+Cohesion: 0.13
+Nodes (41): parseHalo(), setHalo(), lightTheme(), angleDelta(), createDiscViewer(), applyMaterials(), applyPose(), applyTurn() (+33 more)
 
 ### Community 19 - "bag3d/viewer.mjs"
-Cohesion: 0.06
-Nodes (47): build(), paint(), preview(), attachDiscFeatures(), createDiscState(), normalizeHex(), parseDiscParams(), validateSlot() (+39 more)
+Cohesion: 0.07
+Nodes (43): attachDiscFeatures(), createDiscState(), normalizeHex(), parseDiscParams(), validateSlot(), advanceTime(), poseAt(), clamp() (+35 more)
 
 ### Community 20 - "accent-follows-appearance-evidence.mjs"
 Cohesion: 0.15
 Nodes (20): BEFORE, box(), CHOSEN, clip(), closeMenu(), compose(), LIME, load() (+12 more)
 
 ### Community 21 - "ref_node_fs"
-Cohesion: 0.05
-Nodes (25): output, server, output, data, curate(), field(), footprint, groups() (+17 more)
+Cohesion: 0.04
+Nodes (31): output, server, context, T, checkCatalogIdentity(), ids, items, worker() (+23 more)
 
 ### Community 22 - "halo-swirl.mjs"
-Cohesion: 0.16
-Nodes (21): asymFront(), drawnFront(), [dye,wash,plate,ink], dyeShare(), enc(), fbm(), glared(), INK (+13 more)
+Cohesion: 0.10
+Nodes (33): ASYM_FEATHER, asymFront(), drawnFront(), DYE, [dye,wash,plate,ink], dyeShare(), enc(), fbm() (+25 more)
 
 ### Community 23 - "all-discs-gallery.js"
-Cohesion: 0.17
-Nodes (26): albumItems(), CLASSES, discCard(), EMPTY, escape(), flight(), title(), bagLayout() (+18 more)
+Cohesion: 0.23
+Nodes (22): albumItems(), CLASSES, discCard(), EMPTY, escape(), flight(), title(), bagLayout() (+14 more)
 
 ### Community 24 - "bag-values.js"
-Cohesion: 0.08
-Nodes (41): DEMO_BAG, DEMO_DISCS, discs, BAG_BUILDER_CAPACITY, BAG_COLORS, bagBuilderCapacityError(), bagBuilderColors(), bagClass() (+33 more)
+Cohesion: 0.06
+Nodes (47): BAG_BUILDER_CAPACITY, BAG_COLORS, BAG_COLORWAY, bagBuilderCapacityError(), bagBuilderColors(), bagPalette(), bagPocketCapacities(), DEFAULT_BAG_COLOR (+39 more)
 
 ### Community 25 - "dependencies"
 Cohesion: 0.08
@@ -308,7 +310,7 @@ Nodes (26): dependencies, @base-ui/react, class-variance-authority, clsx, cmdk, 
 
 ### Community 26 - "halo-plastic-browser.mjs"
 Cohesion: 0.04
-Nodes (52): {chromium}, command(), metrics, server, haveRaptor, photoSource, photoSource, probe() (+44 more)
+Nodes (55): {chromium}, command(), metrics, server, haveRaptor, photoSource, photoSource, probe() (+47 more)
 
 ### Community 27 - "public/disc-stamp-delight.mjs"
 Cohesion: 0.17
@@ -334,21 +336,21 @@ Nodes (20): asset, dE(), flag, haveRaptor, hex(), hsv(), lab(), med() (+12 more)
 Cohesion: 0.23
 Nodes (10): CACHE_SEEDS, holdInstallLocks(), InstallProgress, main(), openLock(), openReport(), OPERATIONAL_FAILURE_CODES, showLine() (+2 more)
 
-### Community 33 - "photo-stamp-sync-browser.mjs"
-Cohesion: 0.14
-Nodes (13): log(), photo(), results, sharp, dE(), hex(), inksIn(), lab() (+5 more)
+### Community 33 - "disc3d/viewer.mjs"
+Cohesion: 0.10
+Nodes (35): build(), paint(), preview(), discGeometry(), groupRim(), lathePoints(), liftThumbtack(), PLASTICS (+27 more)
 
 ### Community 34 - "bag-layout.mjs"
 Cohesion: 0.07
 Nodes (43): assignSides(), BAG_BOX, brickRows(), byKey(), clamp(), depthOrder(), DISC, fan() (+35 more)
 
 ### Community 35 - "disc-albedo.mjs"
-Cohesion: 0.17
-Nodes (26): bandColor(), bandDistance(), bandGroups(), bandModel(), bandRead(), basis(), compress(), dyeGroup() (+18 more)
-
-### Community 36 - "atlas-persist-browser.mjs"
 Cohesion: 0.15
-Nodes (13): checks, {chromium}, clickLands(), completeDot(), errors, mapOwned(), onMap(), READABLE() (+5 more)
+Nodes (31): bandColor(), bandDistance(), bandGroups(), bandModel(), bandRead(), basis(), compress(), delightPixels() (+23 more)
+
+### Community 36 - ".zoom"
+Cohesion: 0.14
+Nodes (14): SCENE(), checks, {chromium}, clickLands(), completeDot(), errors, mapOwned(), onMap() (+6 more)
 
 ### Community 37 - "devDependencies"
 Cohesion: 0.10
@@ -358,13 +360,13 @@ Nodes (20): devDependencies, @cloudflare/vite-plugin, @cloudflare/workers-types,
 Cohesion: 0.14
 Nodes (33): account(), adoptUp(), api(), assetOf(), blobOf(), broken, cached(), changed() (+25 more)
 
-### Community 39 - "photo-stamp-level-browser.mjs"
-Cohesion: 0.13
-Nodes (12): page(), {chromium}, photos, results, server, types, before, {chromium} (+4 more)
+### Community 39 - "ref_node_http"
+Cohesion: 0.03
+Nodes (48): theme(), checks, {chromium}, errors, server, types, checks, {chromium} (+40 more)
 
 ### Community 40 - "photo-editor-races.mjs"
 Cohesion: 0.09
-Nodes (7): keepSnapshotAsset(), apiSource, bagSource, closeSource, editorFixture(), saveSource, stampStubs
+Nodes (8): isHalo(), keepSnapshotAsset(), apiSource, bagSource, closeSource, editorFixture(), saveSource, stampStubs
 
 ### Community 41 - "compilerOptions"
 Cohesion: 0.10
@@ -378,13 +380,13 @@ Nodes (17): artRoom(), build(), curate(), gapAlpha(), gapDepth(), gapDrop(), gap
 Cohesion: 0.15
 Nodes (15): ACCENTS, actions(), BEFORE, CHOSEN, closeSheet(), doneStates(), load(), openSheet() (+7 more)
 
-### Community 44 - "halo-band-sampling.mjs"
-Cohesion: 0.22
-Nodes (12): DYE, SEAM, dE(), disc(), enc(), isDye(), L(), lab() (+4 more)
+### Community 44 - "mountGraveyard"
+Cohesion: 0.16
+Nodes (23): ABOVE_GROUND, engraving(), graveColumns(), mountGraveyard(), dress(), hover(), idAt(), layout() (+15 more)
 
 ### Community 45 - "bag-interactions-browser.mjs"
 Cohesion: 0.11
-Nodes (11): checks, {chromium}, errors, GOTO, MAIN, metrics, PUTTERS, server (+3 more)
+Nodes (12): checks, {chromium}, command(), errors, GOTO, MAIN, metrics, PUTTERS (+4 more)
 
 ### Community 46 - "components.json"
 Cohesion: 0.11
@@ -395,8 +397,8 @@ Cohesion: 0.19
 Nodes (12): clay(), closePopout(), load(), lockScroll(), openPopout(), popoutDialog(), requestClose(), resolveColor() (+4 more)
 
 ### Community 48 - "photo-true-color.mjs"
-Cohesion: 0.16
-Nodes (16): applyClearPhotoRows(), clearPhotoPixels(), EDGE, edgeRadius(), fitCircle(), hexBytes(), labOf(), planClearPhoto() (+8 more)
+Cohesion: 0.15
+Nodes (17): applyClearPhotoRows(), clearPhotoPixels(), EDGE, edgeRadius(), fitCircle(), hexBytes(), labOf(), planClearPhoto() (+9 more)
 
 ### Community 49 - "api.cjs"
 Cohesion: 0.12
@@ -411,12 +413,12 @@ Cohesion: 0.15
 Nodes (13): checks, {chromium}, errors, layout(), near(), SCENARIOS, server, settled() (+5 more)
 
 ### Community 52 - "Catalog generation and stamp validation"
-Cohesion: 0.16
-Nodes (8): brandnorm(), norm(), validate_stamp_fields(), validate_stamp_manifest(), candidates(), load_alias(), norm(), toks()
+Cohesion: 0.15
+Nodes (9): brandnorm(), norm(), validate_stamp_fields(), validate_stamp_manifest(), merges(), candidates(), load_alias(), norm() (+1 more)
 
-### Community 53 - "apple-design-browser.mjs"
-Cohesion: 0.08
-Nodes (27): active(), canvas, desktop, eligible(), fallback(), frame(), hero, motion (+19 more)
+### Community 53 - "about-hero.js"
+Cohesion: 0.12
+Nodes (23): active(), canvas, desktop, eligible(), fallback(), frame(), hero, motion (+15 more)
 
 ### Community 54 - "capture-2d.mjs"
 Cohesion: 0.14
@@ -439,20 +441,20 @@ Cohesion: 0.15
 Nodes (10): review.sh script, comp, [disc,box,out,...variants], H, L, rows, scale, T (+2 more)
 
 ### Community 59 - "workers/disc-requests.mjs"
-Cohesion: 0.21
-Nodes (8): catalogIdentities, FLIGHT, headers, identity(), identityPart(), isHttpUrl(), LENGTHS, validateRequest()
+Cohesion: 0.19
+Nodes (10): catalogIdentities, cleanupCatalogRequestEmails(), createDiscRequests(), FLIGHT, headers, identity(), identityPart(), isHttpUrl() (+2 more)
 
 ### Community 60 - "racks.mjs"
-Cohesion: 0.05
-Nodes (85): ABOVE_GROUND, engraving(), epitaph(), EPITAPHS, graveColumns(), hash(), lifespan(), MAX_LEAN (+77 more)
+Cohesion: 0.08
+Nodes (32): rackStyle(), BAYS_PER_TIER, CLASS_ORDER, pulledSpot(), RACK_DEPTH, RACK_GAP, RACK_HEIGHT, RACK_WIDTH (+24 more)
 
 ### Community 61 - "vite.config.ts"
-Cohesion: 0.18
-Nodes (6): vinext, vite, readExecutionProfile(), cli, [command, ...args], localBindingConfig
+Cohesion: 0.25
+Nodes (3): vinext, vite, localBindingConfig
 
 ### Community 62 - "render"
 Cohesion: 0.15
-Nodes (29): pocketLabel(), stabilityBiasLabel(), api(), endDrag(), focusFirst(), foundDisc(), gallery, hasBagConfiguration() (+21 more)
+Nodes (29): api(), endDrag(), esc(), fillStampFields(), focusFirst(), foundDisc(), gallery, hasBagConfiguration() (+21 more)
 
 ### Community 64 - "atlas-3d-browser.mjs"
 Cohesion: 0.15
@@ -464,11 +466,11 @@ Nodes (35): along(), apply(), autoRegister(), CENTRE_CAP, cropThrough(), designC
 
 ### Community 66 - "common.mjs"
 Cohesion: 0.06
-Nodes (42): photoPoint(), photoDiameter(), only, only, berg, crop(), exists, EXTRA (+34 more)
+Nodes (38): only, only, berg, exists, EXTRA, framing, IN, level() (+30 more)
 
 ### Community 67 - "apple-design-2-browser.mjs"
-Cohesion: 0.07
-Nodes (10): checks, {chromium}, errors, only, server, types, {chromium}, errors (+2 more)
+Cohesion: 0.13
+Nodes (6): checks, {chromium}, errors, only, server, types
 
 ### Community 68 - "pathlib"
 Cohesion: 0.12
@@ -486,9 +488,9 @@ Nodes (10): CAMERAS, {chromium}, errors, failures, RENDERED(), server, settled()
 Cohesion: 0.23
 Nodes (14): body(), json(), LOOKS, owned(), part(), placed(), PNG_CHUNKS, shape() (+6 more)
 
-### Community 72 - "ref_node_child_process"
+### Community 72 - "collection-scenes.js"
 Cohesion: 0.18
-Nodes (10): results, results, baseline, characterize, ref, results, selected, photoHarness() (+2 more)
+Nodes (16): RACK_STYLES, epitaph(), EPITAPHS, hash(), lifespan(), MAX_LEAN, MAX_TURN, PLOT_DEPTH (+8 more)
 
 ### Community 73 - "photo-stamp-identity-browser.mjs"
 Cohesion: 0.11
@@ -498,25 +500,25 @@ Nodes (13): {chromium}, ink(), server, at, baseline, compare(), noise, runs (+5 
 Cohesion: 0.23
 Nodes (11): contrast(), distance(), lab(), linear(), luminance(), MATRICES, minDistance(), oklch() (+3 more)
 
-### Community 75 - "disc3d/viewer.mjs"
-Cohesion: 0.07
-Nodes (73): coarse(), DISC_BUDGET, discMaterial(), discModel(), parts, personalStampStyle(), softwareRenderer(), stage() (+65 more)
+### Community 75 - "stage.mjs"
+Cohesion: 0.09
+Nodes (48): mountRacks(), batchFor(), drop(), dropBatch(), hover(), idAt(), pull(), putBack() (+40 more)
 
 ### Community 76 - "gallery-fixes-browser.mjs"
-Cohesion: 0.15
-Nodes (7): {chromium}, {chromium}, command(), errors, file(), report, server
+Cohesion: 0.06
+Nodes (17): atlas, catalog, output, pages, urls, data, {chromium}, {chromium} (+9 more)
 
 ### Community 77 - "hyzer-coach-browser.mjs"
 Cohesion: 0.11
 Nodes (14): bagItems, checks, {chromium}, discs, engineRequests, errors, FACE, faceOf() (+6 more)
 
-### Community 78 - "delightPixels"
-Cohesion: 0.10
-Nodes (34): delightPixels(), plateColor(), inkBounds(), bestShift(), box(), CHROMA, encode(), field() (+26 more)
+### Community 78 - "disc-stamp-worker.mjs"
+Cohesion: 0.09
+Nodes (33): plateColor(), inkBounds(), bestShift(), box(), CHROMA, encode(), field(), INK (+25 more)
 
-### Community 79 - "atlas-lod.mjs"
-Cohesion: 0.33
-Nodes (8): HOLD_LIMIT, LARGE_LODS, LOD_MARGIN, lodFor(), LODS, ORDER, thumbnailLod(), walk()
+### Community 79 - "atlas-art.mjs"
+Cohesion: 0.16
+Nodes (26): createAtlasArt(), dispose(), geometryOf(), get(), has(), lookup(), render(), shapeOf() (+18 more)
 
 ### Community 80 - "photo-albedo.mjs"
 Cohesion: 0.24
@@ -527,8 +529,8 @@ Cohesion: 0.17
 Nodes (8): baseline, {chromium}, photos, profile, server, verifyLayout, verifyTextures, verifyTransitions
 
 ### Community 83 - "markerTarget"
-Cohesion: 0.29
-Nodes (10): dotArtRadius(), drawCompareHighlights(), keepPinned(), levelHeld(), mapMarkerScale(), mapTargets(), markerLabel(), markerTarget() (+2 more)
+Cohesion: 0.39
+Nodes (8): dotArtRadius(), drawCompareHighlights(), keepPinned(), mapMarkerScale(), markerLabel(), markerTarget(), nameGrid(), yieldNames()
 
 ### Community 84 - "public/disc-stamp-color.mjs"
 Cohesion: 0.28
@@ -543,16 +545,16 @@ Cohesion: 0.22
 Nodes (8): {chromium}, contrast(), errors, full(), linear(), luminance(), matrices, report
 
 ### Community 87 - "discraft-fraction-audit-browser.mjs"
-Cohesion: 0.06
-Nodes (20): canvases, {chromium}, controls, mainFiles, oldData, overlay, pixelDifferences, results (+12 more)
+Cohesion: 0.08
+Nodes (18): canvases, {chromium}, controls, mainFiles, oldData, overlay, pixelDifferences, results (+10 more)
 
-### Community 88 - "my-map-browser.mjs"
-Cohesion: 0.18
-Nodes (8): BAG, checks, {chromium}, command(), errors, metrics, server, shots
+### Community 88 - "photo-retake-browser.mjs"
+Cohesion: 0.11
+Nodes (9): RETAKE, disc(), ORIGINAL, sharp, log(), sharp, log(), photo() (+1 more)
 
 ### Community 89 - "ref_node_path"
-Cohesion: 0.03
-Nodes (57): NpmCacheProgress, runNpmInstall(), projectRoot, bag, delay, discs, items, port (+49 more)
+Cohesion: 0.04
+Nodes (31): directory(), readExecutionProfile(), NpmCacheProgress, runNpmInstall(), projectRoot, checks, {chromium}, errors (+23 more)
 
 ### Community 92 - "display-customization-browser.mjs"
 Cohesion: 0.29
@@ -567,8 +569,8 @@ Cohesion: 0.42
 Nodes (8): accentTokens(), classColor(), commit(), css(), get(), normalize(), paint(), toneOf()
 
 ### Community 95 - "draw"
-Cohesion: 0.14
-Nodes (20): artFrame(), artZooming(), cameraLooksStill(), draw(), drawGaps(), drawSatelliteLeaders(), featuredDisc(), focusFeatured() (+12 more)
+Cohesion: 0.24
+Nodes (12): artFrame(), draw(), drawSatelliteLeaders(), featuredDisc(), focusFeatured(), measureMap(), presentAtlas(), setMapText() (+4 more)
 
 ### Community 96 - "atlas-motion.js"
 Cohesion: 0.19
@@ -586,13 +588,9 @@ Nodes (7): bagShots(), cases, CHOSEN, frame(), results, viewerShots(), wait()
 Cohesion: 0.39
 Nodes (7): acquire_shared_lock(), can_write_directory(), release_shared_lock(), report_store(), install-pnpm.sh script, XDG_CACHE_HOME, XDG_DATA_HOME
 
-### Community 101 - "json"
-Cohesion: 0.12
-Nodes (5): main(), slug(), tile(), Validator, merges()
-
-### Community 102 - "workers/bag.mjs"
-Cohesion: 0.10
-Nodes (17): BAG_COLORWAY, validateUpload(), fixture(), chunk(), extended(), fixture(), fixture(), byId (+9 more)
+### Community 102 - "photo-textures.mjs"
+Cohesion: 0.23
+Nodes (9): validateUpload(), chunk(), extended(), fixture(), cleanupTextures(), imageBytes(), json(), photoRoute() (+1 more)
 
 ### Community 103 - "stamp-extraction-fidelity.mjs"
 Cohesion: 0.38
@@ -603,8 +601,8 @@ Cohesion: 0.52
 Nodes (5): api(), refresh(), renderPage(), signOut(), sync()
 
 ### Community 105 - "ref_node_module"
-Cohesion: 0.03
-Nodes (43): {chromium}, {chromium}, {chromium}, {chromium}, server, {chromium}, command(), errors (+35 more)
+Cohesion: 0.04
+Nodes (31): {chromium}, {chromium}, {chromium}, checks, {chromium}, errors, server, shots (+23 more)
 
 ### Community 106 - "workers/coach.mjs"
 Cohesion: 0.31
@@ -632,7 +630,7 @@ Nodes (4): NPM_CONFIG_FETCH_RETRIES, NPM_CONFIG_FETCH_TIMEOUT, NPM_CONFIG_MAXSOC
 
 ### Community 113 - "shape.mjs"
 Cohesion: 0.07
-Nodes (67): bagDiscGeometry(), discParts(), haloCoord(), smooth(), discGeometry(), groupRim(), lathePoints(), liftThumbtack() (+59 more)
+Nodes (63): bagDiscGeometry(), discParts(), isOvermold(), CLAY_TONES, esc(), LABELS, n(), PROFILE_FRAME (+55 more)
 
 ### Community 115 - "0000_powerful_pepper_potts.sql"
 Cohesion: 0.50
@@ -643,12 +641,16 @@ Cohesion: 0.50
 Nodes (3): eslintConfig, eslint, eslint-config-next
 
 ### Community 117 - "public.mjs"
-Cohesion: 0.18
-Nodes (14): fixture(), item, setup(), database(), setup(), database(), setup(), valid (+6 more)
+Cohesion: 0.19
+Nodes (12): fixture(), item, setup(), database(), setup(), database(), setup(), valid (+4 more)
 
 ### Community 119 - "overrides"
 Cohesion: 0.67
 Nodes (3): sharp, overrides, miniflare
+
+### Community 120 - "personal-lens.mjs"
+Cohesion: 0.17
+Nodes (13): activateBag(), isDemo(), leaveBag(), setBagView(), showDemo(), sync(), syncMyMap(), undockDetail() (+5 more)
 
 ### Community 121 - "discraft-stamps-batch2-browser.mjs"
 Cohesion: 0.05
@@ -670,13 +672,17 @@ Nodes (4): compose(), disc_crop(), font(), percent()
 Cohesion: 0.60
 Nodes (5): offers(), render(), row(), searchName(), tracking()
 
-### Community 144 - "bag-staging-browser.mjs"
+### Community 144 - "bag-popup-browser.mjs"
 Cohesion: 0.14
 Nodes (10): bigDemo, checks, {chromium}, command(), demoSource, errors, EXTRA, metrics (+2 more)
 
+### Community 146 - "spin-color-default-browser.mjs"
+Cohesion: 0.17
+Nodes (4): {chromium}, errors, server, types
+
 ### Community 147 - "disc-photo-qa.mjs"
-Cohesion: 0.30
-Nodes (10): exposure(), GATE, glare(), luma(), luma1024(), photoGate(), sharpness(), disc() (+2 more)
+Cohesion: 0.26
+Nodes (12): photoPoint(), photoStampAsset(), exposure(), GATE, glare(), luma(), luma1024(), photoDiameter() (+4 more)
 
 ### Community 148 - "photo-level-measure.mjs"
 Cohesion: 0.43
@@ -699,8 +705,8 @@ Cohesion: 0.33
 Nodes (3): fallbackWebP(), encodeWebP(), loadEncoder()
 
 ### Community 155 - "display-harness.mjs"
-Cohesion: 0.05
-Nodes (30): RETAKE, scene, log(), photo, results, directoryLink, form, mapLink (+22 more)
+Cohesion: 0.06
+Nodes (26): scene, log(), photo, results, directoryLink, form, mapLink, rows() (+18 more)
 
 ### Community 156 - "lens-corner-browser.mjs"
 Cohesion: 0.15
@@ -718,10 +724,6 @@ Nodes (9): base, CHROME, off(), prints, rated, runtime, SIZES, STATES (+1 more)
 Cohesion: 0.60
 Nodes (4): disc_request_throttle, disc_request_throttle_hour, disc_requests, disc_requests_status
 
-### Community 160 - "prompt-4-leftovers-browser.mjs"
-Cohesion: 0.18
-Nodes (5): pause(), pw, report, selectDisc(), server
-
 ### Community 161 - "tests/disc-stamp-delight.mjs"
 Cohesion: 0.27
 Nodes (7): disc(), enc(), flash(), labAt(), lin(), sharp, SPOT
@@ -730,21 +732,45 @@ Nodes (7): disc(), enc(), flash(), labAt(), lin(), sharp, SPOT
 Cohesion: 0.17
 Nodes (9): checks, {chromium}, command(), controls, errors, server, shots, THEMES (+1 more)
 
+### Community 163 - "bag-collections-browser.mjs"
+Cohesion: 0.18
+Nodes (9): {chromium}, COLORS, command(), errors, MOLDS, PLASTICS, report, server (+1 more)
+
+### Community 164 - "atlas-organic.mjs"
+Cohesion: 0.24
+Nodes (6): curate(), field(), footprint, groups(), prints(), runtime
+
+### Community 165 - "bag-demo.mjs"
+Cohesion: 0.28
+Nodes (7): DEMO_BAG, DEMO_DISCS, discs, bagSlots(), byId, models, plastics
+
 ### Community 166 - "photo-stamp-sync.mjs"
-Cohesion: 0.36
-Nodes (7): C, form(), P, png(), put(), sharp, webp()
+Cohesion: 0.31
+Nodes (8): C, fixture(), form(), P, png(), put(), sharp, webp()
 
 ### Community 167 - "schema.ts"
 Cohesion: 0.33
 Nodes (4): bagItems, coachUsage, profiles, drizzle-orm
 
-### Community 168 - "collection-scenes.js"
-Cohesion: 0.14
-Nodes (10): RACK_STYLES, rackStyle(), rackCount(), BAYS, CollectionScene, esc(), LostScene, plural() (+2 more)
+### Community 168 - "LostScene"
+Cohesion: 0.19
+Nodes (5): rackCount(), CollectionScene, esc(), LostScene, StorageScene
 
-### Community 172 - "theme"
-Cohesion: 0.05
-Nodes (31): theme(), checks, {chromium}, command(), errors, perf, server, shots (+23 more)
+### Community 169 - "bag-scene-browser.mjs"
+Cohesion: 0.22
+Nodes (7): {chromium}, command(), errors, metrics, server, themes, widths
+
+### Community 170 - "serve.mjs"
+Cohesion: 0.25
+Nodes (6): bag, delay, discs, items, port, types
+
+### Community 172 - "bag-3d-browser.mjs"
+Cohesion: 0.15
+Nodes (9): checks, {chromium}, command(), errors, perf, server, shots, themes (+1 more)
+
+### Community 173 - "proof-discraft-batch2.py"
+Cohesion: 0.60
+Nodes (3): main(), slug(), tile()
 
 ### Community 175 - "photo-stamp-color-assets-evidence.mjs"
 Cohesion: 0.31
@@ -774,20 +800,16 @@ Nodes (6): dE(), hex(), inksIn(), lab(), photo(), sharp
 Cohesion: 0.62
 Nodes (6): edgeSharpness(), exposure(), gate, glare(), luma(), sharpness()
 
-### Community 199 - "bag-v12-browser.mjs"
-Cohesion: 0.22
-Nodes (7): {chromium}, command(), errors, server, shots, themes, widths
-
 ## Knowledge Gaps
 - **52 isolated node(s):** `@base-ui/react`, `@hookform/resolvers`, `@shadcn/react`, `class-variance-authority`, `clsx` (+47 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 1567 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 1579 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `inCollection()` connect `app.js` to `bag-tweaks-browser.mjs`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `createDiscViewer()` (e.g. with `applyPose()` and `attach()`) actually correct?**
   _`createDiscViewer()` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `@base-ui/react`, `@hookform/resolvers`, `@shadcn/react` to the rest of the system?**
@@ -797,6 +819,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `jose` connect `tests/auth.mjs` to `package.json`, `workers/auth.mjs`?**
   _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `Bag scene` be split into smaller, more focused modules?**
-  _Cohesion score 0.10221327967806841 - nodes in this community are weakly interconnected._
-- **Why does `createDiscViewer()` connect `Shared 3D disc viewer` to `disc3d/viewer.mjs`, `photo.mjs`, `shape.mjs`, `overmold.mjs`, `bag3d/viewer.mjs`, `all-discs-gallery.js`, `racks.mjs`?**
+  _Cohesion score 0.10093896713615023 - nodes in this community are weakly interconnected._
+- **Why does `createDiscViewer()` connect `Shared 3D disc viewer` to `disc3d/viewer.mjs`, `stage.mjs`, `photo.mjs`, `atlas-art.mjs`, `shape.mjs`, `overmold.mjs`, `bag3d/viewer.mjs`, `all-discs-gallery.js`?**
   _High betweenness centrality (0.033) - this node is a cross-community bridge._
