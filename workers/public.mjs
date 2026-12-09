@@ -1,8 +1,8 @@
 import {createAuth} from './auth.mjs';
-import {createCoach} from './coach.mjs';
+import {cleanupCoachUsage,createCoach} from './coach.mjs';
 import {createBag} from './bag.mjs';
 import {cleanupTextures} from './textures.mjs';
-import {cleanupDiscRequestThrottle, createDiscRequests} from './disc-requests.mjs';
+import {cleanupCatalogRequestEmails,cleanupDiscRequestThrottle,createDiscRequests} from './disc-requests.mjs';
 
 // Public accounts use Google-backed cookies; Sites identity headers remain untrusted.
 export function createPublicWorker(options) {
@@ -11,7 +11,13 @@ export function createPublicWorker(options) {
  const bag = createBag(auth);
  const discRequests = createDiscRequests(options);
  return {
-  async scheduled(_event,env,ctx){ctx.waitUntil(cleanupTextures(env));ctx.waitUntil(cleanupDiscRequestThrottle(env));},
+  async scheduled(event,env,ctx){
+   const date = new Date(event?.scheduledTime ?? Date.now());
+   ctx.waitUntil(cleanupTextures(env));
+   ctx.waitUntil(cleanupDiscRequestThrottle(env, date.getTime()));
+   ctx.waitUntil(cleanupCatalogRequestEmails(env));
+   ctx.waitUntil(cleanupCoachUsage(env, date));
+  },
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     if (url.hostname === 'www.discatlas.net') {

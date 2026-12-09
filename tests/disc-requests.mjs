@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import {createPublicWorker} from '../workers/public.mjs';
+import {cleanupCatalogRequestEmails} from '../workers/disc-requests.mjs';
 
 function database() {
  const db = new DatabaseSync(':memory:');
@@ -18,6 +19,25 @@ function setup({time = Date.UTC(2026, 10, 6, 12)} = {}) {
 }
 const valid = {discName: 'Zephyr', manufacturer: 'Other'};
 const fieldsOf = async response => (await response.json()).fields;
+
+test('retention clears catalog matches and reviewed additions while keeping other requests intact',async()=>{
+ const s=setup();
+ try{
+  const add=(id,disc,manufacturer,status='pending')=>s.DB.prepare(
+   'INSERT INTO disc_requests (id,created_at,disc_name,manufacturer,status,email,note) VALUES (?,0,?,?,?,?,?)'
+  ).bind(id,disc,manufacturer,status,'player@example.com','review note').run();
+  await add('a','WILD','latitude 64');
+  await add('b','Wild','Other');
+  await add('c','Wild Prototype','Latitude 64');
+  await add('d','Unmatched review name','Other','added');
+  await cleanupCatalogRequestEmails(s.env);
+  await cleanupCatalogRequestEmails(s.env);
+  assert.deepEqual((await s.rows()).map(({email,status,note})=>[email,status,note]),[
+   [null,'pending','review note'],['player@example.com','pending','review note'],
+   ['player@example.com','pending','review note'],[null,'added','review note'],
+  ]);
+ }finally{s.DB.close();}
+});
 
 test('a request inserts exactly one row with the submitted values and defaults to pending', async () => {
  const s = setup(); try {
