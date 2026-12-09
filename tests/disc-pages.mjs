@@ -5,7 +5,7 @@ import {resolve as resolvePath} from 'node:path';
 import test from 'node:test';
 import {
   ORIGIN, buildCatalog, createDiscPages, flightPath, renderBrand, renderDisc, renderIndex, renderSitemap,
-  renderSitemapIndex, resolve, sitemapUrls, slugify,
+  resolve, sitemapUrls, slugify,
 } from '../workers/disc-pages.mjs';
 import worker from '../workers/public.mjs';
 
@@ -51,7 +51,6 @@ test('every record gets one unique canonical page and every sitemap URL is a pag
   const xml = renderSitemap(catalog);
   assert.equal([...xml.matchAll(/<loc>/g)].length, urls.length);
   assert.ok(xml.includes(`<loc>${ORIGIN}/discs/kastaplast/berg</loc>`));
-  assert.match(renderSitemapIndex(catalog), /<loc>https:\/\/discatlas\.net\/sitemap\.xml<\/loc>[\s\S]*<loc>https:\/\/discatlas\.net\/sitemap-discs\.xml<\/loc>/);
 });
 
 test('Kastaplast Berg renders its title, numbers, canonical and honest Product JSON-LD', () => {
@@ -154,6 +153,8 @@ test('the handler sends cacheable HTML, 301s, 304s, HEAD, 404s and sitemaps', as
   assert.equal(page.headers.get('Content-Type'), 'text/html; charset=utf-8');
   assert.match(page.headers.get('Cache-Control'), /^public, max-age=\d+/);
   assert.equal(page.headers.get('X-Robots-Tag'), null);
+  assert.equal(page.headers.get('Strict-Transport-Security'), 'max-age=31536000');
+  assert.equal(page.headers.get('X-Frame-Options'), 'DENY');
   const tag = page.headers.get('ETag');
   assert.match(tag, /^W\/"[0-9a-f]{16}-/);
   assert.match(await page.text(), /<h1>Kastaplast Berg<\/h1>/);
@@ -209,7 +210,7 @@ test('the built Worker serves disc pages from the packaged data.json', {skip: !e
     const html = await berg.text();
     assert.equal(titleOf(html), 'Kastaplast Berg flight numbers: 1 / 1 / 0 / 2 | Disc Atlas');
     assert.equal(canonicalOf(html), `${ORIGIN}/discs/kastaplast/berg`);
-    for (const path of ['/discs', '/discs/kastaplast', '/sitemap-discs.xml', '/sitemap-index.xml', '/discs.css', '/data.json']) {
+    for (const path of ['/discs', '/discs/kastaplast', '/sitemap-discs.xml', '/discs.css', '/data.json']) {
       const response = await runtime.dispatchFetch(host + path);
       assert.equal(response.status, 200, path);
       await response.arrayBuffer();

@@ -20,7 +20,7 @@ test('built HTML, account pages and static assets carry the security headers', a
    routerConfig:{has_user_worker:true, invoke_user_worker_ahead_of_assets:config.assets.run_worker_first}},
  });
  try {
-  for (const path of ['/', '/privacy', '/signin', '/data.json', '/theme.js']) {
+  for (const path of ['/', '/privacy', '/signin', '/data.json', '/theme.js', '/discs', '/discs/kastaplast/berg', '/sitemap-discs.xml']) {
    const response = await runtime.dispatchFetch('https://discatlas.net'+path);
    assert.equal(response.status,200,path);
    assert.equal(response.headers.get('Strict-Transport-Security'),'max-age=31536000',path);

@@ -1,6 +1,6 @@
 // Crawlable disc pages: server-rendered HTML for every mold, brand and the brand list, built from the
 // same public/data.json the atlas loads. Nothing here writes data; the catalog pipeline stays untouched.
-// Routes: /discs, /discs/<brand>, /discs/<brand>/<disc>, /sitemap-discs.xml, /sitemap-index.xml.
+// Routes: /discs, /discs/<brand>, /discs/<brand>/<disc>, /sitemap-discs.xml.
 // Old or alternate URLs (/disc/<id>, /discs/<id>, manufacturer names, PDGA record names, aliases,
 // capitals, trailing slashes) answer 301 to the one canonical URL. See docs/seo-disc-pages.md.
 
@@ -9,6 +9,14 @@ export const ORIGIN = 'https://discatlas.net';
 const RENDER_VERSION = 'dp1';
 const SHARE_IMAGE = '/art/disc-base.png';
 const HTML_CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
+// public/_headers only reaches asset responses; these pages are built by the Worker, so they repeat it.
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // JSON-LD sits inside <script>: keep "<" out of it so a name can never close the tag.
@@ -324,28 +332,25 @@ function renderMissing() {
 export function sitemapUrls(catalog) {
   return ['/discs', ...catalog.sortedBrands.map((b) => b.path), ...catalog.sortedBrands.flatMap((b) => b.discs.map((r) => r.path))];
 }
-export function renderSitemap(catalog) {
+// One <url> line per disc URL. The Worker's /sitemap-discs.xml and the build's /sitemap.xml
+// (scripts/build-workers.mjs) both use it, so the two lists cannot drift apart.
+export function sitemapEntries(catalog) {
   const lastmod = isoDate(catalog.meta.date);
-  const urls = sitemapUrls(catalog).map((path) => `<url><loc>${esc(ORIGIN + path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  return sitemapUrls(catalog).map((path) => `  <url><loc>${esc(ORIGIN + path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
 }
-// The index points at the site's page sitemap (/sitemap.xml, from the SEO basics) and the disc sitemap.
-export function renderSitemapIndex(catalog) {
-  const lastmod = isoDate(catalog.meta.date);
-  const maps = ['/sitemap.xml', '/sitemap-discs.xml'].map((path) => `<sitemap><loc>${ORIGIN}${path}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</sitemap>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.join('\n')}\n</sitemapindex>\n`;
+export function renderSitemap(catalog) {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries(catalog).join('\n')}\n</urlset>\n`;
 }
 
 // ---------- routing ----------
 
-export const isDiscPagePath = (path) => path === '/discs' || path.startsWith('/discs/') || path.startsWith('/disc/') || path === '/disc' || path === '/sitemap-discs.xml' || path === '/sitemap-index.xml';
+export const isDiscPagePath = (path) => path === '/discs' || path.startsWith('/discs/') || path.startsWith('/disc/') || path === '/disc' || path === '/sitemap-discs.xml';
 
 // Resolve a pathname to {kind, ...}: page, redirect or missing. Pure, so tests can walk every URL.
 export function resolve(catalog, rawPath) {
   let path = rawPath;
   try { path = decodeURIComponent(rawPath); } catch { /* keep the raw path */ }
   if (path === '/sitemap-discs.xml') return {kind: 'sitemap'};
-  if (path === '/sitemap-index.xml') return {kind: 'sitemap-index'};
   const normal = path.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
   if (normal === '/disc') return {kind: 'redirect', location: '/discs'};
   const here = (target) => target === rawPath ? null : {kind: 'redirect', location: target};
@@ -387,25 +392,25 @@ export function createDiscPages(options = {}) {
   };
   return {
     async fetch(request, env = {}) {
-      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status: 405, headers: {...SECURITY_HEADERS, Allow: 'GET, HEAD'}});
       const url = new URL(request.url);
       let state;
       try { state = await catalogFor(request, env); } catch {
-        return new Response('The disc catalog is unavailable. Try again shortly.', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60'}});
+        return new Response('The disc catalog is unavailable. Try again shortly.', {status: 503, headers: {...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60'}});
       }
       const {catalog, tag} = state;
       const route = resolve(catalog, url.pathname);
       if (route.kind === 'redirect') {
-        return new Response(null, {status: 301, headers: {Location: new URL(route.location, url.origin).href, 'Cache-Control': 'public, max-age=86400'}});
+        return new Response(null, {status: 301, headers: {...SECURITY_HEADERS, Location: new URL(route.location, url.origin).href, 'Cache-Control': 'public, max-age=86400'}});
       }
-      const headers = new Headers({'Cache-Control': HTML_CACHE, 'X-Content-Type-Options': 'nosniff', ETag: tag, Vary: 'Accept-Encoding'});
+      const headers = new Headers({...SECURITY_HEADERS, 'Cache-Control': HTML_CACHE, ETag: tag, Vary: 'Accept-Encoding'});
       let body, status = 200;
       if (route.kind === 'missing') {
         status = 404; body = renderMissing();
         headers.set('Cache-Control', 'public, max-age=300'); headers.delete('ETag');
         headers.set('X-Robots-Tag', 'noindex');
-      } else if (route.kind === 'sitemap' || route.kind === 'sitemap-index') {
-        body = route.kind === 'sitemap' ? renderSitemap(catalog) : renderSitemapIndex(catalog);
+      } else if (route.kind === 'sitemap') {
+        body = renderSitemap(catalog);
         headers.set('Content-Type', 'application/xml; charset=utf-8');
       } else {
         body = route.kind === 'index' ? renderIndex(catalog) : route.kind === 'brand' ? renderBrand(catalog, route.brand) : renderDisc(catalog, route.record);
