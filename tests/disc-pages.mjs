@@ -25,7 +25,13 @@ test('slugs are lowercase words and keep +/- molds apart', () => {
   assert.equal(slugify('Burl+'), 'burl-plus');
   assert.equal(slugify('Burl-'), 'burl-minus');
   assert.equal(slugify('D Model US++'), 'd-model-us-plus-plus');
-  assert.equal(slugify('Løft Discs'), 'l-ft-discs');
+  assert.equal(slugify('Løft Discs'), 'loft-discs');
+  assert.equal(slugify('Disctroyer OÜ'), 'disctroyer-ou');
+  assert.equal(slugify('Fú Sāng'), 'fu-sang');
+  // No catalog name may lose a letter to a dropped non-ASCII character.
+  for (const d of data.discs) for (const name of [d.brand, d.name, d.catalogName]) {
+    if (name && !/[　-鿿＀-￯]/.test(name)) assert.ok(slugify(name).replace(/-/g, '').length >= name.replace(/[^\p{L}\p{N}]/gu, '').length, name);
+  }
   assert.equal(slugify('Wham-O, Inc.'), 'wham-o-inc');
   assert.equal(slugify('Mid-Range'), 'mid-range');
 });

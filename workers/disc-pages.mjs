@@ -14,11 +14,14 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&': '&a
 // JSON-LD sits inside <script>: keep "<" out of it so a name can never close the tag.
 const jsonLd = (value) => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`;
 
+// Letters NFKD cannot split into a base letter and an accent ("L\u00f8ft" would otherwise become "l-ft").
+const LETTERS = {'\u00f8': 'o', '\u00d8': 'O', '\u00e6': 'ae', '\u00c6': 'AE', '\u0153': 'oe', '\u0152': 'OE', '\u00f0': 'd', '\u00d0': 'D', '\u00fe': 'th', '\u00de': 'TH', '\u00df': 'ss', '\u0142': 'l', '\u0141': 'L', '\u0111': 'd', '\u0110': 'D'};
 // "Burl+" and "Burl-" are different molds: spell the signs out so they keep different URLs.
 export function slugify(text) {
   return String(text ?? '').trim()
     .replace(/\+/g, ' plus ')
     .replace(/-+\s*$/, ' minus')
+    .replace(/[\u00f8\u00d8\u00e6\u00c6\u0153\u0152\u00f0\u00d0\u00fe\u00de\u00df\u0142\u0141\u0111\u0110]/g, (c) => LETTERS[c])
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')

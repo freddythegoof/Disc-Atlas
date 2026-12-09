@@ -12,7 +12,7 @@ Disc Atlas was one single-page app, so a search for "Kastaplast Berg flight numb
 | `/sitemap-discs.xml` | All of the above (2,678 URLs) |
 | `/sitemap-index.xml` | Sitemap index: `/sitemap.xml` plus `/sitemap-discs.xml` |
 
-**Slugs.** The brand slug comes from `brand`, the name the atlas shows, such as `innova`. The disc slug comes from the name the atlas shows (`catalogName || name`). Slugs are lowercase ASCII with hyphens. `+` becomes `plus` and a trailing `-` becomes `minus`, so Burl, Burl+ and Burl- get three different pages. When two molds in a brand share a display name (Discmania's two "MD1" records), each one uses its PDGA record name for its slug, title and H1 (`new-md1`, `md1-midrange-driver`). If that still collides, the slug gets the first six characters of the ID. A test checks that all 2,458 paths and titles are unique.
+**Slugs.** The brand slug comes from `brand`, the name the atlas shows, such as `innova`. The disc slug comes from the name the atlas shows (`catalogName || name`). Slugs are lowercase ASCII with hyphens. Accents are dropped, and letters that have no accent-free form are spelled out (`Løft Discs` → `loft-discs`, `ß` → `ss`), so no name loses a letter; a test checks every catalog name. `+` becomes `plus` and a trailing `-` becomes `minus`, so Burl, Burl+ and Burl- get three different pages. When two molds in a brand share a display name (Discmania's two "MD1" records), each one uses its PDGA record name for its slug, title and H1 (`new-md1`, `md1-midrange-driver`). If that still collides, the slug gets the first six characters of the ID. A test checks that all 2,458 paths and titles are unique.
 
 **301 redirects** go to the one canonical URL from all of these:
 
