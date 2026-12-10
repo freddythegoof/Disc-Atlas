@@ -265,9 +265,14 @@ function renderBrandChip(){const chip=$('#brandChip'),n=selectedBrands.size;chip
 function brandColor(brand){const i=Math.max(0,[...selectedBrands].indexOf(brand));return brandPalette[i%brandPalette.length];}
 // The detail viewer's look. The player's own disc (in their bag's colors here, or opened from My Bag) also wears
 // their stamp appearance; every other disc keeps the official stamp (display customization).
+// On the personalized atlas the player's own marker may wear its copy's photo stamp (atlas-map.js photoDisc); the viewer
+// then wears that same stamp, in that copy's stamp choice: personal stamp > stock stamp > generic stamp. My Bag and My
+// Map already pass the copy itself (detailAppearance) and are left as they are.
 function viewerAppearance(d,extra={}){
- const own=window.BagApp?.detailAppearance?.(d)||{},personal=!!myColor(d)||Object.keys(own).length>0;
- return {color:discColor(d),...own,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.(own.stampChoice)||null:null};
+ const own=window.BagApp?.detailAppearance?.(d)||{},mine=!!myColor(d),personal=mine||Object.keys(own).length>0;
+ const stamp=mine&&!Object.keys(own).length?window.BagApp?.mapPhotoStamp?.(d.id)||null:null;
+ const look=stamp?{photoURL:stamp.photoURL,stampChoice:stamp.stampChoice,personalStamp:true}:{};
+ return {color:discColor(d),...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:null};
 }
 function discColor(d){return myColor(d)||(selectedBrands.size>1?(selectedBrands.has(d.brand)?brandColor(d.brand):colors.unknown):colors[typeOf(d)]);}
 function renderContextTitle(){
