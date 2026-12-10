@@ -2,6 +2,7 @@ import { createDiscState } from './disc-state.mjs';
 import {shapeForDisc,normalizeShape} from '../disc3d/shape.mjs';
 import {isOvermold} from '../disc3d/overmold.mjs';
 import {discGeometry} from '../disc3d/mesh.mjs';
+import {addFuzedCoord} from '../disc3d/fuzed-shader.mjs';
 import {DISC} from './bag-layout.mjs';
 
 // The canonical per-mold profile and overmold split, fitted to the bag's existing slot envelope.
@@ -9,17 +10,20 @@ import {DISC} from './bag-layout.mjs';
 // `quality` ({segments, detail}) overrides the bag's own tessellation: a pulled disc drawn as large as the
 // 3D viewer draws it takes the viewer's (disc3d/quality.mjs). `band`: a Halo copy on a one-piece mold, split at
 // the same rim seam for its dyed band (`overmold` stays false, so its photo still stops at the shoulder).
-export function bagDiscGeometry(d,low=false,quality=null,{band=false,halo=false}={}){
+// `fuzed`: a FuZed copy (disc3d/fuzed.mjs) on a one-piece mold: the unsplit lathe, carrying the saw's coordinate, read
+// before the bag moves and scales it.
+export function bagDiscGeometry(d,low=false,quality=null,{band=false,halo=false,fuzed=false}={}){
  const shape=shapeForDisc({model:d?.model3d||null,specs:d?.specs||null,flight:{speed:d?.speed,turn:d?.turn,fade:d?.fade}})?.shape||normalizeShape({});
  const overmold=!!d&&isOvermold({...d,record:d.name});
  const segments=quality?.segments??(low?20:40),detail=quality?.detail??(low ? .3 : .5);
  const {geometry}=discGeometry(shape,{segments,detail,overmold:overmold||!!band,halo:!overmold&&!!band&&!!halo});
+ const fuzedOn=!overmold&&!band&&!!fuzed;if(fuzedOn)addFuzedCoord(geometry,shape.diameter/2);
  geometry.computeBoundingBox();
  const box=geometry.boundingBox,thickness=box.max.y-box.min.y,center=(box.min.y+box.max.y)/2;
  geometry.translate(0,-(box.min.y+box.max.y)/2,0);
  geometry.scale(DISC.radius*2/shape.diameter,DISC.thickness/thickness,DISC.radius*2/shape.diameter);
  geometry.rotateZ(-Math.PI/2);geometry.computeBoundingSphere();geometry.computeBoundingBox();geometry.userData.segments=segments;
- return {geometry,overmold,band:!overmold&&!!band,halo:!overmold&&!!band&&!!halo,shape,center,thickness};
+ return {geometry,overmold,band:!overmold&&!!band,halo:!overmold&&!!band&&!!halo,fuzed:fuzedOn,shape,center,thickness};
 }
 
 /** Operates on the named GLB disc nodes; the shell and animation are untouched. */

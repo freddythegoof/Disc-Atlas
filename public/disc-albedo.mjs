@@ -87,7 +87,7 @@ function bandRead(data,size,inner,rings){
  const levels=samples.map(s=>s.y).sort((a,b)=>a-b),m=median(levels);
  const mad=median(levels.map(v=>Math.abs(v-m)));
  const ceiling=Math.min(levels[Math.floor((levels.length-1)*.9)],m+3*Math.max(.005,1.4826*mad));
- return {lo,hi,kept:samples.filter(s=>s.y<=ceiling)};
+ return {lo,hi,ceiling,samples,kept:samples.filter(s=>s.y<=ceiling)};
 }
 const bandDistance=(p,q)=>Math.hypot(.5*(p[0]-q[0]),p[1]-q[1],p[2]-q[2]);
 // The colour groups of a band read: [{list, centre, share, out}], `out` the group's mean place across the band
@@ -121,6 +121,21 @@ const dyeGroup=groups=>{let band=null;for(const g of groups)if(g.share>=.15&&(!b
 export function bandColor(data,size,inner){
  const read=bandRead(data,size,inner,8);if(!read)return null;
  return groupHex(dyeGroup(bandGroups(read.kept)).list);
+}
+
+// A FuZed copy's rim plastic (disc3d/fuzed.mjs, docs/fuzed-construction.md): the band holds the rim plastic's teeth and,
+// between them and beyond their tips, the clear base plastic (gullets and lip) showing whatever lies under the disc. The
+// rim plastic is the most saturated colour group holding at least 10% of the samples: the clear gullets and lip are
+// excluded by being the less chromatic groups, so a light (or dark) surface behind them is never read as the rim. A neon
+// rim plastic is often brighter than the surface showing through the gullets, so the glare ceiling only drops samples
+// that are also nearly grey (glare is white).
+export const SAW_CHROMA=20;
+export function sawColor(data,size,inner){
+ const read=bandRead(data,size,inner,8);if(!read)return null;
+ const kept=read.samples.filter(s=>s.y<=read.ceiling||Math.hypot(s.lab[1],s.lab[2])>SAW_CHROMA);
+ let best=null,chroma=-1;
+ for(const g of bandGroups(kept)){const c=Math.hypot(g.centre[1],g.centre[2]);if(g.share>=.1&&c>chroma){best=g;chroma=c;}}
+ return best?groupHex(best.list):null;
 }
 
 // Halo v2 (docs/halo-band-v2.md): the band's two colours. On top, a Halo band is mostly a pale wash ring and the
@@ -235,9 +250,9 @@ export function delightPixels(data,size,{plate=.78,rimInner=null,bandInner=null,
  // The plate colour (and the rim or Halo band) is measured before the experiment, so the disc's matched colour never depends on it.
  const color=plateColor(data,size,plate),rim=rimInner?rimColor(data,size,rimInner):null;
  // A Halo band: its dye (bandColor) and, when it has a wash, the two-colour model (the same dye group).
- const halo=bandInner?bandModel(data,size,bandInner):null,band=bandInner?(halo?halo.dye:bandColor(data,size,bandInner)):null;
+ const halo=bandInner?bandModel(data,size,bandInner):null,band=bandInner?(halo?halo.dye:bandColor(data,size,bandInner)):null,saw=bandInner?sawColor(data,size,bandInner):null;
  const glare=soften?softenGlare(data,input,size,(x,y)=>Math.exp(evaluate(c,x,y))):null;
- return {color,gradient:Math.exp(hi-lo),corrected:true,...rimInner&&{rim},...bandInner&&{band,halo},...glare&&{glare}};
+ return {color,gradient:Math.exp(hi-lo),corrected:true,...rimInner&&{rim},...bandInner&&{band,halo,saw},...glare&&{glare}};
 }
 
 // Glare softening, the experiment (docs/photo-glare-experiment.md). It runs after the baseline has written

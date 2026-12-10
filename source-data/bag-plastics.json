@@ -49,7 +49,9 @@
         "Putter Line Hard",
         "Putter Line Soft",
         "CryZtal",
-        "Titanium"
+        "Titanium",
+        "Z FuZed",
+        "Jawbreaker Z FuZed"
       ],
       "reference": "ESP",
       "colors": {
@@ -64,7 +66,9 @@
         "Putter Line Hard": "#e6c668",
         "Putter Line Soft": "#70b7cd",
         "CryZtal": "#b99bdd",
-        "Titanium": "#e49376"
+        "Titanium": "#e49376",
+        "Z FuZed": "#c9cdc6",
+        "Jawbreaker Z FuZed": "#c9cdc6"
       }
     },
     "Dynamic Discs": {

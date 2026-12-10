@@ -11,6 +11,8 @@ import {DETAIL,detailSegments,detailPixelRatio,photoTier,PHOTO_TIERS} from '../d
 import {overmoldColors} from '../disc3d/overmold.mjs';
 import {parseHalo} from '../disc3d/halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from '../disc3d/halo-shader.mjs';
+import {FUZED_SAW,parseFuzed} from '../disc3d/fuzed.mjs';
+import {fuzedUniformsFor,patchFuzed} from '../disc3d/fuzed-shader.mjs';
 import {isClear,clearTint,clearPart,clearRig,pageColor,CLEAR_ORDER} from '../disc3d/clear.mjs';
 import { bagLayout, GLB_ACCENT_POSE, MAIN, TOP, FRONT, DISC, BAG_BOX, STAGE, stageMode, scatterFrame } from './bag-layout.mjs';
 import {desktopPulledLayout,phonePulledFit,phonePulledLayout,PHONE_PULLED_COUNT,PHONE_PULLED_MAX,PULLED_SIZE_MS,PULLED_SPACE} from './pulled-sizing.mjs';
@@ -547,13 +549,17 @@ export async function mountBag(container, {
   };
   const detailMaterial = color => new THREE.MeshPhysicalMaterial({ color, ...PLASTICS.premium, envMap: environment.texture, envMapIntensity: DETAIL.environment / renderer.toneMappingExposure });
   // A clear copy's photo is cut at its plate edge and, with the plastic's true colour, retinted (disc3d/photo.mjs).
-  const clearPhotoOptions = (placement, overmold) => { const clear = isClear(placement.finish); const tint = clearTint(placement.finish, placement.color, placement.trueColor, { overmold }); return { clear, tint: tint.sampled ? tint.tint : null }; };
+  // A FuZed copy's photo stops at its saw ring and never takes a true colour (disc3d/fuzed.mjs).
+  const clearPhotoOptions = (placement, overmold, fuzed = false) => { const clear = isClear(placement.finish); const tint = clearTint(placement.finish, placement.color, placement.trueColor, { overmold: overmold || fuzed }); return { clear, tint: tint.sampled ? tint.tint : null }; };
+  const fuzedRadius = parts => parts.fuzed ? FUZED_SAW.inner * parts.shape.diameter / 2 : null;
+  // A FuZed copy's saw and inclusions (fuzed-shader.mjs): one set of uniforms per copy's model, shared by all its materials.
+  const paintFuzed = (material, model) => patchFuzed(material, fuzedUniformsFor(model));
   // A clear copy's passes, lit as a pulled disc's premium plate is (its band's with the copy's own Halo uniforms).
-  const clearDisc = (mesh, placement, { overmold, band, halo }) => {
+  const clearDisc = (mesh, placement, { overmold, band, halo, fuzed = false }) => {
     const base = () => detailMaterial(new THREE.Color()), colors = overmold ? overmoldColors(placement.color, { rim: placement.rimColor }) : null;
-    const plate = clearPart(base), rim = band ? clearPart(halo ? () => paintHalo(base(), placement.haloModel) : base, { page: plate.page }) : null;
+    const plate = clearPart(fuzed ? () => paintFuzed(base(), placement.fuzed) : base), rim = band ? clearPart(halo ? () => paintHalo(base(), placement.haloModel) : base, { page: plate.page }) : null;
     // The plastic's true colour, when the copy has one (docs/clear-plastic-true-color.md).
-    const tint = clearTint(placement.finish, colors ? colors.plate : placement.color || '#e6c668', placement.trueColor, { overmold, opacity: placement.opacity });
+    const tint = clearTint(placement.finish, colors ? colors.plate : placement.color || '#e6c668', placement.trueColor, { overmold: overmold || fuzed, opacity: placement.opacity });
     plate.paint(tint.wall, PLASTICS.premium, { exponent: tint.exponent, opacity: placement.opacity }); rim?.paint(placement.haloBand, PLASTICS.premium, { opacity: placement.opacity });
     const rig = clearRig(mesh, { plate, band: rim, overmold }); rig.page(pageColor(container));
     return rig;
@@ -588,6 +594,7 @@ export async function mountBag(container, {
     mesh.geometry = detail.base.geometry; mesh.material = detail.base.material;
     record.clear?.sync(); record.clear?.walls(1);
     for (const material of detail.materials) material.dispose();
+    detail.like?.dispose();
     for (const photo of detail.photos) { mesh.remove(photo); photo.userData.disposePhoto(); }
     record.detail = null;
     showPhotos(record); paintDisc(record);
@@ -638,11 +645,14 @@ export async function mountBag(container, {
     // a middling one the smallest tier that still covers its device pixels.
     const { placement, mesh } = record, tier = record.shown > 2 * DETAIL_FROM ? null : photoTier(record.shown * devicePixelRatio);
     if (!record.detail) {
-      const band = !!placement.haloBand, halo = band && !!parseHalo(placement.haloModel), key = JSON.stringify(placement.mold) + (band ? '|band' : '') + (halo ? '|halo' : '');
-      if (!detailGeometries.has(key)) detailGeometries.set(key, bagDiscGeometry(placement.mold, false, { segments: detailSegments(), detail: DETAIL.detail }, { band, halo }));
+      const band = !!placement.haloBand, halo = band && !!parseHalo(placement.haloModel), fuzed = !band && !!parseFuzed(placement.fuzed), key = JSON.stringify(placement.mold) + (band ? '|band' : '') + (halo ? '|halo' : '') + (fuzed ? '|fuzed' : '');
+      if (!detailGeometries.has(key)) detailGeometries.set(key, bagDiscGeometry(placement.mold, false, { segments: detailSegments(), detail: DETAIL.detail }, { band, halo, fuzed }));
       const base = { geometry: mesh.geometry, material: mesh.material }, materials = [base.material].flat().map(material => detailMaterial(material.color));
       if (halo && detailGeometries.get(key).halo && materials[1]) paintHalo(materials[1], placement.haloModel);
-      record.detail = { base, materials, parts: detailGeometries.get(key), photos: [], tier: undefined };
+      // A FuZed plate wears the saw; its photo is lit like the plain plate (photo.mjs copies the shader hook it is given).
+      const like = detailGeometries.get(key).fuzed ? detailMaterial(materials[0].color) : null;
+      if (like) paintFuzed(materials[0], placement.fuzed);
+      record.detail = { base, materials, like, parts: detailGeometries.get(key), photos: [], tier: undefined };
       mesh.geometry = record.detail.parts.geometry; mesh.material = Array.isArray(base.material) ? materials : materials[0];
       // A clear disc out large shows both walls, like the viewer.
       record.clear?.sync(); record.clear?.walls(2);
@@ -653,7 +663,7 @@ export async function mountBag(container, {
     const { detail } = record, rank = size => size ?? Infinity;
     if (!holding && placement.photoURL && (detail.tier === undefined || rank(tier) > rank(detail.tier))) {
       detail.tier = tier;
-      const photo = platePhoto(detail.parts, placement.photoURL, { overmold: detail.parts.overmold, like: detail.materials[0], relief: true, ...clearPhotoOptions(placement, detail.parts.overmold), ...(tier ? { size: tier } : {}), onChange: () => {
+      const photo = platePhoto(detail.parts, placement.photoURL, { overmold: detail.parts.overmold, like: detail.like ?? detail.materials[0], radius: fuzedRadius(detail.parts), relief: true, ...clearPhotoOptions(placement, detail.parts.overmold, detail.parts.fuzed), ...(tier ? { size: tier } : {}), onChange: () => {
         if (record.detail !== detail) return;
         // A decode started before a new click may finish during its glide. Keep
         // the current tier visible, and retain both handles until motion settles.
@@ -704,23 +714,27 @@ export async function mountBag(container, {
       const look = photoStampFor(laid.photoURL), placement = look ? { ...laid, photoURL: null, photoStamp: look } : laid;
       // An empty go-to pocket shows the GLB's dashed outline instead of a ghost disc.
       if (placement.empty && placement.pocket === 'goTo') continue;
-      let geometry=discGeometry,overmold=false,band=false,halo=false,parts=null;
+      let geometry=discGeometry,overmold=false,band=false,halo=false,fuzed=false,parts=null;
       if(!placement.empty&&placement.mold){
         // A Halo copy (disc3d/halo.mjs) splits at the rim seam for its band; overmold molds ignore it. Halo v2
         // (a stored wash and dye front) also carries the band coordinate its shader reads.
-        const banded=!!placement.haloBand,twoTone=banded&&!!parseHalo(placement.haloModel),key=JSON.stringify(placement.mold)+(banded?'|band':'')+(twoTone?'|halo':'');
-        if(!moldGeometries.has(key))moldGeometries.set(key,bagDiscGeometry(placement.mold,low,null,{band:banded,halo:twoTone}));
-        parts=moldGeometries.get(key);({geometry,overmold,band,halo}=parts);
+        // A FuZed copy (disc3d/fuzed.mjs) keeps the unsplit lathe, with the saw's coordinate.
+        const banded=!!placement.haloBand,twoTone=banded&&!!parseHalo(placement.haloModel),fuzedCopy=!banded&&!!parseFuzed(placement.fuzed),key=JSON.stringify(placement.mold)+(banded?'|band':'')+(twoTone?'|halo':'')+(fuzedCopy?'|fuzed':'');
+        if(!moldGeometries.has(key))moldGeometries.set(key,bagDiscGeometry(placement.mold,low,null,{band:banded,halo:twoTone,fuzed:fuzedCopy}));
+        parts=moldGeometries.get(key);({geometry,overmold,band,halo,fuzed}=parts);
       }
       let material = placement.empty ? ghostMaterial : discTemplate.clone();
       if (!placement.empty && placement.color) material.color.set(placement.color);
       if(overmold){const colors=overmoldColors(placement.color,{rim:placement.rimColor});material.color.set(colors.plate);const rim=discTemplate.clone();rim.color.set(colors.rim);material=[material,rim];}
       else if(band){const rim=discTemplate.clone();rim.color.set(placement.haloBand);if(halo)paintHalo(rim,placement.haloModel);material=[material,rim];}
+      // A FuZed copy's plate wears the saw (its photo is lit like the plain plate, which it copies at once).
+      const plain=fuzed?material:null;if(fuzed)material=paintFuzed(material.clone(),placement.fuzed);
       const mesh = new THREE.Mesh(geometry, material);
       // The bag's own photo. If it arrives after a pulled disc's detail photo, it stays hidden behind it.
-      if(parts&&placement.photoURL)mesh.add(platePhoto(parts,placement.photoURL,{overmold,size:256,like:[material].flat()[0],...clearPhotoOptions(placement,overmold),onChange:()=>{const record=records.get(placement.key);if(record?.mesh===mesh)showPhotos(record);invalidate();}}));
+      if(parts&&placement.photoURL)mesh.add(platePhoto(parts,placement.photoURL,{overmold,size:256,like:plain??[material].flat()[0],radius:fuzedRadius(parts),...clearPhotoOptions(placement,overmold,fuzed),onChange:()=>{const record=records.get(placement.key);if(record?.mesh===mesh)showPhotos(record);invalidate();}}));
       // A clear copy (disc3d/clear.mjs): the front wall in its pocket, both walls once out large; its print on top.
-      const clear=parts&&!placement.empty&&isClear(placement.finish)?clearDisc(mesh,placement,{overmold,band,halo}):null;
+      plain?.dispose();
+      const clear=parts&&!placement.empty&&isClear(placement.finish)?clearDisc(mesh,placement,{overmold,band,halo,fuzed}):null;
       if(clear)for(const child of mesh.children)if(child.userData.disposePhoto)child.renderOrder=CLEAR_ORDER.printAbove;
       mesh.name = placement.empty ? `EmptySlot-${placement.key}` : `Disc-${placement.key}`;
       mesh.userData.discKey = placement.key;
@@ -1645,6 +1659,8 @@ export async function mountBag(container, {
         key, id: placement.id, pocket: placement.pocket, order: placement.order, empty: placement.empty,
         color: placement.empty ? null : '#' + [mesh.material].flat()[0].color.getHexString(),
         overmold:!!record.parts?.overmold,haloTwoTone:!!record.parts?.halo&&!!(record.detail?.materials??[mesh.material].flat())[1]?.userData.halo,haloBand:record.parts?.band?'#'+[mesh.material].flat()[1].color.getHexString():null,rimColor:record.parts?.overmold?'#'+mesh.material[1].color.getHexString():null,
+        // A FuZed copy (disc3d/fuzed.mjs): whether what draws its plate (the mesh, or its clear passes) wears the saw.
+        fuzed: !!record.parts?.fuzed && [...(record.clear?.materials ?? []), ...(record.detail?.materials ?? [mesh.material].flat())].some(m => m?.userData?.fuzed),
         // A clear copy (disc3d/clear.mjs): the walls it draws, 1 in its pocket and 2 out large; 0 opaque; -1 if the page
         // behind it is not filled in (nothing for the walls to filter).
         clear: !record.clear ? 0 : record.clear.backdrop && record.clear.meshes[0].visible ? record.clear.meshes.filter(m => m.visible && /clear-.*-filter/.test(m.name)).length : -1,

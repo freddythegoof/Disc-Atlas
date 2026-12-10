@@ -45,11 +45,11 @@
  // derives both from `color`. Whether a disc is an overmold is decided per record in disc3d/overmold.mjs.
  // `stampStyle`: the player's stamp appearance, passed only for their own disc (display customization).
  // `personalStamp`: `photoURL` is passed only for the photo stamp it wears (app.js viewerAppearance), never the photo.
- function sync(panel,d,{color,colors,plastic,finish,opacity,photoURL,texture_key,photo_rim_color,photo_true_color,haloBand,haloModel,poster,stampStyle,personalStamp,hand:nextHand}={}){
+ function sync(panel,d,{color,colors,plastic,finish,opacity,photoURL,texture_key,photo_rim_color,photo_true_color,haloBand,haloModel,fuzed,poster,stampStyle,personalStamp,hand:nextHand}={}){
   if(nextHand)hand=nextHand;
   const stage=panel?.querySelector('[data-disc3d] .disc3d-stage');
   if(!stage||!hasModel(d))return;
-  const props={brand:d.brand,stampAsset:d.stampAsset,stampPlacement:d.stampPlacement,finish:finish||'opaque',opacity:opacity??null,photoURL,texture_key,photo_rim_color,photo_true_color:photo_true_color||null,haloBand:haloBand||null,haloModel:haloModel||null,model:d.model3d||null,specs:d.specs||null,flight:{speed:d.speed,turn:d.turn,fade:d.fade},thumbtrack:d.thumbtrack?{kind:d.thumbtrack,position:d.thumbtrackPosition||null}:null,mold:d.catalogName||d.name,color:resolveColor(color),plastic:plastic||'premium',hand,
+  const props={brand:d.brand,stampAsset:d.stampAsset,stampPlacement:d.stampPlacement,finish:finish||'opaque',opacity:opacity??null,photoURL,texture_key,photo_rim_color,photo_true_color:photo_true_color||null,haloBand:haloBand||null,haloModel:haloModel||null,fuzed:fuzed||null,model:d.model3d||null,specs:d.specs||null,flight:{speed:d.speed,turn:d.turn,fade:d.fade},thumbtrack:d.thumbtrack?{kind:d.thumbtrack,position:d.thumbtrackPosition||null}:null,mold:d.catalogName||d.name,color:resolveColor(color),plastic:plastic||'premium',hand,
    manufacturer:d.manufacturer,record:d.name,overmold:typeof d.overmold==='boolean'?d.overmold:undefined,
    colors:colors?{rim:colors.rim&&resolveColor(colors.rim),plate:colors.plate&&resolveColor(colors.plate)}:undefined,stampStyle:stampStyle||null};
   // Set on every sync, so a disc whose look changes (photo, photo stamp, neither) never keeps a stale line.
@@ -59,7 +59,7 @@
   // A hidden panel (the landing page warms it) waits until it is shown before loading anything.
   waiting?.disconnect();waiting=null;
   if(panel.hidden||!panel.isConnected){
-   waiting=new MutationObserver(()=>{if(!panel.hidden){waiting.disconnect();waiting=null;sync(panel,d,{color,colors,plastic,finish,opacity,photoURL,texture_key,photo_rim_color,photo_true_color,haloBand,haloModel,poster,stampStyle,personalStamp,hand});}});
+   waiting=new MutationObserver(()=>{if(!panel.hidden){waiting.disconnect();waiting=null;sync(panel,d,{color,colors,plastic,finish,opacity,photoURL,texture_key,photo_rim_color,photo_true_color,haloBand,haloModel,fuzed,poster,stampStyle,personalStamp,hand});}});
    waiting.observe(panel,{attributes:true,attributeFilter:['hidden']});return;
   }
   stage.dataset.disc=d.id;if(!stage.dataset.state)stage.dataset.state='loading';

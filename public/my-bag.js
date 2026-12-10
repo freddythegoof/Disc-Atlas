@@ -4,6 +4,7 @@ import {moldShifts,personalPositions} from './personal-lens.js';
 import {DEMO_BAG,DEMO_DISCS} from './bag-demo.js';
 import {isOvermold,overmoldColors,bagRimColor} from './disc3d/overmold.mjs';
 import {isHalo,haloBand,haloModel} from './disc3d/halo.mjs';
+import {isFuzed,fuzedModel,FUZED_DEFAULT_RIM} from './disc3d/fuzed.mjs';
 import {LostScene} from './collection-scenes.js';
 import {createPhotoEditor,photoURL} from './disc-photo.mjs';
 import {photoStampFor} from './disc3d/photo-stamps.mjs';
@@ -88,7 +89,7 @@ function drawOpacityPreview(){
  opacityFrame=0;const d=mold($('#addDiscId').value),host=$('#bagOpacityPreview');
  if(!d||$('#bagOpacityField').hidden||!$('#addDiscDialog').open)return;
  const value=Number($('#bagOpacity').value),copy={finish:'clear',finish_opacity:value},item=editing||{};
- host.innerHTML=window.DiscThumbnails.markup(d,$('#bagDiscColor').value,bagRimColor(item),item.texture_key?photoURL(item):null,haloBand(item),haloModel(item),renderFinish(copy),item.photo_true_color,stampChoiceOf(stampChoice()),value);
+ host.innerHTML=window.DiscThumbnails.markup(d,$('#bagDiscColor').value,bagRimColor(item),item.texture_key?photoURL(item):null,haloBand(item),haloModel(item),renderFinish(copy),item.photo_true_color,stampChoiceOf(stampChoice()),value,fuzedModel({...item,plastic:plasticChoice(),rim_color:rimCustomized&&!$('#bagRimColorField').hidden?$('#bagRimColor').value:item.rim_color}));
  window.DiscThumbnails.observe(host,mold,{personal:true});
 }
 function updateOpacity(){
@@ -150,7 +151,7 @@ function keepTrueColor(id,key,color){
  if(detailItem?.id===id&&detailItem.texture_key===key)detailItem={...detailItem,photo_true_color:color};
  render();
 }
-const photoEditor=createPhotoEditor($('#bagPhoto'),{onColor:matchPhotoColor,clear:()=>finishChoice()==='clear',halo:()=>isHalo(plasticChoice()),onTrueColor:keepTrueColor,seeThrough:()=>seeThroughPlastic(plasticChoice(),finishChoice()),stampInk:()=>sheetStampStyle()?.ink||null});
+const photoEditor=createPhotoEditor($('#bagPhoto'),{onColor:matchPhotoColor,clear:()=>finishChoice()==='clear',halo:()=>isHalo(plasticChoice())||isFuzed(plasticChoice()),onTrueColor:keepTrueColor,seeThrough:()=>seeThroughPlastic(plasticChoice(),finishChoice()),stampInk:()=>sheetStampStyle()?.ink||null});
 $('#bagStampField').addEventListener('change',()=>photoEditor.restyle());
 $('#addDiscDialog').addEventListener('close',()=>{discEditSequence++;photoEditor.reset(null);colorBeforePhoto=photoColor=null;colorHint().textContent='Your disc, your color.';});
 const pendingPockets=new Map();
@@ -168,13 +169,13 @@ function showDemo(){if(isDemo() && items!==DEMO_DISCS){items=DEMO_DISCS;settings
 const name = d => d?.catalogName || d?.name || 'Catalog mold unavailable';
 // The atlas shows the signed-in player's bag in its own colors: one color per mold, from its
 // first copy in bag order.
-let bagColorMap=new Map(),bagRimColorMap=new Map(),bagPhotoMap=new Map(),bagHaloMap=new Map(),bagHaloModelMap=new Map(),bagFinishMap=new Map(),bagTrueColorMap=new Map(),bagOpacityMap=new Map(),bagStampMap=new Map(),bagColorKey='[]';
+let bagColorMap=new Map(),bagRimColorMap=new Map(),bagPhotoMap=new Map(),bagHaloMap=new Map(),bagHaloModelMap=new Map(),bagFinishMap=new Map(),bagTrueColorMap=new Map(),bagOpacityMap=new Map(),bagStampMap=new Map(),bagFuzedMap=new Map(),bagColorKey='[]';
 function publishBagColors(){
- const bagged=account?.user?items.filter(i=>i.in_bag!==false && i.status!=='lost' && mold(i.mold_id)).sort(bagComparator(settings.sort_mode,mold)):[],next=new Map(),rims=new Map(),photos=new Map(),halos=new Map(),models=new Map(),finishes=new Map(),trueColors=new Map(),opacities=new Map(),stamps=new Map();
+ const bagged=account?.user?items.filter(i=>i.in_bag!==false && i.status!=='lost' && mold(i.mold_id)).sort(bagComparator(settings.sort_mode,mold)):[],next=new Map(),rims=new Map(),photos=new Map(),halos=new Map(),models=new Map(),finishes=new Map(),trueColors=new Map(),opacities=new Map(),stamps=new Map(),fuzeds=new Map();
  // A clear copy's true colour from its photo (docs/clear-plastic-true-color.md) goes to My Map with its finish, and the
  // copy's own stamp look with it (docs/stamp-look-extraction.md).
- for(const i of bagged)if(!next.has(i.mold_id)){next.set(i.mold_id,i.color||'#e6c668');rims.set(i.mold_id,bagRimColor(i));photos.set(i.mold_id,photoURL(i));if(haloBand(i))halos.set(i.mold_id,haloBand(i));if(haloModel(i))models.set(i.mold_id,haloModel(i));if(renderFinish(i)==='clear'){finishes.set(i.mold_id,'clear');if(i.photo_true_color)trueColors.set(i.mold_id,i.photo_true_color);if(i.finish_opacity!=null)opacities.set(i.mold_id,i.finish_opacity);}if(stampChoiceOf(i))stamps.set(i.mold_id,stampChoiceOf(i));}
- const key=JSON.stringify([[...next],[...rims],[...photos],[...halos],[...models],[...finishes],[...trueColors],[...opacities],[...stamps]]);if(key===bagColorKey)return;bagColorKey=key;bagStampMap=stamps;bagColorMap=next;bagRimColorMap=rims;bagPhotoMap=photos;bagHaloMap=halos;bagHaloModelMap=models;bagFinishMap=finishes;bagTrueColorMap=trueColors;bagOpacityMap=opacities;
+ for(const i of bagged)if(!next.has(i.mold_id)){next.set(i.mold_id,i.color||'#e6c668');rims.set(i.mold_id,bagRimColor(i));photos.set(i.mold_id,photoURL(i));if(haloBand(i))halos.set(i.mold_id,haloBand(i));if(haloModel(i))models.set(i.mold_id,haloModel(i));if(renderFinish(i)==='clear'){finishes.set(i.mold_id,'clear');if(i.photo_true_color)trueColors.set(i.mold_id,i.photo_true_color);if(i.finish_opacity!=null)opacities.set(i.mold_id,i.finish_opacity);}if(stampChoiceOf(i))stamps.set(i.mold_id,stampChoiceOf(i));if(fuzedModel(i))fuzeds.set(i.mold_id,fuzedModel(i));}
+ const key=JSON.stringify([[...next],[...rims],[...photos],[...halos],[...models],[...finishes],[...trueColors],[...opacities],[...stamps],[...fuzeds]]);if(key===bagColorKey)return;bagColorKey=key;bagStampMap=stamps;bagFuzedMap=fuzeds;bagColorMap=next;bagRimColorMap=rims;bagPhotoMap=photos;bagHaloMap=halos;bagHaloModelMap=models;bagFinishMap=finishes;bagTrueColorMap=trueColors;bagOpacityMap=opacities;
  window.dispatchEvent(new CustomEvent('atlas-bag-change'));
 }
 const scene=new BagScene($('#bagScene'),{lookup:mold,inspect:openBagDetail,deselect:closeBagDetail});
@@ -210,7 +211,7 @@ function bagDetailMarkup(d){
  const item=detailItem?.mold_id===d.id?detailItem:mapOpen?bagged().find(i=>i.mold_id===d.id):null;if(!active || !item)return '';
  const rated=d.speed!=null,index=rated?Math.max(0,Math.min(100,50+10*(d.turn+d.fade))):null;
  const shift=mapOpen && rated?moldShifts(bagged().filter(i=>i.mold_id===d.id)).get(d.id):0,personal=Math.round(Math.max(0,Math.min(100,index+shift)));
- return `<section class="bag-detail-personal" aria-labelledby="bagDetailTitle"><div class="bag-detail-heading">${window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity)}<div><h3 id="bagDetailTitle">${isDemo()?'Sample disc':'Your disc'}</h3><span>${item.in_bag===false?'Out of bag':pocketLabel(item.pocket)}</span></div></div><dl class="bag-detail-facts"><div><dt>Plastic</dt><dd>${esc(item.plastic)}</dd></div><div><dt>Weight</dt><dd>${item.weight_g} g</dd></div><div><dt>Wear</dt><dd>${item.wear}/10 · ${wearLabel(item.wear)}</dd></div>${item.stability_bias?`<div><dt>This copy</dt><dd>${stabilityBiasLabel(item.stability_bias)}</dd></div>`:''}${shift && personal!==index?`<div><dt>On your map</dt><dd>Stability ${personal} · consensus ${index}</dd></div>`:''}</dl><h4>Personal notes</h4>${item.notes?`<p class="bag-detail-notes">${esc(item.notes)}</p>`:'<p class="bag-detail-notes is-empty">No notes yet.</p>'}<div class="bag-detail-actions"><button type="button" class="wide bag-detail-atlas" data-show-on-atlas="${esc(d.id)}" ${rated?'':'disabled aria-describedby="bagDetailUnmapped"'}>Show on Atlas ↗</button>${isDemo()?'':`<button type="button" class="wide bag-detail-edit" data-bag-detail-edit="${esc(item.id)}">Edit disc</button>`}</div>${rated?'':'<p id="bagDetailUnmapped" class="micro">Not on the map yet: this mold has no flight ratings.</p>'}</section>`;
+ return `<section class="bag-detail-personal" aria-labelledby="bagDetailTitle"><div class="bag-detail-heading">${window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity,fuzedModel(item))}<div><h3 id="bagDetailTitle">${isDemo()?'Sample disc':'Your disc'}</h3><span>${item.in_bag===false?'Out of bag':pocketLabel(item.pocket)}</span></div></div><dl class="bag-detail-facts"><div><dt>Plastic</dt><dd>${esc(item.plastic)}</dd></div><div><dt>Weight</dt><dd>${item.weight_g} g</dd></div><div><dt>Wear</dt><dd>${item.wear}/10 · ${wearLabel(item.wear)}</dd></div>${item.stability_bias?`<div><dt>This copy</dt><dd>${stabilityBiasLabel(item.stability_bias)}</dd></div>`:''}${shift && personal!==index?`<div><dt>On your map</dt><dd>Stability ${personal} · consensus ${index}</dd></div>`:''}</dl><h4>Personal notes</h4>${item.notes?`<p class="bag-detail-notes">${esc(item.notes)}</p>`:'<p class="bag-detail-notes is-empty">No notes yet.</p>'}<div class="bag-detail-actions"><button type="button" class="wide bag-detail-atlas" data-show-on-atlas="${esc(d.id)}" ${rated?'':'disabled aria-describedby="bagDetailUnmapped"'}>Show on Atlas ↗</button>${isDemo()?'':`<button type="button" class="wide bag-detail-edit" data-bag-detail-edit="${esc(item.id)}">Edit disc</button>`}</div>${rated?'':'<p id="bagDetailUnmapped" class="micro">Not on the map yet: this mold has no flight ratings.</p>'}</section>`;
 }
 // The personalized atlas's marker for a mold wears its first bagged copy's photo stamp when its owner chose the
 // game-asset look (atlas-map.js photoDisc, atlas-art.mjs asLook). The details viewer wears the same one: that photo URL
@@ -223,7 +224,7 @@ function mapPhotoStamp(id){
 function detailAppearance(d){
  const item=detailItem?.mold_id===d.id?detailItem:mapOpen?bagged().find(i=>i.mold_id===d.id):null;
  if(active&&item)window.DiscThumbnails.observe(detailPanel,mold,{personal:true});
- return active && item?{finish:renderFinish(item),opacity:item.finish_opacity??null,stampChoice:stampChoiceOf(item),photoURL:photoURL(item),texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,haloBand:haloBand(item),haloModel:haloModel(item),color:item.color,colors:{plate:item.color,rim:item.rim_color || undefined}}:{};
+ return active && item?{finish:renderFinish(item),opacity:item.finish_opacity??null,stampChoice:stampChoiceOf(item),photoURL:photoURL(item),texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,haloBand:haloBand(item),haloModel:haloModel(item),fuzed:fuzedModel(item),color:item.color,colors:{plate:item.color,rim:item.rim_color || undefined}}:{};
 }
 detailPanel.addEventListener('click',event=>{
  const show=event.target.closest('[data-show-on-atlas]'),edit=event.target.closest('[data-bag-detail-edit]');
@@ -316,7 +317,7 @@ function render() {
  const lineup=bagged.map((i,position)=>{
    const d=mold(i.mold_id), rated=d?.speed!=null, index=rated?Math.max(0,Math.min(100,50+10*(d.turn+d.fade))):null;
    const manual=settings.sort_mode==='custom';
-   return `<article class="my-bag-disc" data-disc-id="${i.id}">${window.DiscThumbnails.markup(d,i.color||'#e6c668',bagRimColor(i),photoURL(i),haloBand(i),haloModel(i),renderFinish(i),i.photo_true_color,stampChoiceOf(i),i.finish_opacity)}<div class="my-bag-disc-copy"><button class="my-bag-disc-name" data-bag-inspect="${esc(i.id)}" ${d?'':'disabled'}>${esc(name(d))}</button><span class="my-bag-brand">${esc(d?.brand || 'Saved disc')}</span><div class="my-bag-disc-details"><span>${esc(i.plastic)}</span><span>${i.weight_g} g</span><span class="wear-badge" data-beat="${i.wear<=2}">${i.wear}/10 · ${wearLabel(i.wear)}</span>${demo?`<span class="bag-pocket-text">${i.in_bag===false?'Out of bag':pocketLabel(i.pocket)}</span>`:`<label class="bag-pocket-inline"><span class="bag-sr">Pocket for ${esc(name(d))}</span><span class="dd-select dd-select-sm"><select data-bag-pocket="${i.id}" ${ordering||pendingPockets.has(i.id)?'disabled':''}>${POCKETS.map(([value,label])=>`<option value="${value}"${(pendingPockets.get(i.id) ?? i.pocket)===value?' selected':''}>${label}</option>`).join('')}</select>${window.DropdownIndicator.indicator('sm')}</span></label>`}${i.stability_bias?`<span class="bag-bias-label">${stabilityBiasLabel(i.stability_bias)}</span>`:''}</div>${i.notes?`<p class="my-bag-notes">${esc(i.notes)}</p>`:''}</div><div class="bag-consensus"><strong>${rated?[d.speed,d.glide,d.turn,d.fade].join(' / '):'Unrated'}</strong><small>${rated?'Consensus · stability '+index+'/100':'Consensus unavailable'}</small></div>${demo?'':`<div class="my-bag-disc-actions"><button type="button" data-bag-move="${i.id}" aria-label="Take ${esc(name(d))} out of bag">Take out</button><button type="button" data-bag-edit="${i.id}" aria-label="Edit ${esc(name(d))}">Edit</button>${i.in_bag!==false?`<button type="button" data-bag-lost="${i.id}" aria-label="Mark ${esc(name(d))} lost">Lost</button>`:''}<button type="button" data-bag-remove="${i.id}" aria-label="Remove ${esc(name(d))}">Remove</button></div>`}${manual?`<div class="bag-reorder-controls"><button type="button" data-bag-drag="${i.id}" aria-label="Drag ${esc(name(d))} to reorder" aria-describedby="bagSortHint" ${ordering?'disabled':''}>⠿</button><button type="button" data-bag-earlier="${i.id}" aria-label="Move ${esc(name(d))} earlier" ${ordering||position===0?'disabled':''}>↑</button><button type="button" data-bag-later="${i.id}" aria-label="Move ${esc(name(d))} later" ${ordering||position===count-1?'disabled':''}>↓</button></div>`:''}</article>`;
+   return `<article class="my-bag-disc" data-disc-id="${i.id}">${window.DiscThumbnails.markup(d,i.color||'#e6c668',bagRimColor(i),photoURL(i),haloBand(i),haloModel(i),renderFinish(i),i.photo_true_color,stampChoiceOf(i),i.finish_opacity,fuzedModel(i))}<div class="my-bag-disc-copy"><button class="my-bag-disc-name" data-bag-inspect="${esc(i.id)}" ${d?'':'disabled'}>${esc(name(d))}</button><span class="my-bag-brand">${esc(d?.brand || 'Saved disc')}</span><div class="my-bag-disc-details"><span>${esc(i.plastic)}</span><span>${i.weight_g} g</span><span class="wear-badge" data-beat="${i.wear<=2}">${i.wear}/10 · ${wearLabel(i.wear)}</span>${demo?`<span class="bag-pocket-text">${i.in_bag===false?'Out of bag':pocketLabel(i.pocket)}</span>`:`<label class="bag-pocket-inline"><span class="bag-sr">Pocket for ${esc(name(d))}</span><span class="dd-select dd-select-sm"><select data-bag-pocket="${i.id}" ${ordering||pendingPockets.has(i.id)?'disabled':''}>${POCKETS.map(([value,label])=>`<option value="${value}"${(pendingPockets.get(i.id) ?? i.pocket)===value?' selected':''}>${label}</option>`).join('')}</select>${window.DropdownIndicator.indicator('sm')}</span></label>`}${i.stability_bias?`<span class="bag-bias-label">${stabilityBiasLabel(i.stability_bias)}</span>`:''}</div>${i.notes?`<p class="my-bag-notes">${esc(i.notes)}</p>`:''}</div><div class="bag-consensus"><strong>${rated?[d.speed,d.glide,d.turn,d.fade].join(' / '):'Unrated'}</strong><small>${rated?'Consensus · stability '+index+'/100':'Consensus unavailable'}</small></div>${demo?'':`<div class="my-bag-disc-actions"><button type="button" data-bag-move="${i.id}" aria-label="Take ${esc(name(d))} out of bag">Take out</button><button type="button" data-bag-edit="${i.id}" aria-label="Edit ${esc(name(d))}">Edit</button>${i.in_bag!==false?`<button type="button" data-bag-lost="${i.id}" aria-label="Mark ${esc(name(d))} lost">Lost</button>`:''}<button type="button" data-bag-remove="${i.id}" aria-label="Remove ${esc(name(d))}">Remove</button></div>`}${manual?`<div class="bag-reorder-controls"><button type="button" data-bag-drag="${i.id}" aria-label="Drag ${esc(name(d))} to reorder" aria-describedby="bagSortHint" ${ordering?'disabled':''}>⠿</button><button type="button" data-bag-earlier="${i.id}" aria-label="Move ${esc(name(d))} earlier" ${ordering||position===0?'disabled':''}>↑</button><button type="button" data-bag-later="${i.id}" aria-label="Move ${esc(name(d))} later" ${ordering||position===count-1?'disabled':''}>↓</button></div>`:''}</article>`;
  }).join('');
  $('#myBagContents').innerHTML=`<section id="bagLineup" aria-labelledby="bagLineupTitle" ${listView==='bag'?'':'hidden'}><div class="bag-section-heading"><h2 id="bagLineupTitle">Bag</h2><span>${count} ${count===1?'disc':'discs'} for the round</span></div>${count?`<div class="my-bag-group bag-ordered-list">${lineup}</div>`:'<div id="myBagEmpty" class="my-bag-empty"><h3>Your bag is empty.</h3><p>Add a disc from the Directory, or add one from your Gallery.</p><button id="emptyBagDirectory" class="pill-button primary" type="button">Explore the Directory ↗</button></div>'}</section>${memorialWall()}`;
  window.DiscThumbnails.observe($('#myBagContents'),mold,{personal:true});
@@ -415,13 +416,13 @@ async function openDisc(d,item=null,destination='bag') {
  $('#bagDiscColor').value=values.color || plasticColor(d.brand,values.plastic,plastics);colorCustomized=!!item;
  const overmold=isOvermold({...d,record:d.name});
  $('#bagDiscColorLabel').textContent=overmold?'Flight plate':'Disc color';
- $('#bagRimColorField').hidden=!overmold;
+ editorOvermold=overmold;updateRimField();
  discEditSequence++;photoEditor.reset(values,d);colorBeforePhoto=photoColor=null;colorHint().textContent='Your disc, your color.';
  for(const input of document.querySelectorAll('#addDiscForm input[name="bagFinish"]'))input.checked=input.value===(values.finish||'opaque');updateFinishHint();
  $('#bagOpacity').value=values.finish_opacity??FINISH_OPACITY.today;
  fillStampFields(values);
  rimCustomized=!!values.rim_color;
- $('#bagRimColor').value=overmoldColors($('#bagDiscColor').value,{rim:values.rim_color}).rim;
+ $('#bagRimColor').value=values.rim_color||!fuzedChoice()?overmoldColors($('#bagDiscColor').value,{rim:values.rim_color}).rim:FUZED_DEFAULT_RIM;
  $('#addDiscStatus').textContent='';updateSaveLabel();$('#saveDisc').disabled=false;
  opener=trigger;$('#addDiscDialog').showModal();updateOpacity();$('#saveDisc').focus();
 }
@@ -432,13 +433,15 @@ $('#addDiscForm').addEventListener('submit',async event=>{
   const memorial=lost?{status:'lost',lostDate:$('#addLostDate').value,lostCourse:$('#addLostCourse').value,lostHole:$('#addLostHole').value?Number($('#addLostHole').value):null,lostStory:$('#addLostStory').value}:{};
   const value=validateDiscDetails({mold_id:$('#addDiscId').value,plastic:$('#bagPlastic').value==='__other'?$('#bagPlasticOther').value:$('#bagPlastic').value,wear:Number($('#bagWear').value),weight_g:Number($('#bagWeight').value),notes:$('#bagNotes').value,color:$('#bagDiscColor').value,rim_color:rimCustomized && !$('#bagRimColorField').hidden?$('#bagRimColor').value:null,finish:finishChoice(),finish_opacity:opacityChoice(),in_bag:edited?.in_bag ?? ($('#bagDestination').value==='bag'),pocket:$('#bagPocket').value,stability_bias:$('#bagStabilityBias').value || null,...stampChoice(),...memorial},mold($('#addDiscId').value),plastics);
   // An overmold's rim sample, or a Halo copy's band (disc3d/halo.mjs): the same photo_rim_color slot.
-  const photoChanged=photoEditor.changed,photoRimColor=photoEditor.photoRimColor||(isHalo(value.plastic)?photoEditor.bandColor:null),
+  // A FuZed copy's rim plastic (disc3d/fuzed.mjs): the band's most saturated group, never its clear gullets.
+  const photoChanged=photoEditor.changed,photoRimColor=photoEditor.photoRimColor||(isHalo(value.plastic)?photoEditor.bandColor:isFuzed(value.plastic)?photoEditor.sawColor:null),
    photoHalo=!photoEditor.photoRimColor&&isHalo(value.plastic)?photoEditor.haloModel:null,photo=photoChanged?await photoEditor.value():undefined,
    // The new photo's game asset, taken with its bytes (docs/photo-adder-rework.md): a photo replaced while this save is in
    // flight never lends its stamp to the one uploaded.
    photoAsset=photo?photoEditor.pendingAsset(photo):null,
    // The plastic's true colour (docs/clear-plastic-true-color.md): a one-piece mold's rim band, never a Halo copy's dye.
-   photoTrueColor=isHalo(value.plastic)?null:photoEditor.photoTrueColor;
+   // A FuZed copy's band is its rim plastic too: its plate never takes the band as its true colour.
+   photoTrueColor=isHalo(value.plastic)||isFuzed(value.plastic)?null:photoEditor.photoTrueColor;
   if(epoch!==generation||operation!==discEditSequence)throw new DOMException('Editor changed','AbortError');
   const result=await api('/discs'+(edited?'/'+edited.id:''),edited?'PUT':'POST',value);
   if(operation!==discEditSequence){void loadBag();return;}
@@ -472,10 +475,16 @@ $('#addDiscForm').addEventListener('submit',async event=>{
  } catch(error) {if(error.name!=='AbortError'&&operation===discEditSequence)$('#addDiscStatus').textContent=error.message;}
  finally {if(epoch===generation&&operation===discEditSequence)button.disabled=false;}
 });
-function updateRimColor(){if(!rimCustomized)$('#bagRimColor').value=overmoldColors($('#bagDiscColor').value).rim;}
+// The rim colour field: an overmold mold's rim piece, or a FuZed copy's rim plastic (disc3d/fuzed.mjs), which follows the
+// plastic chosen in the sheet. A FuZed rim left unpicked shows its photo's sample, else the illustration default.
+let editorOvermold=false;
+const fuzedChoice=()=>!editorOvermold&&isFuzed(plasticChoice());
+function updateRimField(){const field=$('#bagRimColorField'),fuzed=fuzedChoice();field.hidden=!editorOvermold&&!fuzed;field.firstChild.textContent=fuzed?'FuZed rim':'Overmold rim';}
+function updateRimColor(){if(!rimCustomized)$('#bagRimColor').value=fuzedChoice()?FUZED_DEFAULT_RIM:overmoldColors($('#bagDiscColor').value).rim;}
 $('#bagWear').addEventListener('input',updateWear);$('#bagDiscColor').addEventListener('input',()=>{colorCustomized=true;colorHint().textContent='Your disc, your color.';updateRimColor();updateOpacity();});
 $('#bagRimColor').addEventListener('input',()=>{rimCustomized=true;});
-$('#bagPlastic').addEventListener('change',()=>{updatePlastic();if(!colorCustomized)$('#bagDiscColor').value=plasticColor(mold($('#addDiscId').value).brand,$('#bagPlastic').value,plastics);updateRimColor();if(!$('#bagPlasticOther').hidden)$('#bagPlasticOther').focus();});
+$('#bagPlasticOther').addEventListener('input',()=>{updateRimField();updateRimColor();});
+$('#bagPlastic').addEventListener('change',()=>{updatePlastic();if(!colorCustomized)$('#bagDiscColor').value=plasticColor(mold($('#addDiscId').value).brand,$('#bagPlastic').value,plastics);updateRimField();updateRimColor();if(!$('#bagPlasticOther').hidden)$('#bagPlasticOther').focus();});
 function setStabilityBias(value){
  $('#bagStabilityBias').value=value || '';
  document.querySelectorAll('[data-stability-bias]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stabilityBias===value)));
@@ -740,7 +749,7 @@ window.addEventListener('atlas-palette-change',()=>{
  const list=$('#myBagContents');if(list?.querySelector('[data-disc-thumbnail]'))window.DiscThumbnails.observe(list,mold,{personal:true});
  if(detailPanel.querySelector('.bag-detail-personal [data-disc-thumbnail]'))window.DiscThumbnails.observe(detailPanel,mold,{personal:true});
 });
-window.BagApp={add:openDisc,addMold:(id,fallback)=>openDisc(mold(id)||fallback,null,'bag'),catalogReady:render,isMapActive:()=>false,detailExtras:bagDetailMarkup,detailAppearance,mapPhotoStamp,mapColors:()=>bagColorMap,mapRimColors:()=>bagRimColorMap,mapStamps:()=>bagStampMap,mapPhotos:()=>bagPhotoMap,mapHaloBands:()=>bagHaloMap,mapHaloModels:()=>bagHaloModelMap,mapFinishes:()=>bagFinishMap,mapTrueColors:()=>bagTrueColorMap,mapOpacities:()=>bagOpacityMap,
+window.BagApp={add:openDisc,addMold:(id,fallback)=>openDisc(mold(id)||fallback,null,'bag'),catalogReady:render,isMapActive:()=>false,detailExtras:bagDetailMarkup,detailAppearance,mapPhotoStamp,mapColors:()=>bagColorMap,mapRimColors:()=>bagRimColorMap,mapStamps:()=>bagStampMap,mapPhotos:()=>bagPhotoMap,mapHaloBands:()=>bagHaloMap,mapHaloModels:()=>bagHaloModelMap,mapFuzed:()=>bagFuzedMap,mapFinishes:()=>bagFinishMap,mapTrueColors:()=>bagTrueColorMap,mapOpacities:()=>bagOpacityMap,
  // For tests: the Lost and Big Gallery viewers.
  scenes:{get lost(){return lostScene.viewer||null;},get album(){return gallery.viewer||null;}}};
 showDemo();render();if(account?.user)void loadBag();if(new URLSearchParams(location.search).get('bag')==='1')activateBag();
