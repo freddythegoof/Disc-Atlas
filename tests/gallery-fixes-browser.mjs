@@ -13,6 +13,11 @@ const platform=process.platform,file=p=>`${dir}/${p}.${platform}.json`;
 // D3D11 is a Windows-only ANGLE backend; off Windows the request falls back to SwiftShader with software compositing (Phase 4), so request it only there, as tests/atlas-3d-perf.mjs does.
 const gpuArgs=process.env.BAG3D_CHROMIUM_ARGS?.split(' ').filter(Boolean)||(platform==='win32'?['--use-angle=d3d11','--enable-gpu']:['--enable-gpu']);
 const wrangler='node_modules/wrangler/wrangler-dist/cli.js';
+// The baseline is main (the remote's when fetched, else the local branch) unless GALLERY_FIXES_BASE names another commit.
+// It is recorded as a commit, so an after run against a baseline recorded from an older main fails its source check.
+const commitOf=ref=>{try{return execFileSync('git',['rev-parse','--verify','--quiet',ref+'^{commit}'],{stdio:['ignore','pipe','ignore']}).toString().trim();}catch{return null;}};
+const baseRef=process.env.GALLERY_FIXES_BASE||(commitOf('origin/main')?'origin/main':'main'),baseCommit=commitOf(baseRef);
+if(!baseCommit)throw Error('Unknown gallery baseline '+baseRef);
 fs.mkdirSync(dir,{recursive:true});
 execFileSync(process.execPath,['scripts/build-workers.mjs'],{windowsHide:true,stdio:'inherit'});
 const command=args=>execFileSync(process.execPath,[wrangler,...args,'--config',config,'--persist-to',state],{windowsHide:true,stdio:'pipe'});
@@ -20,7 +25,7 @@ command(['d1','migrations','apply','disc-atlas-accounts','--local']);command(['d
 const server=spawn(process.execPath,[wrangler,'dev','--config',config,'--local','--port','8843','--ip','127.0.0.1','--local-protocol','https','--inspector-port','0','--persist-to',state],{windowsHide:true,stdio:['ignore','pipe','pipe']});
 let logs='',browser;for(const stream of [server.stdout,server.stderr])stream.on('data',d=>logs+=d);
 const ready=()=>new Promise(resolve=>{const r=https.get(base,{rejectUnauthorized:false,family:4},res=>{res.resume();resolve(res.statusCode===200);});r.on('error',()=>resolve(false));r.setTimeout(500,()=>r.destroy());});
-const report={phase,base:process.env.GALLERY_FIXES_BASE||'7170e7305fd861dc2eb4a879336dc991e99061bf',machine:{platform,arch:process.arch,release:os.release(),cpu:os.cpus()[0]?.model,node:process.version,args:gpuArgs},renderer:{},checks:{},appearance:[],perf:process.env.GALLERY_FIXES_EVIDENCE_ONLY?JSON.parse(fs.readFileSync(file(phase),'utf8')).perf:[]},errors=[];
+const report={phase,base:baseCommit,baseRef,machine:{platform,arch:process.arch,release:os.release(),cpu:os.cpus()[0]?.model,node:process.version,args:gpuArgs},renderer:{},checks:{},appearance:[],perf:process.env.GALLERY_FIXES_EVIDENCE_ONLY?JSON.parse(fs.readFileSync(file(phase),'utf8')).perf:[]},errors=[];
 // Replay the chosen Gallery baseline with the same local fixtures and renderer.
 const baselineFiles=before?new Map([['/','web/index.html'],['/my-bag.js','public/my-bag.js'],['/my-bag.css','public/my-bag.css'],['/all-discs-gallery.js','public/all-discs-gallery.js']].map(([url,file])=>[url,{body:execFileSync('git',['show',report.base+':'+file]),contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/javascript'}])):null;
 const legacyPlacement=before&&!baselineFiles.get('/').body.includes('data-gallery-view="big"');
@@ -81,12 +86,22 @@ try{
   await page.locator('[data-album-filter="putter"]').click();await page.waitForFunction(appearanceReady);assert.equal(await page.evaluate(()=>BagApp.scenes.album.state.view),'top');
   // An asset error stays neutral; no generated replacement disc leaks into the gallery.
   await context.route('**/stamps/discraft/buzzz.png',route=>route.abort());await enter(page);await page.waitForFunction(appearanceReady);await page.locator('[data-album-step="1"]').click();await page.waitForFunction(appearanceReady);await page.locator('[data-album-step="1"]').click();await page.waitForFunction(()=>document.querySelector('#allDiscsGallery').dataset.appearance==='failed');assert.equal(await page.locator('[data-album-viewer]').evaluate(h=>getComputedStyle(h).visibility),'hidden');await context.unroute('**/stamps/discraft/buzzz.png');
+  // A photo that fails, or never arrives, gives way to the plain model instead of leaving Big on an error.
+  const plainShown=reason=>page.waitForFunction(r=>{const g=document.querySelector('#allDiscsGallery'),v=BagApp.scenes.album;return g.dataset.appearance==='ready'&&g.dataset.photoFallback===r&&!!v&&!v.state.props.photoURL&&!v.debug.photo&&getComputedStyle(document.querySelector('[data-album-viewer]')).visibility!=='hidden';},reason,{timeout:20000});
+  const photoRoute=/\/api\/bag\/discs\/[^/]+\/photo\?/;
+  await context.route(photoRoute,route=>route.abort('failed'));await enter(page);await plainShown('failed');await shot('photo-failed-plain');await context.unroute(photoRoute);
+  const held=[];await context.route(photoRoute,route=>{held.push(route);});
+  const hangStart=Date.now();await enter(page);await plainShown('timeout');report.photoTimeoutMs=Date.now()-hangStart;await shot('photo-hung-plain');
+  await context.unroute(photoRoute);for(const route of held)await route.abort().catch(()=>{});
+  report.checks.photoFallback=true;
  }
  // The repository defaults: serial 7 desktop / 3 phone warm reps, 4x CPU phone, viewer quality intact.
  const session=await context.storageState();await context.close();
  if(!process.env.GALLERY_FIXES_EVIDENCE_ONLY)for(const device of ['desktop','phone']){
   const c=await browser.newContext({ignoreHTTPSErrors:true,storageState:session,...(device==='desktop'?{viewport:{width:1440,height:900}}:{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true})}),p=await c.newPage();
   await installBaseline(c);
+  // Big's photo fetch must never fail during the measured flips (a viewer dropping a photo it no longer shows aborts it).
+  const photoFailures=[];p.on('requestfailed',r=>{const error=r.failure()?.errorText;if(/\/api\/bag\/discs\/[^/]+\/photo\?/.test(r.url())&&error!=='net::ERR_ABORTED')photoFailures.push(error);});
   const cdp=await c.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:device==='phone'?4:1});await enter(p);await p.waitForFunction(appearanceReady);await p.locator('#allDiscsGallery').scrollIntoViewIfNeeded();
   // The run itself records which GL backend drew the measured frames; the launch flags alone do not prove it.
   report.renderer[device]=await p.evaluate(()=>{const gl=BagApp.scenes.album.debug.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');return {unmaskedRenderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null,renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION),pixelRatio:BagApp.scenes.album.debug.renderer.getPixelRatio()};});console.log(phase,device,'renderer',JSON.stringify(report.renderer[device]));
@@ -107,6 +122,9 @@ try{
    });
    report.perf.push({device,rep,phase:rep?'warm':'cold',...result});console.log(phase,device,rep+'/'+reps,JSON.stringify(result));
   }
+  (report.photoFetch??={})[device]={failures:photoFailures,fallback:await p.evaluate(()=>document.querySelector('#allDiscsGallery').dataset.photoFallback||null)};
+  console.log(phase,device,'photo fetch',JSON.stringify(report.photoFetch[device]));
+  if(!before)report.checks['photoFetch_'+device]=!photoFailures.length&&!report.photoFetch[device].fallback;
   await c.close();
  }
  if(!before&&!process.env.GALLERY_FIXES_EVIDENCE_ONLY){

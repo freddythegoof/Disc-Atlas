@@ -3,7 +3,7 @@ import {catalogStampAsset,catalogStampPlacement,stampTexture} from './stamp.mjs'
 import {photoStampFor} from './photo-stamps.mjs';
 import {shapeForDisc,shapeFrame} from './shape.mjs';
 import {pageColor} from './clear.mjs';
-import {thumbnailLod} from './lod.mjs';
+import {LARGE_LODS,thumbnailLod} from './lod.mjs';
 
 const lists=new WeakMap();
 // Observe only the current rows. Hidden/offscreen rows neither initialize WebGL nor render a disc.
@@ -46,9 +46,14 @@ export function observeThumbnails(root,lookup,{personal=false}={}){
      // The canvas has at least the device pixels it is shown at (it spans the host by 1/fill), so neither the disc nor
      // its stamp is stretched by CSS afterwards; the stamp goes from its texture to that size in one smoothed step.
      const px=Math.max(entry.px,Math.ceil(size/entry.fill*art.dpr));
-     const canvas=document.createElement('canvas');canvas.width=canvas.height=px;
+     // A finished large image (the Gallery grid's) belongs to this card alone: it leaves the cache (atlas-art.mjs take), and
+     // at its own size the card shows that canvas rather than a second copy. Anything still loading stays cached for its redraw.
+     const done=LARGE_LODS[entry.lod]&&!entry.pending&&(!ink||ink.userData.stampAsset||ink.userData.stampFailed);
+     const source=done?art.take(entry):entry.canvas,own=done&&px===entry.px;
+     const canvas=own?source:document.createElement('canvas');
      const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
-     g.drawImage(entry.canvas,0,0,px,px);canvas.setAttribute('aria-hidden','true');
+     if(!own){canvas.width=canvas.height=px;g.drawImage(source,0,0,px,px);}
+     canvas.setAttribute('aria-hidden','true');
      if(ink?.userData.stampAsset){
       const {shape}=shapeForDisc({model:d.model3d,specs:d.specs,flight:d}),{Rs,R}=shapeFrame(shape);
       const placement=look?look.placement:catalogStampPlacement(d);
