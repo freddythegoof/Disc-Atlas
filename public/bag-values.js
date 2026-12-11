@@ -32,6 +32,10 @@ export function validateDiscDetails(data, disc, catalog, defaults = false) {
  // Only a clear copy has an opacity. null is today's clear look; an opaque copy always stores null.
  const finish_opacity=finish==='clear'?value.finish_opacity ?? null:null;
  if(!validOpacity(finish_opacity))throw new Error('Choose an opacity from 0 to 100.');
+ // An overmold's rim piece has its own (docs/overmold-dual-opacity.md): null follows the flight plate's finish_opacity, so a
+ // copy saved before the rim had its own slider keeps one value for both. Never stored on a one-piece mold or an opaque copy.
+ const rim_opacity=finish==='clear'&&isOvermold({...disc,record:disc.name})?value.rim_opacity ?? null:null;
+ if(!validOpacity(rim_opacity))throw new Error('Choose a rim opacity from 0 to 100.');
  // Per-disc stamp look (docs/stamp-look-extraction.md): null follows the Appearance setting.
  const stamp_ink=value.stamp_ink ?? null,stamp_finish=value.stamp_finish ?? null;
  if(stamp_ink!==null && !STAMP_INKS.includes(stamp_ink))throw new Error('Choose a stamp ink from the palette.');
@@ -41,7 +45,7 @@ export function validateDiscDetails(data, disc, catalog, defaults = false) {
  if(stability_bias!==null && !['more_stable','less_stable'].includes(stability_bias))throw new Error('Choose More stable, Less stable, or no stability note.');
  if(value.sort_order!==undefined && (!Number.isSafeInteger(value.sort_order)||value.sort_order<0))throw new Error('Disc order must be a nonnegative whole number.');
  const memorial=validateLostDetails(value);
- return {mold_id: disc.id, plastic: value.plastic.trim(), wear: value.wear, weight_g: value.weight_g, notes: value.notes?.trim() || null,color:color.toLowerCase(),rim_color:rim_color?.toLowerCase() ?? null,finish,finish_opacity,stamp_ink,stamp_finish,in_bag:memorial.status==='lost'?false:in_bag,pocket,stability_bias,...memorial};
+ return {mold_id: disc.id, plastic: value.plastic.trim(), wear: value.wear, weight_g: value.weight_g, notes: value.notes?.trim() || null,color:color.toLowerCase(),rim_color:rim_color?.toLowerCase() ?? null,finish,finish_opacity,rim_opacity,stamp_ink,stamp_finish,in_bag:memorial.status==='lost'?false:in_bag,pocket,stability_bias,...memorial};
 }
 export function validateLostDetails(data) {
  const status=data.status===undefined?'active':data.status;
@@ -173,8 +177,21 @@ export const FINISHES=['opaque','clear'];
 export const FINISH_OPACITY={today:30};
 export const validOpacity=value=>value===null||(Number.isInteger(value)&&value>=0&&value<=100);
 // The finish a copy is drawn in: at full opacity it is simply the opaque disc in its colour, everywhere. Its stored finish
-// stays clear, so its game asset (the stamp alone) and the sheet are unchanged.
-export const renderFinish=item=>item?.finish==='clear'&&item.finish_opacity===100?'opaque':item?.finish;
+// stays clear, so its game asset (the stamp alone) and the sheet are unchanged. An overmold is opaque only when its rim is
+// at 100 too (its own rim_opacity, or the plate's when it has none).
+export const renderFinish=item=>item?.finish==='clear'&&item.finish_opacity===100&&(item.rim_opacity ?? 100)===100?'opaque':item?.finish;
+// An overmold's rim opacity as drawn (docs/overmold-dual-opacity.md): its own rim_opacity, else the flight plate's
+// finish_opacity (a copy saved with one value draws both parts at it), else null, today's clear look. Renderers read it only
+// on overmold molds; a one-piece disc's band follows finish_opacity as before.
+export const rimOpacityOf=item=>item?.finish==='clear'?item.rim_opacity ?? item.finish_opacity ?? null:null;
+// Which parts of a copy are clear, for the renderers (disc3d/clear.mjs re-exports it). An overmold's flight plate and rim
+// piece each have an opacity: `opacity` the plate's (finish_opacity), `rimOpacity` the rim's as drawn (undefined follows the
+// plate, as a copy saved with one value does). Each part is clear plastic unless it is at 100, where it is the opaque
+// plastic. A one-piece disc is its plate (and any Halo band) alone, clear whenever its finish is, as before.
+export function clearSplit(finish,{overmold=false,opacity=null,rimOpacity}={}){
+ const clear=finish==='clear',rim=rimOpacity===undefined?opacity:rimOpacity;
+ return {plate:clear&&!(overmold&&opacity===100),rim:clear&&overmold&&rim!==100,opacity,rimOpacity:overmold?rim:null};
+}
 // A bag disc's own stamp ink and finish: the Appearance sheet's curated ids (display-palette.js STAMP_INKS and
 // STAMP_FINISHES, which a test holds equal), checked again by migration 0016.
 export const STAMP_INKS=['auto','black','white','gold','silver','copper','red','blue','green','violet','pink'];

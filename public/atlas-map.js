@@ -17,9 +17,9 @@ function photoMarkup(d,extra=''){
 // nothing (docs/clear-plastic-true-color.md). `stamp`: the copy's own stamp ink and finish, or nothing to follow
 // Appearance (docs/stamp-look-extraction.md). `opacity`: a clear copy's finish_opacity, or nothing (docs/clear-opacity.md).
 // `fuzed`: a FuZed copy's construction (disc3d/fuzed.mjs fuzedModel), or nothing.
-function thumbnailMarkup(d,color,rim,photoURL,band,model,finish,trueColor,stamp,opacity,fuzed){
+function thumbnailMarkup(d,color,rim,photoURL,band,model,finish,trueColor,stamp,opacity,fuzed,rimOpacity){
  const label=d?d.brand+' '+(d.catalogName||d.name):'Saved disc';
- return `<span class="disc-art clean-disc disc-thumbnail" data-disc-thumbnail="${esc(d?.id||'')}" data-plate-color="${esc(color)}" data-photo-url="${esc(photoURL||'')}" data-rim-color="${esc(rim||'')}"${band?` data-halo-band="${esc(band)}"`:''}${model?` data-halo-model="${esc(model)}"`:''}${fuzed?` data-fuzed="${esc(fuzed)}"`:''}${finish==='clear'?' data-finish="clear"':''}${finish==='clear'&&trueColor?` data-true-color="${esc(trueColor)}"`:''}${finish==='clear'&&opacity!=null?` data-opacity="${esc(opacity)}"`:''}${stamp?.ink?` data-stamp-ink="${esc(stamp.ink)}"`:''}${stamp?.finish?` data-stamp-finish="${esc(stamp.finish)}"`:''} style="--disc-color:${esc(color)}" role="img" aria-label="${esc(label)}"></span>`;
+ return `<span class="disc-art clean-disc disc-thumbnail" data-disc-thumbnail="${esc(d?.id||'')}" data-plate-color="${esc(color)}" data-photo-url="${esc(photoURL||'')}" data-rim-color="${esc(rim||'')}"${band?` data-halo-band="${esc(band)}"`:''}${model?` data-halo-model="${esc(model)}"`:''}${fuzed?` data-fuzed="${esc(fuzed)}"`:''}${finish==='clear'?' data-finish="clear"':''}${finish==='clear'&&trueColor?` data-true-color="${esc(trueColor)}"`:''}${finish==='clear'&&opacity!=null?` data-opacity="${esc(opacity)}"`:''}${finish==='clear'&&rimOpacity!==undefined&&(rimOpacity??null)!==(opacity??null)?` data-rim-opacity="${esc(rimOpacity??'')}"`:''}${stamp?.ink?` data-stamp-ink="${esc(stamp.ink)}"`:''}${stamp?.finish?` data-stamp-finish="${esc(stamp.finish)}"`:''} style="--disc-color:${esc(color)}" role="img" aria-label="${esc(label)}"></span>`;
 }
 function observeDiscThumbnails(root,lookup,options){
  if(window.ATLAS_3D_OFF)return;
@@ -528,7 +528,7 @@ function draw(){
  // An organic rest offset is the disc's own small toss, not a displacement worth a line.
  for(const g of mapClusters){if(!organicAtlas()&&!g.satellite&&g.members.includes(selected)&&Math.hypot(g.x-g.actualX,g.y-g.actualY)>13){ctx.strokeStyle=themePalette.grid;ctx.beginPath();ctx.moveTo(g.actualX,g.actualY);ctx.lineTo(g.x,g.y);ctx.stroke();}}
  updateSatelliteLabelSuppression();
- renderMarkers();drawSatelliteLeaders();drawCompareHighlights();setMapText($('#zoomLabel'),'Zoom '+zoom.toFixed(1)+'×');$('#empty').hidden=filtered.some(d=>d.speed!=null);setMapText($('#empty').firstChild,'No discs match these filters.');setMapText($('#emptyReset'),'Clear filters');
+ renderMarkers();drawSatelliteLeaders();drawCompareHighlights();setMapText($('#zoomLabel'),'Zoom '+zoom.toFixed(1)+'×');$('#empty').hidden=filtered.some(d=>d.speed!=null);setMapText($('#empty').firstChild,'No discs match these filters.');if(!$('#empty').hidden)setMapText($('#emptyReset'),collectionHides(true)?'Show everything':'Clear filters');
  setMapText($('#mapSummary'),`${mapClusters.length} flight ${mapClusters.length===1?'group':'groups'} · ${filtered.filter(d=>d.speed!=null).length} discs`);
  // Discs still waiting for their 3D render get another frame's budget.
  if(atlasArt&&mapClusters.length){artFirst=false;artDrawn=true;}
@@ -620,7 +620,7 @@ function photoDisc(d){
  const photoURL=window.BagApp?.mapPhotos?.().get(d.id),haloBand=photoURL?window.BagApp?.mapHaloBands?.().get(d.id):null,haloModel=haloBand?window.BagApp?.mapHaloModels?.().get(d.id):null,fuzed=window.BagApp?.mapFuzed?.().get(d.id)||null;
  // A clear copy (disc3d/clear.mjs) filters the map behind it, in its photo's true colour when it has one
  // (docs/clear-plastic-true-color.md).
- const clear=window.BagApp?.mapFinishes?.().get(d.id)==='clear'?{finish:'clear',page:mapPage(),trueColor:window.BagApp?.mapTrueColors?.().get(d.id)||null,opacity:window.BagApp?.mapOpacities?.().get(d.id)??null}:null;
+ const clear=window.BagApp?.mapFinishes?.().get(d.id)==='clear'?{finish:'clear',page:mapPage(),trueColor:window.BagApp?.mapTrueColors?.().get(d.id)||null,opacity:window.BagApp?.mapOpacities?.().get(d.id)??null,...window.BagApp?.mapRimOpacities?.().has(d.id)&&{rimOpacity:window.BagApp.mapRimOpacities().get(d.id)}}:null;
  // The player's own disc on their map wears their stamp appearance. A photo already carries its own stamp, unless its
  // owner switched it to the game-asset look (disc3d/photo-stamps.mjs): only then does atlas-art use the style.
  // The first copy's own stamp look wins there (docs/stamp-look-extraction.md).

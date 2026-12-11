@@ -1,6 +1,7 @@
 import {cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import './check-catalog-rights.mjs';
+import {buildCatalog, sitemapEntries} from '../workers/disc-pages.mjs';
 
 // Package only public assets and the atlas entry, never environment or server files.
 const output = new URL('../dist/workers-public/', import.meta.url);
@@ -9,6 +10,7 @@ mkdirSync(output, {recursive: true});
 cpSync(new URL('../public/', import.meta.url), output, {recursive: true});
 
 const origin = 'https://discatlas.net';
+const siteName = 'Disc Atlas';
 const atlas = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const catalog = atlas
  .replace('<body data-view="map">', '<body data-view="list">')
@@ -32,6 +34,7 @@ for (const {path, file, title, description, html} of pages) {
   `<meta name="description" content="${escapeHtml(description)}">`,
   `<link rel="canonical" href="${canonical}">`,
   `<meta property="og:title" content="${escapeHtml(title)}">`,
+  `<meta property="og:site_name" content="${siteName}">`,
   `<meta property="og:description" content="${escapeHtml(description)}">`,
   `<meta property="og:url" content="${canonical}">`,
   `<meta property="og:image" content="${origin}/art/disc-base.png">`,
@@ -41,21 +44,26 @@ for (const {path, file, title, description, html} of pages) {
  if (path === '/') {
   const site = {
    '@context': 'https://schema.org',
-   '@graph': ['WebSite', 'Organization'].map((type) => ({'@type': type, name: 'Disc Atlas', url: canonical})),
+   '@graph': ['WebSite', 'Organization'].map((type) => ({'@type': type, name: siteName, url: canonical})),
   };
   meta.push(`<script type="application/ld+json">${JSON.stringify(site)}</script>`);
  }
  const target = new URL(file, output);
- // Apply metadata to packaged HTML so approved legal source files stay byte-for-byte intact.
+ // Apply generated metadata when packaging the pages, alongside the approved legal copy.
  const source = html ?? readFileSync(target, 'utf8');
  const page = source
   .replace(/<title>[^<]*<\/title>/gi, '')
   .replace(/<meta\b[^>]*\bname=["'](?:robots|description)["'][^>]*>/gi, '')
+  .replace(/<meta\b[^>]*\bproperty=["']og:site_name["'][^>]*>/gi, '')
   .replace('</head>', `\n${meta.join('\n')}\n</head>`);
  writeFileSync(target, page);
 }
-const urls = pages.map(({path}) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
+// The Worker renders the disc pages from data.json at request time (workers/disc-pages.mjs); the
+// sitemap lists them too, from the same catalog index, so crawlers find every page from one file.
+const discCatalog = buildCatalog(JSON.parse(readFileSync(new URL('../public/data.json', import.meta.url), 'utf8')));
+const urls = [...pages.map(({path}) => `  <url><loc>${origin}${path}</loc></url>`), ...sitemapEntries(discCatalog)].join('\n');
 writeFileSync(new URL('sitemap.xml', output), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+console.log(`Disc pages: ${discCatalog.records.size} disc pages, ${discCatalog.brands.size} brand pages, 1 directory page (/discs), ${discCatalog.redirects.size} redirects`);
 
 for (const name of ['bag-plastics', 'bag-models']) {
  cpSync(new URL(`../source-data/${name}.json`, import.meta.url), new URL(`${name}.json`, output));

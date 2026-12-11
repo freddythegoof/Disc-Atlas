@@ -16,3 +16,4 @@ Disallow: /*?bag=1
 Disallow: /*?*&bag=1
 
 Sitemap: https://discatlas.net/sitemap.xml
+Sitemap: https://discatlas.net/sitemap-discs.xml

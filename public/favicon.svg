@@ -1,19 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-labelledby="da-submark-title da-submark-desc" class="da-submark">
-  <title id="da-submark-title">Disc Atlas — Sub-mark</title>
-  <desc id="da-submark-desc">Native 16px obsidian badge with the tilted four-dot disc, white rim and kinetic lime target.</desc>
-  <style>
-    .da-submark{--da-ink:#202731;--da-accent:#4d7c0f;--da-plate:#eef0f3;--da-axis:#687384}
-    @media(prefers-color-scheme:dark){.da-submark{--da-ink:#edf2fc;--da-accent:#b8ff00;--da-plate:#13161c;--da-axis:#94a3b8}}
-  </style>
-  <!-- Native 16px redraw. The supplied obsidian tile stays constant in every site theme. -->
-  <rect width="16" height="16" rx="3.5" fill="#0c0e11"/>
-  <g transform="translate(8 8) rotate(-22)" data-brand-disc="tilted">
-    <ellipse data-brand-rim="true" cx="0" cy="0" rx="5.3" ry="3.15" fill="#13161c" stroke="var(--da-badge-ink, #f1f5f9)" stroke-width="1"/>
-    <g fill="var(--da-badge-ink, #f8fafc)">
-      <ellipse data-brand-node="waypoint" cx="-2.15" cy="-.9" rx=".75" ry=".55"/>
-      <ellipse data-brand-node="waypoint" cx="2" cy="-.85" rx=".75" ry=".55"/>
-      <ellipse data-brand-node="waypoint" cx="-1.9" cy=".9" rx=".75" ry=".55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="da-favicon-title">
+  <title id="da-favicon-title">Disc Atlas</title>
+  <g transform="translate(32 32) scale(.0833) rotate(-22)" data-brand-disc="tilted">
+    <ellipse data-brand-rim="true" cx="0" cy="0" rx="340" ry="196" fill="#eef0f3" stroke="#1b2a4a" stroke-width="44"/>
+    <g fill="#1b2a4a">
+      <ellipse data-brand-node="waypoint" cx="-135" cy="-56" rx="38" ry="24"/>
+      <ellipse data-brand-node="waypoint" cx="125" cy="-52" rx="38" ry="24"/>
+      <ellipse data-brand-node="waypoint" cx="-120" cy="56" rx="38" ry="24"/>
     </g>
-    <ellipse data-brand-node="target" cx="2.05" cy=".8" rx="1.12" ry=".8" fill="var(--da-badge-accent, #b8ff00)"/>
+    <ellipse data-brand-node="target" cx="130" cy="50" rx="58" ry="38" fill="#4d7c0f"/>
   </g>
 </svg>
