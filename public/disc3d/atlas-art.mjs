@@ -34,7 +34,7 @@ import {parseHalo} from './halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from './halo-shader.mjs';
 import {FUZED_SAW,parseFuzed} from './fuzed.mjs';
 import {fuzedUniforms,setFuzed,patchFuzed,addFuzedCoord,disposeFuzed} from './fuzed-shader.mjs';
-import {isClear,clearTint,clearPart,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
+import {isClear,clearTint,clearSplit,clearPart,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
 // Levels of detail by size on screen (lod.mjs): the thresholds, and the hysteresis a moving camera needs.
 export {LODS,lodFor};
 
@@ -90,7 +90,8 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  const fuzedU=fuzedUniforms(),fuzedMaterial=patchFuzed(material(0x888888),fuzedU);
  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),plateMaterial);scene.add(mesh);
  // A clear copy (d.finish, disc3d/clear.mjs): the front wall filtering the page colour behind it (d.page, else the
- // page's own), with the same slope shading; an overmold's rim piece stays opaque.
+ // page's own), with the same slope shading. An overmold's rim piece has its own opacity (d.rimOpacity, undefined follows
+ // d.opacity; docs/overmold-dual-opacity.md): clear, it draws with clearBand's passes; at 100 (either part), opaque.
  const clearPlate=clearPart(()=>material(0x888888),{walls:1}),clearBand=clearPart(()=>material(0x444444),{walls:1,page:clearPlate.page}),clearHalo=clearPart(()=>patchHalo(material(0x444444),haloRim),{walls:1,page:clearPlate.page});
  const clearFuzed=clearPart(()=>patchFuzed(material(0x888888),fuzedU),{walls:1,page:clearPlate.page});
  const clearPaper=clearBackdrop(),none=new THREE.MeshBasicMaterial({visible:false}),clearList=clearMeshes(mesh.geometry,clearPaper,clearPlate);
@@ -137,7 +138,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  // A FuZed copy's photo stops at its saw ring and never takes a true colour (disc3d/fuzed.mjs).
  const fuzedOf=(d,s)=>!s.overmold&&!d.haloBand&&parseFuzed(d.fuzed)?d.fuzed.toLowerCase():null;
  const photoKeyOf=(d,s)=>{const {clear,tint,radius}=photoOptions(d,s);return d.photoURL+(clear?'|clear:'+(tint||''):'')+(radius?'|fuzed':'');};
- const photoOptions=(d,s)=>{const clear=isClear(d.finish),fuzed=!!fuzedOf(d,s);const t=clearTint(d.finish,'',d.trueColor,{overmold:s.overmold||fuzed});return {clear,tint:t.sampled?t.tint:null,radius:fuzed?FUZED_SAW.inner*s.shape.diameter/2:null};};
+ const photoOptions=(d,s)=>{const clear=clearSplit(d.finish,{overmold:s.overmold,opacity:d.opacity??null,rimOpacity:d.rimOpacity}).plate,fuzed=!!fuzedOf(d,s);const t=clearTint(d.finish,'',d.trueColor,{overmold:s.overmold||fuzed});return {clear,tint:t.sampled?t.tint:null,radius:fuzed?FUZED_SAW.inner*s.shape.diameter/2:null};};
  // `size`: the decoded photo's side. A large list thumbnail (lod.mjs LARGE_LODS) is drawn up to 448 px, so it decodes
  // a bigger copy than the atlas's discs need.
  const photoOf=(d,s,size=256)=>{
@@ -182,7 +183,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  const colorsOf=(s,color,rim,band,model,fuzed)=>s.overmold?overmoldColors(color,{rim:rim||(lightTheme()?undefined:'#ffffff')}):
   {plate:color,rim:band||'',...band&&parseHalo(model)&&{halo:model.toLowerCase()},...!band&&parseFuzed(fuzed)&&{fuzed:fuzed.toLowerCase()}};
  const keyOf=(d,lod,c,asset=null)=>d.id+'|'+lod+'|'+c.plate+'|'+c.rim+(c.halo?'|'+c.halo:'')+(c.fuzed?'|fz:'+c.fuzed:'')+'|'+(d.photoURL||'')+
-  (asset?'|stamp:'+asset+'|'+JSON.stringify(placementOf(d))+styleKey(d):'')+(isClear(d.finish)?'|clear:'+clearOf(d)+'|'+(d.trueColor||'')+(d.opacity==null?'':'|o:'+d.opacity):'');
+  (asset?'|stamp:'+asset+'|'+JSON.stringify(placementOf(d))+styleKey(d):'')+(isClear(d.finish)?'|clear:'+clearOf(d)+'|'+(d.trueColor||'')+(d.opacity==null?'':'|o:'+d.opacity)+(d.rimOpacity===undefined?'':'|r:'+d.rimOpacity):'');
  // A photo disc its owner switched to the game-asset look (photo-stamps.mjs) is drawn as a stamped disc: no photo,
  // its extracted stamp where stock art goes (markers from medium size up, as stock stamps are). A colour asset keeps its
  // own colours: its finish is a sheen (stamp.mjs colorStyle).
@@ -223,14 +224,16 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
   mesh.geometry=geometryOf(s,lod,false,null,split,!!c.halo,!!c.fuzed);mesh.material=split?[plateMaterial,band]:c.fuzed?fuzedMaterial:plateMaterial;
   if(c.fuzed){setFuzed(fuzedU,c.fuzed);fuzedMaterial.color.set(c.plate);}
   plateMaterial.color.set(c.plate);if(split)band.color.set(c.rim);if(c.halo)setHalo(haloRim,c.halo);
-  const clear=isClear(d.finish);
+  const opacity=d.opacity??null,parts=clearSplit(d.finish,{overmold:s.overmold,opacity,rimOpacity:d.rimOpacity}),clear=parts.plate||parts.rim;
   if(clear){
    // The plastic's true colour, when the copy has one (docs/clear-plastic-true-color.md).
-   const opacity=d.opacity??null,tint=clearTint(d.finish,c.plate,d.trueColor,{overmold:s.overmold||!!c.fuzed,opacity});
-   clearPaper.color.set(clearOf(d));clearPlate.page.value.copy(clearPaper.color);clearPlate.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});if(c.fuzed)clearFuzed.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});
-   const bandPart=c.halo?clearHalo:clearBand;if(split&&!s.overmold)bandPart.paint(c.rim,PLASTICS.premium,{opacity});
-   mesh.material=split?[none,s.overmold?rimMaterial:none]:none;
-   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const {kind}=m.userData.clearPass;m.material=split?[clearPlate.walls[0][kind],s.overmold?none:bandPart.walls[0][kind]]:(c.fuzed?clearFuzed:clearPlate).walls[0][kind];}});
+   const tint=clearTint(d.finish,c.plate,d.trueColor,{overmold:s.overmold||!!c.fuzed,opacity});
+   clearPaper.color.set(clearOf(d));clearPlate.page.value.copy(clearPaper.color);if(parts.plate)clearPlate.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});if(c.fuzed)clearFuzed.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});
+   // A one-piece disc's band at the plate's opacity, or an overmold's rim at its own.
+   const bandPart=c.halo?clearHalo:clearBand;if(split&&!s.overmold)bandPart.paint(c.rim,PLASTICS.premium,{opacity});if(parts.rim)clearBand.paint(c.rim,PLASTICS.premium,{opacity:parts.rimOpacity});
+   const plateGroup=parts.plate?none:plateMaterial;
+   mesh.material=split?[plateGroup,s.overmold?(parts.rim?none:rimMaterial):none]:none;
+   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const {kind}=m.userData.clearPass,plate=parts.plate?clearPlate.walls[0][kind]:none;m.material=split?[plate,s.overmold?(parts.rim?clearBand.walls[0][kind]:none):bandPart.walls[0][kind]]:c.fuzed?clearFuzed.walls[0][kind]:plate;}});
   }
   for(const m of clearList)m.visible=clear;
   stampMesh.renderOrder=clear?CLEAR_ORDER.printAbove:0;

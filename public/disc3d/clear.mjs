@@ -26,7 +26,9 @@
 // of the background through while the diffuse light it had taken away comes back, no extra pass, until only the plastic
 // lit as an opaque disc remains. A copy at 100 is not drawn here at all (bag-values.js renderFinish).
 import * as THREE from 'three';
-import {FINISH_OPACITY} from '../bag-values.js';
+import {FINISH_OPACITY,clearSplit} from '../bag-values.js';
+// Which parts of a copy are clear: an overmold's flight plate and rim piece each at their own opacity (bag-values.js).
+export {clearSplit};
 
 export const isClear=finish=>finish==='clear';
 // density: the exponent on the picked colour for one wall square on (.5: two walls make the picked colour).
@@ -203,20 +205,23 @@ export function clearMeshes(geometry,backdrop,part,{partsFor=null}={}){
 
 // A clear disc on a scene's own disc mesh (the bag, the racks): `mesh` keeps its opaque materials for everything else
 // that reads them (a hover glow, a photo's plastic) but its plate is hidden, and the passes draw as its children on the
-// geometry it wears. `plate` (and `band`, a Halo copy's) are clearParts with two walls; `overmold`: the rim piece stays
-// the mesh's own opaque material. walls(n) shows the back wall (2) or not (1, small renders); sync() follows a geometry
-// the mesh changed to. `page` is the plate's shared page uniform.
-export function clearRig(mesh,{plate,band=null,overmold=false}){
+// geometry it wears. `plate` (and `band`, a Halo copy's) are clearParts with two walls; `overmold`: the rim piece is the
+// mesh's own opaque material, unless `rim` (a clearPart: the rim's own opacity, docs/overmold-dual-opacity.md) draws it
+// clear. `plate` null: an overmold's flight plate at 100 stays the mesh's own opaque material, under a clear rim.
+// walls(n) shows the back wall (2) or not (1, small renders); sync() follows a geometry the mesh changed to. `page` is the
+// plate's shared page uniform.
+export function clearRig(mesh,{plate,band=null,overmold=false,rim=null}){
  const backdrop=clearBackdrop(),none=new THREE.MeshBasicMaterial({visible:false});
- const meshes=clearMeshes(mesh.geometry,backdrop,plate,{partsFor:(i,kind)=>overmold||band?[plate.walls[i][kind],overmold?none:band.walls[i][kind]]:plate.walls[i][kind]});
+ const second=overmold?rim:band,parts=[plate,second].filter(Boolean);
+ const meshes=clearMeshes(mesh.geometry,backdrop,parts[0],{partsFor:(i,kind)=>overmold||band?[plate?plate.walls[i][kind]:none,second?second.walls[i][kind]:none]:plate.walls[i][kind]});
  for(const m of meshes){m.matrixAutoUpdate=false;m.raycast=()=>{};mesh.add(m);}
- const hide=()=>{const list=[mesh.material].flat();list[0].visible=false;if(band)list[1].visible=false;};
+ const hide=()=>{const list=[mesh.material].flat();if(plate)list[0].visible=false;if(second)list[1].visible=false;};
  hide();
- const rig={meshes,backdrop,materials:[...plate.materials,...band?.materials??[]],
+ const rig={meshes,backdrop,materials:parts.flatMap(part=>part.materials),
   sync(){hide();for(const m of meshes)m.geometry=mesh.geometry;},
-  walls(n){meshes.forEach(m=>{if(/^clear-back-/.test(m.name))m.visible=n===2;});for(const part of [plate,band])if(part){part.drawn=n;part.apply();}},
-  page(color){backdrop.color.set(color);plate.page.value.copy(backdrop.color);if(band)band.page.value.copy(backdrop.color);},
-  dispose(){for(const m of meshes)mesh.remove(m);plate.dispose();band?.dispose();backdrop.dispose();none.dispose();}};
+  walls(n){meshes.forEach(m=>{if(/^clear-back-/.test(m.name))m.visible=n===2;});for(const part of parts){part.drawn=n;part.apply();}},
+  page(color){backdrop.color.set(color);for(const part of parts)part.page.value.copy(backdrop.color);},
+  dispose(){for(const m of meshes)mesh.remove(m);for(const part of parts)part.dispose();backdrop.dispose();none.dispose();}};
  rig.walls(1);
  return rig;
 }

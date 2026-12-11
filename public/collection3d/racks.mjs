@@ -13,7 +13,7 @@
 // bag's timing), wearing its generic name stamp; tapping it again, or empty space, puts it back. The pulled
 // disc and the hovered one carry a billboard name tag that stays readable while the racks turn.
 import {THREE,SceneView,discParts,discColors,discMaterial,discModel,paintClear,stampStyleKey,contactShadow,disposeObject,reduced,ease} from './stage.mjs';
-import {isClear,clearTint,clearPart,clearBackdrop,pageColor,CLEAR,CLEAR_ORDER} from '../disc3d/clear.mjs';
+import {isClear,clearTint,clearSplit,clearPart,clearBackdrop,pageColor,CLEAR,CLEAR_ORDER} from '../disc3d/clear.mjs';
 import {FINISH_OPACITY} from '../bag-values.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -141,20 +141,25 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
   shadow.scale.set(rowWidth(n)+.45,.75,1);
  }
  // `key`: the parts' key, with '|clear' for a batch of clear copies, '|clear:true' for clear copies with a true colour.
- // `opacity`: '|o:NN' after them, for a copy off today's.
- const batchKey=(entry,finish,trueColor,opacity)=>entry.key+(isClear(finish)?(clearTint(finish,'',trueColor,{overmold:entry.overmold}).sampled?'|clear:true':'|clear')+(opacity==null?'':'|o:'+opacity):'');
+ // `opacity`: '|o:NN' after them, for a copy off today's. An overmold's rim (docs/overmold-dual-opacity.md): '|r:NN' at its
+ // own opacity, '|r:' at today's.
+ const batchKey=(entry,finish,trueColor,opacity,rimOpacity)=>entry.key+(isClear(finish)?(clearTint(finish,'',trueColor,{overmold:entry.overmold}).sampled?'|clear:true':'|clear')+(opacity==null?'':'|o:'+opacity)+(entry.overmold?'|r:'+(rimOpacity??''):''):'');
  function dropBatch(batch){for(const mesh of [batch.plate,batch.rim,...batch.passes])if(mesh){discRoot.remove(mesh);mesh.dispose();}}
  function batchFor(entry,needed,key=entry.key){
   let batch=batches.get(key);
   if(batch&&batch.capacity>=needed)return batch;
-  const capacity=Math.max(4,2**Math.ceil(Math.log2(needed))),clear=key!==entry.key,off=/\|o:(\d+)$/.exec(key),part=clear?rackPart(key.includes('|clear:true'),off?Number(off[1]):null):null;
+  const capacity=Math.max(4,2**Math.ceil(Math.log2(needed))),clear=key!==entry.key,off=/\|o:(\d+)/.exec(key),rimOff=/\|r:(\d*)$/.exec(key);
+  // Which pieces are clear (disc3d/clear.mjs clearSplit): an overmold's flight plate or rim at 100 is the opaque plastic.
+  const plateOpacity=off?Number(off[1]):null,rimOpacity=rimOff?.[1]?Number(rimOff[1]):null;
+  const split=clearSplit(clear?'clear':'opaque',{overmold:entry.overmold,opacity:plateOpacity,rimOpacity});
+  const part=split.plate?rackPart(key.includes('|clear:true'),plateOpacity):null,rimPart=entry.overmold?split.rim?rackPart(false,rimOpacity):null:part;
   if(batch)dropBatch(batch);
   const make=(geometry,m=material)=>{const mesh=new THREE.InstancedMesh(geometry,m,capacity);mesh.castShadow=m.visible;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.userData.sharedGeometry=true;discRoot.add(mesh);return mesh;};
-  batch={entry,capacity,clear,plate:make(entry.plate,clear?hidden:material),rim:entry.rim?make(entry.rim,clear&&!entry.overmold?hidden:material):null,ids:[],passes:[]};
+  batch={entry,capacity,clear,plate:make(entry.plate,part?hidden:material),rim:entry.rim?make(entry.rim,rimPart?hidden:material):null,ids:[],passes:[]};
   // The passes share their piece's instance matrices and colours (synced in update; the backdrop and the front wall's depth
   // pre-pass take no colour). The pre-pass is made before the filter: at the same order and depth, it draws first.
-  if(clear)for(const piece of [batch.plate,!entry.overmold&&batch.rim].filter(Boolean))for(const [m,order] of [[rackBackdrop,CLEAR_ORDER.backdrop],[part.depth,CLEAR_ORDER.depth],[part.walls[0].filter,CLEAR_ORDER.front],[part.walls[0].shine,CLEAR_ORDER.front+.5]]){
-   const pass=make(piece.geometry,m);pass.castShadow=pass.receiveShadow=false;pass.renderOrder=order;pass.raycast=()=>{};pass.userData.piece=piece;pass.userData.tinted=m!==rackBackdrop&&m!==part.depth;batch.passes.push(pass);
+  for(const [piece,p] of [[batch.plate,part],[batch.rim,rimPart]])if(piece&&p)for(const [m,order] of [[rackBackdrop,CLEAR_ORDER.backdrop],[p.depth,CLEAR_ORDER.depth],[p.walls[0].filter,CLEAR_ORDER.front],[p.walls[0].shine,CLEAR_ORDER.front+.5]]){
+   const pass=make(piece.geometry,m);pass.castShadow=pass.receiveShadow=false;pass.renderOrder=order;pass.raycast=()=>{};pass.userData.piece=piece;pass.userData.tinted=m!==rackBackdrop&&m!==p.depth;batch.passes.push(pass);
   }
   batches.set(key,batch);return batch;
  }
@@ -183,7 +188,12 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
   for(const batch of batches.values())batch.ids=[];
   if(entries.some(e=>isClear(e.finish)))paintPage();
   const needs=new Map();
-  for(const e of entries){const entry=discParts(e.d,undefined,!!e.haloBand);e.parts=entry;e.opacity=isClear(e.finish)&&e.opacity!==FINISH_OPACITY.today?e.opacity??null:null;e.batch=batchKey(entry,e.finish,e.trueColor,e.opacity);needs.set(e.batch,(needs.get(e.batch)||0)+1);}
+  for(const e of entries){
+   const entry=discParts(e.d,undefined,!!e.haloBand),today=v=>isClear(e.finish)&&v!==FINISH_OPACITY.today?v??null:null;e.parts=entry;
+   // An overmold's rim at its own opacity, else the plate's (read before the plate's is normalised); today's is null.
+   e.rimOpacity=entry.overmold?today(e.rimOpacity!==undefined?e.rimOpacity:e.opacity):null;
+   e.opacity=today(e.opacity);e.batch=batchKey(entry,e.finish,e.trueColor,e.opacity,e.rimOpacity);needs.set(e.batch,(needs.get(e.batch)||0)+1);
+  }
   for(const [key,n] of needs)batchFor(entries.find(e=>e.batch===key).parts,n,key);
   entries.forEach((e,i)=>{
    const entry=e.parts,batch=batches.get(e.batch),place=restOf(i,entry);
@@ -192,7 +202,7 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
    // A new disc slides in from the front of its slot.
    if(!r){r={id:e.id,lift:0,liftGoal:0,current:animate?[target[0],target[1]+.03,target[2]+.36]:[...target]};records.set(e.id,r);r.fresh=animate;}
    const moved=r.to&&(r.to.some((v,k)=>Math.abs(v-target[k])>1e-6)||r.entry?.key!==entry.key);
-   Object.assign(r,{entry,batch:e.batch,finish:e.finish,opacity:e.opacity,trueColor:e.trueColor||null,stamp:e.stamp||null,name:e.name,d:e.d,photoURL:e.photoURL,haloModel:e.haloModel||null,fuzed:e.fuzed||null,index:batch.ids.length,rack:place.rack,slot:place.slot,bayX:place.bayX,to:target,colors:discColors(entry,e.color,e.rimColor,e.haloBand)});
+   Object.assign(r,{entry,batch:e.batch,finish:e.finish,opacity:e.opacity,rimOpacity:e.rimOpacity,trueColor:e.trueColor||null,stamp:e.stamp||null,name:e.name,d:e.d,photoURL:e.photoURL,haloModel:e.haloModel||null,fuzed:e.fuzed||null,index:batch.ids.length,rack:place.rack,slot:place.slot,bayX:place.bayX,to:target,colors:discColors(entry,e.color,e.rimColor,e.haloBand)});
    if(r.fresh||(moved&&animate)){r.from=[...r.current];r.t0=now;r.fresh=false;}else if(!r.t0)r.current=[...target];
    batch.ids.push(e.id);seen.add(e.id);
    batch.plate.setColorAt(r.index,color.set(clearTint(r.finish,r.colors.plate,r.trueColor,{overmold:r.entry.overmold,opacity:r.opacity}).wall));if(batch.rim)batch.rim.setColorAt(r.index,color.set(r.colors.rim));
@@ -217,8 +227,8 @@ export async function mountRacks(host,{onPick=()=>{},onHover=()=>{},onCamera=()=
  const pulledTarget=r=>{const s=pulledSpot(r.to,{bayX:r.bayX});return s;};
  function restyle(p,r){
   // A recolour or a new mold while out: rebuild the proxy in place.
-  const key=JSON.stringify([r.entry.key,r.colors,r.haloModel,r.fuzed,r.name,r.photoURL,stampStyleKey(),isClear(r.finish),r.opacity,r.trueColor,r.stamp]);if(p.key===key)return;
-  const next=discModel(r.d,{color:r.colors.plate,rimColor:r.colors.rim,haloBand:r.entry.band?r.colors.rim:null,haloModel:r.entry.band?r.haloModel:null,fuzed:r.fuzed,name:r.name,photoURL:r.photoURL,finish:r.finish,opacity:r.opacity,trueColor:r.trueColor,stampChoice:r.stamp,onChange:()=>view.request()});
+  const key=JSON.stringify([r.entry.key,r.colors,r.haloModel,r.fuzed,r.name,r.photoURL,stampStyleKey(),isClear(r.finish),r.opacity,r.rimOpacity,r.trueColor,r.stamp]);if(p.key===key)return;
+  const next=discModel(r.d,{color:r.colors.plate,rimColor:r.colors.rim,haloBand:r.entry.band?r.colors.rim:null,haloModel:r.entry.band?r.haloModel:null,fuzed:r.fuzed,name:r.name,photoURL:r.photoURL,finish:r.finish,opacity:r.opacity,rimOpacity:r.rimOpacity,trueColor:r.trueColor,stampChoice:r.stamp,onChange:()=>view.request()});
   paintClear(next,pageColor(host));
   if(p.proxy){next.position.copy(p.proxy.position);next.quaternion.copy(p.proxy.quaternion);discRoot.remove(p.proxy);disposeObject(p.proxy);}
   p.proxy=next;p.key=key;discRoot.add(next);

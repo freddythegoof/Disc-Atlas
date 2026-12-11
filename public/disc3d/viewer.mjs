@@ -25,7 +25,8 @@
 // photo stops at the saw ring's inner circle, so the ring is drawn whole. Not on an overmold mold.
 // Every other disc is one material, as before.
 // A clear copy (`finish` 'clear', docs/clear-plastic-discs.md) is see-through plastic that filters the page behind it by
-// its colour (clear.mjs): its plate and any Halo band, both walls, while an overmold's rim piece stays opaque plastic.
+// its colour (clear.mjs): its plate and any Halo band, both walls. `opacity` is the plate's (finish_opacity); an overmold's
+// rim piece takes `rimOpacity` (docs/overmold-dual-opacity.md; undefined follows `opacity`), and either part at 100 is opaque.
 // Clay (Prompt 4) is a shape-only inspect view: the same mesh in matte studio clay on a dark ground, the stamp
 // hidden, and the mold's cross-section drawn from the lathe's own points (profile.mjs) under the stage. It only
 // swaps materials and a backdrop class; the plastic materials are left untouched underneath, so turning it off
@@ -48,7 +49,7 @@ import {isOvermold,overmoldColors,bagRimColor,lightTheme} from './overmold.mjs';
 import {parseHalo} from './halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from './halo-shader.mjs';
 import {DETAIL,detailPixelRatio} from './quality.mjs';
-import {isClear,clearTint,clearPart,clearPage,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
+import {clearTint,clearSplit,clearPart,clearPage,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
 import {FUZED_SAW,parseFuzed} from './fuzed.mjs';
 import {fuzedUniforms,setFuzed,patchFuzed,addFuzedCoord,disposeFuzed} from './fuzed-shader.mjs';
 
@@ -145,15 +146,16 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
  const body=new THREE.Mesh(new THREE.BufferGeometry(),bodyMaterial),stamp=new THREE.Mesh(new THREE.BufferGeometry(),stampMaterial);
  discGroup.add(body,stamp);
  // Clear plastics (clear.mjs): the plate's, a band's and a Halo band's passes, both walls, and the page's colour behind
- // them; drawn by `clearList` on the body's geometry. `none` draws nothing: the body when it is clear (an overmold's rim
- // piece stays on the body, opaque), and the rim's group in the clear passes.
+ // them; drawn by `clearList` on the body's geometry. `none` draws nothing: a clear part's group on the body, and an opaque
+ // part's group in the clear passes. An overmold's rim piece has its own opacity (docs/overmold-dual-opacity.md): clear, it
+ // draws with `clearBand`'s passes (a one-piece disc's band and an overmold's rim never meet); at 100, opaque on the body.
  const page=clearPage(),clearPlate=clearPart(undefined,{page}),clearBand=clearPart(undefined,{page}),clearHalo=clearPart(()=>patchHalo(new THREE.MeshPhysicalMaterial(),haloRim),{page});
  const clearFuzed=clearPart(()=>patchFuzed(new THREE.MeshPhysicalMaterial(),fuzedU),{page});
  const backdrop=clearBackdrop(),none=new THREE.MeshBasicMaterial({visible:false});
  const clearList=clearMeshes(body.geometry,backdrop,clearPlate);
  for(const mesh of clearList){mesh.visible=false;discGroup.add(mesh);}
 
- const state={key:'',clear:false,centre:0,hand:'RHBH',tilt:0,flipped:false,spin:false,view:'angle',radius:10.6,frameRadius:FRAME_DIAMETER/2,source:'',overmold:false,colors:null,seamRadius:null,band:null,halo:null,fuzed:null,thickness:2,fit:40,props:null,frames:0,clay:false,shape:null,profile:null,profileWidth:0};
+ const state={key:'',clear:false,parts:{plate:false,rim:false},centre:0,hand:'RHBH',tilt:0,flipped:false,spin:false,view:'angle',radius:10.6,frameRadius:FRAME_DIAMETER/2,source:'',overmold:false,colors:null,seamRadius:null,band:null,halo:null,fuzed:null,thickness:2,fit:40,props:null,frames:0,clay:false,shape:null,profile:null,profileWidth:0};
  let photo=null;
  let frame=0,tween=null,flipTween=null,size={w:0,h:0},disposed=false,interacted=false;
  // The turntable: `level` 0–1 along its ease (speed is smoothstep(level) of full), `held` while a finger or the mouse
@@ -186,7 +188,7 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
    flipGroup.rotation.x=flipTween.from+(flipTween.to-flipTween.from)*ease(t);if(t<1)more=true;else flipTween=null;}
   if(!tween&&controls.update())more=true;
   if(turn(now))more=true;
-  if(state.clear)orderClear();
+  if(state.parts.plate)orderClear();
   renderer.render(scene,camera);state.frames++;
   if(more)request();
  }
@@ -348,26 +350,27 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
   // A personal stamp style only reaches here for the player's own disc; neutral views pass none. A colour asset keeps
   // its own colours: its finish is a sheen (stamp.mjs colorStyle).
   const style=photoURL?null:look?.color?colorStyle(props.stampStyle):props.stampStyle||null;
-  const clear=isClear(props.finish);
+  // Which parts are clear: the plate, and an overmold's rim piece at its own opacity (clear.mjs clearSplit). `clear`: any.
+  const opacity=props.opacity??null,parts=clearSplit(props.finish,{overmold,opacity,rimOpacity:props.rimOpacity}),clear=parts.plate||parts.rim;
   // The plastic's true colour (docs/clear-plastic-true-color.md): a clear copy's walls wear it, and its photo is retinted
   // toward it; an overmold's core keeps the plate colour.
   // A FuZed copy's photo shows its rim plastic in the band a true colour is read from, so it never takes one.
-  const opacity=props.opacity??null,tint=clearTint(props.finish,color,props.photo_true_color,{overmold:overmold||!!fuzed,opacity});
-  const key=JSON.stringify([shape,props.mold,color,props.plastic,colors,band,halo,fuzed,photoURL,asset,placement,style&&[style.inkId,style.finish.id],clear,tint.tint,clear?opacity:null]);
+  const tint=clearTint(props.finish,color,props.photo_true_color,{overmold:overmold||!!fuzed,opacity});
+  const key=JSON.stringify([shape,props.mold,color,props.plastic,colors,band,halo,fuzed,photoURL,asset,placement,style&&[style.inkId,style.finish.id],clear,tint.tint,clear?[opacity,parts.plate,parts.rim,parts.rimOpacity]:null]);
   if(props.hand&&props.hand!==state.hand)setHand(props.hand);
   // Keep override intent even when a newly chosen color equals the current theme default.
   if(key===state.key){state.props=props;return true;}
   const sourceOf=p=>JSON.stringify([p?.model,p?.specs,p?.flight]);
   const discChanged=state.props?.mold!==props.mold||sourceOf(state.props)!==sourceOf(props);
-  state.key=key;state.props=props;state.source=source;state.clear=clear;state.overmold=overmold;state.colors=colors;state.band=band;state.halo=halo;state.fuzed=fuzed;
+  state.key=key;state.props=props;state.source=source;state.clear=clear;state.parts=parts;state.overmold=overmold;state.colors=colors;state.band=band;state.halo=halo;state.fuzed=fuzed;
   photo?.userData.disposePhoto();if(photo)discGroup.remove(photo);photo=null;
   build(shape,props.mold,color,overmold,asset,placement,band,halo,style);
   bodyMaterial.color.set(color);Object.assign(bodyMaterial,plastic);bodyMaterial.needsUpdate=true;
   if(fuzed){setFuzed(fuzedU,fuzed);fuzedMaterial.color.set(color);Object.assign(fuzedMaterial,plastic);fuzedMaterial.needsUpdate=true;if(clear)clearFuzed.paint(tint.wall,plastic,{exponent:tint.exponent,opacity});}
-  if(clear){clearPlate.paint(tint.wall,plastic,{exponent:tint.exponent,opacity});if(band){clearBand.paint(band,plastic,{opacity});clearHalo.paint(band,plastic,{opacity});}repaintBackdrop();}
+  if(clear){if(parts.plate)clearPlate.paint(tint.wall,plastic,{exponent:tint.exponent,opacity});if(band){clearBand.paint(band,plastic,{opacity});clearHalo.paint(band,plastic,{opacity});}if(parts.rim)clearBand.paint(colors.rim,plastic,{opacity:parts.rimOpacity});repaintBackdrop();}
   // The photo wears the plate's own plastic, so the scene shades it like the disc around it. On a clear copy it ends at
   // its own plate edge, and takes the plastic's true colour when the copy has one (photo.mjs).
-  if(photoURL){photo=photoSurface(shape,photoURL,{overmold,lathe:state.lathe,like:bodyMaterial,relief:true,clear,radius:fuzed?FUZED_SAW.inner*shape.diameter/2:null,tint:tint.sampled?tint.tint:null,onChange:()=>{applyMaterials();request();}});discGroup.add(photo);}
+  if(photoURL){photo=photoSurface(shape,photoURL,{overmold,lathe:state.lathe,like:bodyMaterial,relief:true,clear:parts.plate,radius:fuzed?FUZED_SAW.inner*shape.diameter/2:null,tint:tint.sampled?tint.tint:null,onChange:()=>{applyMaterials();request();}});discGroup.add(photo);}
   if(overmold||band){rimMaterial.color.set(overmold?colors.rim:band);Object.assign(rimMaterial,plastic);rimMaterial.needsUpdate=true;}
   if(halo){setHalo(haloRim,halo);haloRimMaterial.color.set(band);Object.assign(haloRimMaterial,plastic);haloRimMaterial.needsUpdate=true;}
   // A new disc starts face up in the 3/4 view; a recolour of the same disc keeps the reader's view.
@@ -383,14 +386,17 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
  // Which materials the mesh wears: the plastic ones, or clay. Neither set is modified by the other.
  function applyMaterials(overmold=state.overmold,band=state.band,halo=state.halo){
   const clear=state.clear&&!state.clay;
-  body.material=state.clay?(overmold?[clayMaterial,clayRimMaterial]:clayMaterial):clear?(overmold?[none,rimMaterial]:none):(overmold||band?[bodyMaterial,halo?haloRimMaterial:rimMaterial]:state.fuzed?fuzedMaterial:bodyMaterial);
-  // The clear passes after the backdrop: the plate's, with the band's in its group (an overmold's opaque rim: none).
+  const {plate:plateClear,rim:rimClear}=state.parts;
+  body.material=state.clay?(overmold?[clayMaterial,clayRimMaterial]:clayMaterial):clear?(overmold?[plateClear?none:bodyMaterial,rimClear?none:rimMaterial]:none):(overmold||band?[bodyMaterial,halo?haloRimMaterial:rimMaterial]:state.fuzed?fuzedMaterial:bodyMaterial);
+  // The clear passes after the backdrop: the plate's, with the band's in its group, or an overmold's rim at its own
+  // opacity (an opaque part: none).
   clearList.forEach((mesh,i)=>{
    mesh.visible=clear;if(!clear||!i)return;
-   const {wall,kind}=mesh.userData.clearPass,plate=clearPlate.walls[wall][kind];
-   mesh.material=overmold?[plate,none]:band?[plate,(halo?clearHalo:clearBand).walls[wall][kind]]:state.fuzed?clearFuzed.walls[wall][kind]:plate;
+   const {wall,kind}=mesh.userData.clearPass,plate=plateClear?clearPlate.walls[wall][kind]:none;
+   mesh.material=overmold?[plate,rimClear?clearBand.walls[wall][kind]:none]:band?[plate,(halo?clearHalo:clearBand).walls[wall][kind]]:state.fuzed?clearFuzed.walls[wall][kind]:plate;
   });
-  if(!state.clear){stamp.renderOrder=0;if(photo)photo.renderOrder=0;printSide(THREE.FrontSide);}
+  // The print lies on the plate: it is ordered through the walls only when the plate is clear.
+  if(!state.parts.plate){stamp.renderOrder=0;if(photo)photo.renderOrder=0;printSide(THREE.FrontSide);}
   stamp.visible=!state.clay&&!photo?.userData.photoReady;
   if(photo)photo.visible=!state.clay&&!!photo.userData.photoReady;
  }
