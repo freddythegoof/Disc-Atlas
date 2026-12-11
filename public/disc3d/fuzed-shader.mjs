@@ -114,8 +114,8 @@ float clearFragmentSolid=0.;
 // negative with the same slope, so even the blade's centre line is outside it there (no half-pixel seam).
 float fuzedBlade(float r,float a){
  float h=(r-${f(FUZED_SAW.tip)})/${f(1-FUZED_SAW.tip)},k=clamp(h,0.,1.);
- float w=h>0.?${f(FUZED_SAW.edge)}*pow(k,${f(FUZED_SAW.taper)}):${f(FUZED_SAW.edge)}*h;
- float u=a/6.2831853*${f(FUZED_SAW.teeth)}-${f(FUZED_SAW.lean)}*pow(1.-k,${f(FUZED_SAW.bend)});
+ float w=h>0.?${f(FUZED_SAW.edge)}*sqrt(k*(2.-k)):${f(FUZED_SAW.edge)}*h;
+ float u=a/6.2831853*${f(FUZED_SAW.teeth)}-(${f(FUZED_SAW.lean)})*pow(1.-k,${f(FUZED_SAW.bend)});
  return .5*w-abs(u-floor(u+.5));
 }
 `;

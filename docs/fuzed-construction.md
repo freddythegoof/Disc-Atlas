@@ -15,7 +15,7 @@ off, and the inclusions were far too sparse. See "Change request mdrosd" below.
 - **The Buzzzsaw pattern is a material boundary, not geometry.** The mold's lathe is unchanged; no teeth are cut into the mesh
   and no Buzzz profile is borrowed. At radius `r` (share of R) and angle `a` in the disc's own frame, the rim plastic fills a
   ring from one smooth inner circle out to the disc's edge. Cut into it from the edge are 32 slender curved blades of the base
-  plastic. Each blade is widest where it meets the edge and tapers inward to a point, and all of them lean the same way. There
+  plastic. Each blade is widest where it meets the edge and closes inward to a round tip, a curved sickle, and all of them lean the same way. There
   is no lip of base plastic outside them: between the blades the rim plastic runs to the edge. `sawMask(r, a)` is the
   definition, and `bladeAt(r)` gives a blade's width and centre line at a radius. The shader (`fuzed-shader.mjs`) evaluates the same function per fragment, antialiased by
   its own screen derivative. The tooth count is whole, so the pattern closes on itself with no seam.
@@ -27,7 +27,7 @@ off, and the inclusions were far too sparse. See "Change request mdrosd" below.
 - **Jawbreaker is an inclusion layer.** It is not stamp ink, glitter or confetti, and has no flake sparkle. Long, thin marbled
   streaks run over the whole plate, each swelling from a fine thread to its full width and back, with a faint blurred wisp
   around it. They follow one smooth swirling flow field, so neighbouring streaks run together like marbling. A few small
-  flecks sit between them. The palette is the brief's. About a fifth of the plate is coloured (the browser suite reads 21.5%
+  flecks sit between them. The palette is the brief's. About a fifth of the plate is coloured (the browser suite reads 24.3%
   for the test copy; the review asked for 15-25%). They sit in the base plastic only, so the rim plastic hides them and they
   show in the blades. They are drawn once per copy into a 512 px top-down texture, cached by seed. Both walls of a clear disc sample it at the same place, so
   the far wall's marks show through the near one with the disc's thickness between them, which gives a little depth.
@@ -86,9 +86,9 @@ width, taper and lean are set by eye to the review's description.
 | Ring's inner circle | 0.82 R | the review ("about 0.82 R") |
 | Blade tips | 0.89 R | the review ("around 0.88-0.90 R") |
 | Rim plastic outside the blades | solid to the edge, no clear lip | the review |
-| Blade width at the edge | 0.34 of a period (about 0.067 R) | by eye, "slender" |
-| Taper | width grows as h^0.75 from the tip (h = 0) to the edge (h = 1) | by eye, "widest at the edge and taper inward" |
-| Lean | the tip sits 0.5 of a period round from where the blade meets the edge, curving as (1 - h)^1.6 | by eye, "lean them all the same way" |
+| Blade width at the edge | 0.5 of a period (about 0.098 R) | by eye, review v2 ("about half a period") |
+| Tip | width sqrt(k(2-k)) of the edge width, k from the tip (0) to the edge (1): a round cap | review v2 ("rounded tips") |
+| Lean | the tip sits 0.5 of a period round from where the blade meets the edge, in the -0.5 sign (toward increasing angle as the review unwraps it), curving as (1 - k)^2.2 | review v2 (direction, curvature) |
 | Direction | the tips sit toward increasing angle (atan2(z, x) in the lathe's frame) | unmeasured |
 | Rim plastic solidity on a clear copy | 0.9 | unmeasured |
 | Illustration default rim | `#ebcf01` | the review's suggestion (was `#e4ef1c`) |
@@ -127,7 +127,7 @@ What changed after the visual review against real Worlds Jawbreaker Z FuZed Rapt
 2. **32 blades**, not 18.
 3. **Radii.** The inner circle moved from 0.74 R to 0.82 R. The blade tips sit at 0.89 R.
 4. **Jawbreaker.** The first build coloured about 0.3% of the plate with sparse flecks and ribbons near the rim. Now long
-   wispy marbled streaks run over the whole plate, and the browser suite reads 21.5% of the plate coloured for its test copy.
+   wispy marbled streaks run over the whole plate, and the browser suite reads 24.3% of the plate coloured for its test copy (review v2 asked 17-25%; the review measured 11% on the v1 render with its own method, not re-measured on v2).
    The rim plastic now hides the inclusions.
 5. **Rim default** is `#ebcf01`, the review's suggestion. It is a warmer, less green yellow than `#e4ef1c`.
 

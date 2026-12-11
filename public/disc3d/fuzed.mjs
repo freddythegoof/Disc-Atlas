@@ -32,12 +32,14 @@ export const hasInclusions=plastic=>isFuzed(plastic)&&/\bjawbreaker\b/.test(norm
 // Jawbreaker Z FuZed Raptor photos (change request mdrosd): 32 blades, the inner circle near 0.82 R, blade tips near
 // 0.88-0.90 R. The blades' width, taper and lean are set by eye to that description, not measured
 // (docs/fuzed-construction.md, "Measurements").
-//  teeth: blades around the disc. inner: the ring's smooth inner circle. tip: where a blade's point sits. edge: a
-//  blade's width where it meets the edge, as a share of a period. taper: how its width falls toward the tip (width ∝
-//  h^taper, h from 0 at the tip to 1 at the edge). lean: how far round (in periods) a blade's tip sits from where it
-//  meets the edge, growing as (1-h)^bend toward the tip, so each blade curves. rimSolid: how much of what lies behind
-//  the rim plastic it hides (1: opaque) on a clear copy.
-export const FUZED_SAW=Object.freeze({teeth:32,inner:.82,tip:.89,edge:.34,taper:.75,lean:.5,bend:1.6,rimSolid:.9});
+//  teeth: blades around the disc. inner: the ring's smooth inner circle. tip: where a blade's rounded tip sits. edge: a
+//  blade's width where it meets the edge, as a share of a period (round 2: 0.5, was 0.34). Its width falls toward the
+//  tip as a circular cap, sqrt(k(2-k)) with k from 0 at the tip to 1 at the edge, so the tip is round, not a needle.
+//  lean: how far round (in periods) a blade's centre line sits at the tip, from where it meets the edge (sign: the
+//  direction of lean; round 2 flipped it to -0.5 so tips point toward increasing angle as the review's unwrap reads
+//  them). The offset grows as (1-k)^bend toward the tip, so each blade curves like a sickle (bend round 2: 2.2, was 1.6).
+//  rimSolid: how much of what lies behind the rim plastic it hides (1: opaque) on a clear copy.
+export const FUZED_SAW=Object.freeze({teeth:32,inner:.82,tip:.89,edge:.5,lean:-.5,bend:2.2,rimSolid:.9});
 // An illustration default for the rim plastic when the copy has neither a picked rim colour nor a photo sample: the
 // yellow of the Worlds Jawbreaker Z FuZed run (the review's suggestion), editable like the plastics' own defaults.
 export const FUZED_DEFAULT_RIM='#ebcf01';
@@ -46,7 +48,7 @@ export const FUZED_DEFAULT_RIM='#ebcf01';
 // 0 inward of the tip); centre, how far round its centre line sits (periods, from where it meets the edge).
 export function bladeAt(r,saw=FUZED_SAW){
  const h=(r-saw.tip)/(1-saw.tip),k=Math.min(Math.max(h,0),1);
- return {h,width:h<=0?0:saw.edge*Math.pow(k,saw.taper),centre:saw.lean*Math.pow(1-k,saw.bend)};
+ return {h,width:h<=0?0:saw.edge*Math.sqrt(k*(2-k)),centre:saw.lean*Math.pow(1-k,saw.bend)};
 }
 // Whether the rim plastic is at radius `r` (a share of R) and angle `a` (radians, in the disc's own frame): 1 or 0.
 export function sawMask(r,a,saw=FUZED_SAW){
@@ -85,7 +87,7 @@ export function parseFuzed(value){
 // field over the whole plate, so neighbouring streaks run together like marbling; a soft wisp is drawn around each
 // (fuzed-shader.mjs). A few small flecks between them. The palette is the brief's.
 export const JAWBREAKER_PALETTE=Object.freeze(['#e8336b','#d61f3c','#22c3e6','#1c2f8f','#2457d6','#f4f4f0','#f2e21b']);
-export const JAWBREAKER=Object.freeze({streaks:110,flecks:40,alpha:.8,wisp:.2,step:.012});
+export const JAWBREAKER=Object.freeze({streaks:110,flecks:40,alpha:.85,wisp:.2,step:.012});
 function prng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 // The flow field: a base direction bent by three seeded waves, so streaks swirl but stay locally parallel.
 function flowField(rand){
@@ -98,7 +100,7 @@ export function inclusionMarks(seed,{streaks=JAWBREAKER.streaks,flecks=JAWBREAKE
  const angle=flowField(rand),step=JAWBREAKER.step,limit=.985;
  for(let i=0;i<streaks;i++){
   // Area-uniform starts over the whole plate; traced both ways along the field, stopping at the edge.
-  const r0=.97*Math.sqrt(rand()),a0=rand()*Math.PI*2,length=.2+.5*rand(),width=.004+.016*Math.pow(rand(),1.6);
+  const r0=.97*Math.sqrt(rand()),a0=rand()*Math.PI*2,length=.2+.5*rand(),width=.005+.016*Math.pow(rand(),1.4);
   const trace=dir=>{const out=[];let x=r0*Math.cos(a0),y=r0*Math.sin(a0);for(let s=0;s<length/2;s+=step){const t=angle(x,y);x+=dir*step*Math.cos(t);y+=dir*step*Math.sin(t);if(Math.hypot(x,y)>limit)break;out.push([round4(x),round4(y)]);}return out;};
   const points=[...trace(-1).reverse(),[round4(r0*Math.cos(a0)),round4(r0*Math.sin(a0))],...trace(1)];
   if(points.length<3)continue;
