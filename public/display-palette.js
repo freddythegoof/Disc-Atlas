@@ -16,6 +16,9 @@
   // `classic` is today's Okabe-Ito value, exactly. The last swatch in each row is a neutral gray, marked
   // 'neutral' (docs/more-packs.md): one step of a lightness ladder, Driver darkest to Putter lightest, at the
   // same L range and dark lift, placed so every combination still keeps the classes apart.
+  // The swatches marked with a pack id (docs/bottom-row-packs-variety.md) were added for that bottom-row pack and leave
+  // the row's hue sector where the pack demands it. Their dark value is the pack's Black anchor exactly; the light value
+  // (Light, Paper) is the anchor deepened at the same hue into the light band (L .43–.75, C .045–.21).
   const SWATCHES = {
     distance: [
       ['classic', 'Orange', '#ce8a00', '#e6a139'],
@@ -26,6 +29,10 @@
       ['coral', 'Coral', '#e2856c', '#f6987e'],
       ['sand', 'Sand', '#ba986e', '#cdaa80'],
       ['rust', 'Rust', '#ab5d2b', '#bf6e3e'],
+      ['volt', 'Volt', '#c1b102', '#ffea00', 'neon'],
+      ['peach', 'Peach', '#d9a16c', '#ffd0a6', 'pastel'],
+      ['barn', 'Barn red', '#9e2518', '#b33a2b', 'vintage'],
+      ['ruby', 'Ruby', '#bf0136', '#d0003c', 'jewel'],
       ['graphite', 'Graphite', '#515151', '#5c5c5c', 'neutral']
     ],
     fairway: [
@@ -37,6 +44,10 @@
       ['navy', 'Navy', '#1c548d', '#255d96'],
       ['steel', 'Steel', '#627e96', '#6a87a0'],
       ['cornflower', 'Cornflower', '#6782ce', '#708bd8'],
+      ['cyan', 'Cyan', '#07c3da', '#00e5ff', 'neon'],
+      ['powder', 'Powder', '#78b5e5', '#a8d8ff', 'pastel'],
+      ['slate', 'Slate', '#2d5a6c', '#3e6b7e', 'vintage'],
+      ['sapphire', 'Sapphire', '#0055cb', '#0b5ed7', 'jewel'],
       ['pewter', 'Pewter', '#6f6f6f', '#7a7a7a', 'neutral']
     ],
     mid: [
@@ -48,6 +59,9 @@
       ['pine', 'Pine', '#237356', '#388567'],
       ['sage', 'Sage', '#789d7f', '#8ab091'],
       ['lime', 'Lime', '#86bf3c', '#99d352'],
+      ['spring', 'Spring', '#01d06b', '#00ff85', 'neon'],
+      ['seafoam', 'Seafoam', '#7ac096', '#b4ebc8', 'pastel'],
+      ['olive', 'Olive', '#696c35', '#7a7e46', 'vintage'],
       ['ash', 'Ash', '#929292', '#a4a4a4', 'neutral']
     ],
     putter: [
@@ -59,6 +73,10 @@
       ['raspberry', 'Raspberry', '#ba4374', '#ce5686'],
       ['mauve', 'Mauve', '#9f7892', '#b28aa4'],
       ['magenta', 'Magenta', '#c841a5', '#dd56b8'],
+      ['fuchsia', 'Fuchsia', '#da49b1', '#ff00c8', 'neon'],
+      ['lilac', 'Lilac', '#ba9ee7', '#d9c2ff', 'pastel'],
+      ['mustard', 'Mustard', '#c5912a', '#d9a441', 'vintage'],
+      ['amethyst', 'Amethyst', '#6a15aa', '#7b2cbf', 'jewel'],
       ['pearl', 'Pearl', '#b2b2b2', '#c5c5c5', 'neutral']
     ]
   };
@@ -89,7 +107,15 @@
       {lime: '#f8c20d', soft: '#281f07', fill: '#f8c20d', ink: '#261b01', dd: '#f1bc0c'}],
     ['silver', 'Silver', '#c5cbd2',
       {lime: '#575b60', soft: '#f1f2f4', selected: '#e9eaec', fill: '#c5cbd2', ink: '#1c1d1e', edge: '#8d9399', dd: '#575b60'},
-      {lime: '#c5cbd2', soft: '#1f2122', fill: '#c5cbd2', ink: '#1c1d1e', dd: '#bec5cc'}]
+      {lime: '#c5cbd2', soft: '#1f2122', fill: '#c5cbd2', ink: '#1c1d1e', dd: '#bec5cc'}],
+    // Added for the bottom-row packs (docs/bottom-row-packs-variety.md): the fill is the pack's Black anchor exactly, and
+    // the rest of the family follows the pattern above at the anchor's hue (ink L .47, tint L .96 / .25, edge L .66).
+    ['blaze', 'Blaze', '#ff5c00',
+      {lime: '#9a3501', soft: '#ffeee8', selected: '#fce5dd', fill: '#ff5c00', ink: '#301409', edge: '#f35700', dd: '#9a3501'},
+      {lime: '#ff5c00', soft: '#311a11', fill: '#ff5c00', ink: '#301409', dd: '#f55903'}],
+    ['parchment', 'Parchment', '#e8dcc3',
+      {lime: '#695937', soft: '#f4f2ed', selected: '#eeeae2', fill: '#e8dcc3', ink: '#211c12', edge: '#a49064', dd: '#695937'},
+      {lime: '#e8dcc3', soft: '#242018', fill: '#e8dcc3', ink: '#211c12', dd: '#e1d5bd'}]
   ];
   // Where the accent setting reaches: the top bar (the page's header with its nav and site menu,
   // docs/accent-follows-appearance.md), My Bag (with its docked My Map), the bag's own sheets and menus, and in the
@@ -127,20 +153,22 @@
     ['field', 'Field', {distance: 'rust', fairway: 'steel', mid: 'moss', putter: 'mauve'}, 'gold', false],
     ['floodlight', 'Floodlight', {distance: 'ember', fairway: 'glacier', mid: 'lime', putter: 'violet'}, 'violet', true]
   ];
-  // The second row (docs/more-packs.md): looks chosen for variety, not held to the colorblind floor. The label
-  // law is the same: a pack carries it only if it measures over the floor, as Grayscale and Jewel do.
+  // The second row (docs/more-packs.md, recolored in docs/bottom-row-packs-variety.md): four looks chosen for variety,
+  // each from its own swatches, not held to the colorblind floor. The label law is the same: a pack carries it only if
+  // it measures over the floor, and none of these does. Grayscale left the packs; its grays stay in the rows.
+  // The last tile of this row is "+ Your pack" (the Appearance sheet's builder, PERSONAL below).
   const MORE_PACKS = [
-    ['grayscale', 'Grayscale', {distance: 'graphite', fairway: 'pewter', mid: 'ash', putter: 'pearl'}, 'silver', true],
-    ['neon', 'Neon', {distance: 'tangerine', fairway: 'sky', mid: 'lime', putter: 'magenta'}, 'mint', false],
-    ['pastel', 'Pastel', {distance: 'coral', fairway: 'glacier', mid: 'jade', putter: 'lavender'}, 'pink', false],
-    ['vintage', 'Vintage', {distance: 'sand', fairway: 'ocean', mid: 'sage', putter: 'mauve'}, 'coral', false],
-    ['jewel', 'Jewel', {distance: 'brick', fairway: 'cobalt', mid: 'pine', putter: 'plum'}, 'gold', true]
+    ['neon', 'Neon', {distance: 'volt', fairway: 'cyan', mid: 'spring', putter: 'fuchsia'}, 'blaze', false],
+    ['pastel', 'Pastel', {distance: 'peach', fairway: 'powder', mid: 'seafoam', putter: 'lilac'}, 'pink', false],
+    ['vintage', 'Vintage', {distance: 'barn', fairway: 'slate', mid: 'olive', putter: 'mustard'}, 'parchment', false],
+    ['jewel', 'Jewel', {distance: 'ruby', fairway: 'sapphire', mid: 'classic', putter: 'amethyst'}, 'gold', false]
   ];
 
   const freeze = value => Object.freeze(value);
   const catalog = freeze({
+    // `neutral` marks the grays; `pack` names the bottom-row pack a swatch was added for (any tweak may still use it).
     classes: freeze(CLASSES.map(([key, label]) => freeze({key, label, swatches: freeze(SWATCHES[key].map(([id, name, light, dark, kind]) =>
-      freeze({id, label: name, light, dark, ...kind === 'neutral' && {neutral: true}})))}))),
+      freeze({id, label: name, light, dark, ...kind === 'neutral' ? {neutral: true} : kind && {pack: kind}})))}))),
     accents: freeze(ACCENTS.map(([id, label, chip, light, dark]) => freeze({id, label, chip, light: light && freeze({...light}), dark: dark && freeze({...dark})}))),
     // `row` is the sheet row a pack sits in: 1 for the original five, 2 for the variety row.
     packs: freeze([...PACKS.map(pack => [...pack, 1]), ...MORE_PACKS.map(pack => [...pack, 2])].map(([id, label, classes, accent, colorblindSafe, row]) =>
@@ -226,12 +254,92 @@
   function toneOf(theme = document.documentElement.dataset.theme) { return TONES[theme] || 'light'; }
   function classColor(key, theme) { return swatchOf(key, prefs.classes[key])?.[toneOf(theme)]; }
 
+  // Personal packs (docs/bottom-row-packs-variety.md), built in the Appearance sheet. Each of the five slots names the
+  // curated pack it takes that slot's color from, never a color: a slot can hold only that slot's colors from the
+  // curated packs, and theme variants (and any later recolor of a curated pack) flow through. Applying one writes the
+  // same setting as any pack, so the setting's stored shape never changes. Per browser, under their own key; nothing is
+  // written until the first pack is saved. A personal pack never carries the colorblind-safe label.
+  const MINE_KEY = 'disc-atlas-packs', MINE_NAME = 'My pack', NAME_MAX = 32;
+  const SLOTS = [...CLASSES.map(([key]) => key), 'accent'];
+  const packOf = id => catalog.packs.find(p => p.id === id);
+  const slotValue = (slot, source) => slot === 'accent' ? packOf(source).accent : packOf(source).classes[slot];
+  const cleanName = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX) : '';
+  // Anything unknown falls back like the setting does: a slot that names no curated pack takes Classic's.
+  function normalizeMine(raw) {
+    const out = {packs: [], applied: null};
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.packs)) return out;
+    for (const p of raw.packs) {
+      if (!p || typeof p.id !== 'string' || !/^p[a-z0-9]{1,24}$/.test(p.id) || out.packs.some(q => q.id === p.id)) continue;
+      out.packs.push({id: p.id, name: cleanName(p.name) || MINE_NAME, slots: Object.fromEntries(SLOTS.map(slot => [slot, packOf(p.slots?.[slot]) ? p.slots[slot] : 'classic']))});
+    }
+    if (out.packs.some(p => p.id === raw.applied)) out.applied = raw.applied;
+    return out;
+  }
+  let mine = {packs: [], applied: null};
+  try { mine = normalizeMine(JSON.parse(localStorage.getItem(MINE_KEY) || 'null')); } catch { /* Storage may be disabled. */ }
+  const resolve = slots => ({classes: Object.fromEntries(CLASSES.map(([key]) => [key, slotValue(key, slots[key])])), accent: slotValue('accent', slots.accent)});
+  const listMine = () => mine.packs.map(p => ({...clone(p), ...resolve(p.slots)}));
+  function storeMine(next) {
+    mine = next;
+    try {
+      if (mine.packs.length) localStorage.setItem(MINE_KEY, JSON.stringify(mine));
+      else localStorage.removeItem(MINE_KEY);
+    } catch { /* Session only. */ }
+    window.dispatchEvent(new CustomEvent('atlas-packs-change', {detail: listMine()}));
+  }
+  const forget = () => { if (mine.applied) storeMine({...mine, applied: null}); };
+  function defaultName() {
+    const taken = new Set(mine.packs.map(p => p.name.toLowerCase()));
+    let n = 2;
+    if (!taken.has(MINE_NAME.toLowerCase())) return MINE_NAME;
+    while (taken.has(`${MINE_NAME} ${n}`.toLowerCase())) n++;
+    return `${MINE_NAME} ${n}`;
+  }
+  const newId = () => { let id; do id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); while (mine.packs.some(p => p.id === id)); return id; };
+  const personal = freeze({
+    slots: freeze([...SLOTS]),
+    // What one slot may hold: that slot's swatch from each curated pack, labeled with the pack it comes from.
+    options: slot => SLOTS.includes(slot) ? catalog.packs.map(p => ({pack: p.id, label: p.label, swatch: slotValue(slot, p.id)})) : [],
+    // The five settings a set of slots resolves to (unknown slots take Classic's).
+    resolve: slots => resolve(normalizeMine({packs: [{id: 'p0', slots}]}).packs[0].slots),
+    list: listMine,
+    defaultName,
+    // Creates a pack, or replaces the one with this id. Saving does not apply it.
+    save: ({id, name, slots} = {}) => {
+      const existing = mine.packs.some(p => p.id === id);
+      const pack = normalizeMine({packs: [{id: existing ? id : newId(), name: cleanName(name) || defaultName(), slots}]}).packs[0];
+      storeMine({...mine, packs: existing ? mine.packs.map(p => p.id === id ? pack : p) : [...mine.packs, pack]});
+      return listMine().find(p => p.id === pack.id);
+    },
+    // Deleting a pack leaves the colors as they are: if it was on, they stay on as the player's own mix.
+    remove: id => {
+      if (!mine.packs.some(p => p.id === id)) return false;
+      storeMine({packs: mine.packs.filter(p => p.id !== id), applied: mine.applied === id ? null : mine.applied});
+      return true;
+    },
+    // One tap: all five settings, and this pack shows as the one on.
+    apply: id => {
+      const pack = mine.packs.find(p => p.id === id);
+      if (!pack) return get();
+      storeMine({...mine, applied: id});
+      return commit({...prefs, ...resolve(pack.slots)});
+    },
+    // The personal pack that is on: the one applied last, while the settings still match it exactly.
+    active: () => {
+      const pack = mine.packs.find(p => p.id === mine.applied);
+      if (!pack) return null;
+      const look = resolve(pack.slots);
+      return look.accent === prefs.accent && CLASSES.every(([key]) => prefs.classes[key] === look.classes[key]) ? pack.id : null;
+    }
+  });
+
   paint();
   window.DisplayPalette = {
     catalog, defaults: freeze(clone(DEFAULTS)), get, css, normalize, isDefault: () => isDefault(prefs), toneOf, classColor,
     setClass: (key, id) => swatchOf(key, id) ? commit({...prefs, classes: {...prefs.classes, [key]: id}}) : get(),
     setAccent: id => accentOf(id) ? commit({...prefs, accent: id}) : get(),
-    applyPack: id => { const pack = catalog.packs.find(p => p.id === id); return pack ? commit({...prefs, classes: {...pack.classes}, accent: pack.accent}) : get(); },
+    applyPack: id => { const pack = catalog.packs.find(p => p.id === id); if (!pack) return get(); forget(); return commit({...prefs, classes: {...pack.classes}, accent: pack.accent}); },
+    personal,
     // The pack the current choices match exactly, or null once a swatch has been tweaked away from it.
     pack: () => catalog.packs.find(p => p.accent === prefs.accent && Object.entries(p.classes).every(([key, id]) => prefs.classes[key] === id))?.id ?? null,
     set: next => commit({...prefs, ...next, classes: {...prefs.classes, ...next?.classes}, stamp: {...prefs.stamp, ...next?.stamp}}),
@@ -243,6 +351,7 @@
     // One disc's stamp (docs/stamp-look-extraction.md): its own ink and finish, each null to follow the setting above,
     // so a disc that never chose one wears exactly stampStyle().
     stampStyleFor: choice => styleOf(inkOf(choice?.ink) ? choice.ink : prefs.stamp.ink, finishOf(choice?.finish) ? choice.finish : prefs.stamp.finish),
-    reset: () => commit(DEFAULTS)
+    // Reset puts the colors back; the player's saved packs stay.
+    reset: () => { forget(); return commit(DEFAULTS); }
   };
 })();

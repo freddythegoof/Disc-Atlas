@@ -61,7 +61,7 @@ try {
     inputs: document.querySelectorAll('#appearanceDialog input').length,
     reset: document.querySelector('[data-appearance-reset]').disabled
   }));
-  assert.deepEqual(sheet.rows, [['distance', 9, 'classic'], ['fairway', 9, 'classic'], ['mid', 9, 'classic'], ['putter', 9, 'classic'], ['accent', 9, 'lime'], ['ink', 11, 'auto'], ['finish', 5, 'flat']]);
+  assert.deepEqual(sheet.rows, [['distance', 13, 'classic'], ['fairway', 13, 'classic'], ['mid', 12, 'classic'], ['putter', 13, 'classic'], ['accent', 11, 'lime'], ['ink', 11, 'auto'], ['finish', 5, 'flat']]);
   assert.equal(sheet.theme, 'light');
   assert.equal(sheet.inputs, 0, 'no free color input anywhere');
   assert.equal(sheet.reset, true, 'Reset is idle at the defaults');
@@ -150,7 +150,7 @@ try {
   await openSheet();
   const packs = await page.evaluate(() => [...document.querySelectorAll('#appearanceDialog [data-pack]')].map(b => [b.dataset.pack, b.getAttribute('aria-checked'), !!b.querySelector('.appearance-pack-tag')]));
   assert.deepEqual(packs, [['classic', 'true', true], ['harbor', 'false', true], ['sunset', 'false', true], ['field', 'false', false], ['floodlight', 'false', true],
-    ['grayscale', 'false', true], ['neon', 'false', false], ['pastel', 'false', false], ['vintage', 'false', false], ['jewel', 'false', true]]);
+    ['neon', 'false', false], ['pastel', 'false', false], ['vintage', 'false', false], ['jewel', 'false', false]]);
   await page.locator('#appearanceDialog [data-pack="harbor"]').click();
   assert.deepEqual(await page.evaluate(() => DisplayPalette.get()), {classes: {distance: 'coral', fairway: 'navy', mid: 'teal', putter: 'lavender'}, accent: 'aqua', stamp: {ink: 'auto', finish: 'flat'}});
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#appearanceDialog [data-row] [aria-checked="true"]')].map(b => b.dataset.swatch)), ['coral', 'navy', 'teal', 'lavender', 'aqua', 'auto', 'flat'], 'the rows show what the pack chose, and stamps are untouched');
@@ -164,39 +164,152 @@ try {
   await agree('Field pack');
   await page.evaluate(() => DisplayPalette.reset());await settle(300);
 
-  // --- The variety row (docs/more-packs.md): a second row of five under a plain caption, packs like any other.
+  // --- The bottom row (docs/bottom-row-packs-variety.md): four recolored packs under a plain caption, then "+ Your pack".
   await openSheet();
   const packRows = await page.evaluate(() => {
     const list = document.querySelector('#appearanceDialog [data-appearance-packs]'), caption = list.querySelector('[data-pack-row-caption]');
-    const top = id => Math.round(list.querySelector(`[data-pack="${id}"]`).getBoundingClientRect().top);
+    const top = selector => Math.round(list.querySelector(selector).getBoundingClientRect().top), pack = id => top(`[data-pack="${id}"]`);
     return {caption: caption?.textContent, before: caption?.previousElementSibling?.dataset.pack, after: caption?.nextElementSibling?.dataset.pack,
-      first: new Set(['classic', 'harbor', 'sunset', 'field', 'floodlight'].map(top)).size, second: new Set(['grayscale', 'neon', 'pastel', 'vintage', 'jewel'].map(top)).size,
-      below: top('grayscale') > top('floodlight')};
+      first: new Set(['classic', 'harbor', 'sunset', 'field', 'floodlight'].map(pack)).size,
+      second: new Set([...['neon', 'pastel', 'vintage', 'jewel'].map(pack), top('[data-pack-new]')]).size,
+      below: pack('neon') > pack('floodlight'), last: list.lastElementChild.matches('[data-pack-new]'), grayscale: !!list.querySelector('[data-pack="grayscale"]'),
+      mine: document.querySelector('#appearanceDialog [data-appearance-mine]').hidden};
   });
-  assert.deepEqual(packRows, {caption: 'More looks, chosen for variety. Any that are also colorblind-safe say so.', before: 'floodlight', after: 'grayscale', first: 1, second: 1, below: true},
-    'two rows of five on desktop, the caption between them');
+  assert.deepEqual(packRows, {caption: 'More looks, chosen for variety. Any that are also colorblind-safe say so.', before: 'floodlight', after: 'neon', first: 1, second: 1, below: true, last: true, grayscale: false, mine: true},
+    'two rows of five on desktop, the second ending in "+ Your pack"; no Grayscale; no "Your packs" until one exists');
   await page.locator('#appearanceDialog [data-pack="floodlight"]').focus();await page.keyboard.press('ArrowRight');
-  assert.equal(await page.evaluate(() => DisplayPalette.pack()), 'grayscale', 'arrow keys cross into the second row');
-  assert.deepEqual(await page.evaluate(() => DisplayPalette.get()), {classes: {distance: 'graphite', fairway: 'pewter', mid: 'ash', putter: 'pearl'}, accent: 'silver', stamp: {ink: 'auto', finish: 'flat'}});
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#appearanceDialog [data-row] [aria-checked="true"]')].map(b => b.dataset.swatch)), ['graphite', 'pewter', 'ash', 'pearl', 'silver', 'auto', 'flat'], 'all five settings, shown in the rows');
-  t = await tokens();
-  assert.deepEqual(t.root, {distance: '#515151', fairway: '#6f6f6f', mid: '#929292', putter: '#b2b2b2'});
-  assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Grayscale');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.appearance-bag-add')).backgroundColor), 'rgb(197, 203, 210)', 'the preview wears the silver accent');
+  assert.equal(await page.evaluate(() => DisplayPalette.pack()), 'neon', 'arrow keys cross into the second row');
+  // Each recolored pack: one tap sets all five settings, the rows show them, and the root and atlas wear them.
+  const RECOLORED = {
+    neon: [{distance: 'volt', fairway: 'cyan', mid: 'spring', putter: 'fuchsia'}, 'blaze', {distance: '#c1b102', fairway: '#07c3da', mid: '#01d06b', putter: '#da49b1'}, 'rgb(255, 92, 0)'],
+    pastel: [{distance: 'peach', fairway: 'powder', mid: 'seafoam', putter: 'lilac'}, 'pink', {distance: '#d9a16c', fairway: '#78b5e5', mid: '#7ac096', putter: '#ba9ee7'}, 'rgb(255, 175, 212)'],
+    vintage: [{distance: 'barn', fairway: 'slate', mid: 'olive', putter: 'mustard'}, 'parchment', {distance: '#9e2518', fairway: '#2d5a6c', mid: '#696c35', putter: '#c5912a'}, 'rgb(232, 220, 195)'],
+    jewel: [{distance: 'ruby', fairway: 'sapphire', mid: 'classic', putter: 'amethyst'}, 'gold', {distance: '#bf0136', fairway: '#0055cb', mid: '#008c67', putter: '#6a15aa'}, 'rgb(248, 194, 13)']
+  };
+  for (const [id, [classes, accent, root, fill]] of Object.entries(RECOLORED)) {
+    await page.locator(`#appearanceDialog [data-pack="${id}"]`).click();
+    assert.deepEqual(await page.evaluate(() => DisplayPalette.get()), {classes, accent, stamp: {ink: 'auto', finish: 'flat'}}, `${id}: all five settings`);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#appearanceDialog [data-row] [aria-checked="true"]')].map(b => b.dataset.swatch)), [...Object.values(classes), accent, 'auto', 'flat'], `${id}: shown in the rows`);
+    assert.deepEqual((await tokens()).root, root, `${id}: Light wears the deepened values`);
+    assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), id[0].toUpperCase() + id.slice(1));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.appearance-bag-add')).backgroundColor), fill, `${id}: the preview wears the accent`);
+  }
   await page.locator('#appearanceDialog [data-pack="neon"]').click();
-  assert.deepEqual(await page.evaluate(() => DisplayPalette.get()), {classes: {distance: 'tangerine', fairway: 'sky', mid: 'lime', putter: 'magenta'}, accent: 'mint', stamp: {ink: 'auto', finish: 'flat'}});
   await pick('putter', 'pearl');
   assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Your mix', 'a tweak makes it your own');
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('disc-atlas-display'))).classes.putter, 'pearl');
-  await page.locator('#appearanceDialog [data-pack="grayscale"]').click();
+  await page.locator('#appearanceDialog [data-pack="vintage"]').click();
   await page.keyboard.press('Escape');await settle(1200);
-  await agree('Grayscale pack');
-  // Dark themes wear the lifted ladder.
-  await page.locator('#siteMenuButton').click();await page.locator('#siteMenu [data-theme-choice="midnight"]').click();await page.keyboard.press('Escape');await settle(1200);
-  assert.deepEqual((await tokens()).root, {distance: '#5c5c5c', fairway: '#7a7a7a', mid: '#a4a4a4', putter: '#c5c5c5'});
-  await agree('Grayscale pack, Midnight');
+  await agree('Vintage pack');
+  // Black wears the anchors exactly.
+  await page.locator('#siteMenuButton').click();await page.locator('#siteMenu [data-theme-choice="black"]').click();await page.keyboard.press('Escape');await settle(1200);
+  assert.deepEqual((await tokens()).root, {distance: '#b33a2b', fairway: '#3e6b7e', mid: '#7a7e46', putter: '#d9a441'});
+  await agree('Vintage pack, Black');
   await page.locator('#siteMenuButton').click();await page.locator('#siteMenu [data-theme-choice="light"]').click();await page.keyboard.press('Escape');
   await page.evaluate(() => DisplayPalette.reset());await settle(300);
+
+  // --- Build your own pack (slot-locked), end to end.
+  await openSheet();
+  const rootNow = async () => ({...(await tokens()), colors: null});
+  const untouched = await rootNow();
+  await page.locator('#appearanceDialog [data-pack-new]').click();
+  await page.locator('#packBuilderDialog[open]').waitFor();
+  const builder = await page.evaluate(() => ({
+    name: document.querySelector('#packBuilderDialog [data-builder-name]').value,
+    slots: [...document.querySelectorAll('#packBuilderDialog [data-slot]')].map(f => [f.dataset.slot, [...f.querySelectorAll('[data-source]')].map(b => b.dataset.source).join()]),
+    labels: [...document.querySelectorAll('#packBuilderDialog [data-slot="putter"] [data-source] span')].map(s => s.textContent).join(),
+    colorInputs: document.querySelectorAll('#packBuilderDialog input:not([data-builder-name])').length
+  }));
+  const CURATED = 'classic,harbor,sunset,field,floodlight,neon,pastel,vintage,jewel';
+  assert.deepEqual(builder, {name: 'My pack', slots: ['distance', 'fairway', 'mid', 'putter', 'accent'].map(s => [s, CURATED]),
+    labels: 'Classic,Harbor,Sunset,Field,Floodlight,Neon,Pastel,Vintage,Jewel', colorInputs: 0}, 'five slots, each offering the nine curated packs by name, no free color');
+  // Slot-locked: each choice in a slot is that slot's swatch from the named pack.
+  const offered = await page.evaluate(() => [...document.querySelectorAll('#packBuilderDialog [data-slot]')].every(f => [...f.querySelectorAll('[data-source]')].every(b => {
+    const pack = DisplayPalette.catalog.packs.find(p => p.id === b.dataset.source), slot = f.dataset.slot, tone = DisplayPalette.toneOf();
+    const hex = slot === 'accent' ? DisplayPalette.catalog.accents.find(a => a.id === pack.accent).chip : DisplayPalette.catalog.classes.find(c => c.key === slot).swatches.find(s => s.id === pack.classes[slot])[tone];
+    const probe = document.createElement('i'); probe.style.color = hex; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove();
+    return getComputedStyle(b.querySelector('i')).backgroundColor === want;
+  })));
+  assert.equal(offered, true, 'every choice shows its own slot\'s color from its pack');
+  const choose = (slot, source) => page.locator(`#packBuilderDialog [data-slot="${slot}"] [data-source="${source}"]`).click();
+  // Cancel mid-build: the live preview moved, the appearance did not.
+  await choose('distance', 'neon');await choose('putter', 'jewel');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#packBuilderDialog [data-builder-disc="distance"]')).getPropertyValue('--disc-color').trim()), '#c1b102', 'the builder previews Volt');
+  await page.locator('#packBuilderDialog [data-builder-cancel].pill-button').click();
+  assert.deepEqual(await rootNow(), untouched, 'Cancel leaves the appearance exactly as it was');
+  assert.equal(await page.evaluate(() => localStorage.getItem('disc-atlas-packs')), null, 'and saves nothing');
+  assert.equal(await page.evaluate(() => document.querySelector('#appearanceDialog [data-appearance-mine]').hidden), true);
+  // Mix four curated packs (Vintage is recolored), name it, save: it is stored by source pack and applied.
+  await page.locator('#appearanceDialog [data-pack-new]').click();
+  await choose('distance', 'vintage');await choose('fairway', 'harbor');await choose('mid', 'neon');await choose('putter', 'jewel');await choose('accent', 'sunset');
+  await page.locator('#packBuilderDialog [data-builder-name]').fill('Sunday doubles');
+  await page.locator('#packBuilderDialog [data-builder-save]').click();
+  const SLOTS = {distance: 'vintage', fairway: 'harbor', mid: 'neon', putter: 'jewel', accent: 'sunset'}, LOOK = {distance: 'barn', fairway: 'navy', mid: 'spring', putter: 'amethyst'};
+  const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('disc-atlas-packs')));
+  assert.deepEqual(stored.packs.map(p => [p.name, p.slots]), [['Sunday doubles', SLOTS]]);
+  const mineId = stored.packs[0].id;
+  assert.deepEqual(await page.evaluate(() => DisplayPalette.get()), {classes: LOOK, accent: 'coral', stamp: {ink: 'auto', finish: 'flat'}});
+  const tile = await page.evaluate(() => ({hidden: document.querySelector('#appearanceDialog [data-appearance-mine]').hidden, tiles: [...document.querySelectorAll('#appearanceDialog [data-mine-pack]')].map(b => [b.textContent, b.getAttribute('aria-checked'), b.querySelectorAll('.appearance-pack-dots i').length, !!b.querySelector('.appearance-pack-tag')]),
+    curatedOn: document.querySelectorAll('#appearanceDialog [data-pack][aria-checked="true"]').length, name: document.querySelector('#appearanceDialog [data-pack-name]').textContent, curated: document.querySelectorAll('#appearanceDialog [data-pack]').length}));
+  assert.deepEqual(tile, {hidden: false, tiles: [['Sunday doubles', 'true', 5, false]], curatedOn: 0, name: 'Sunday doubles', curated: 9}, 'its own tile, on, no colorblind label; the curated rows unchanged');
+  // Away and back, in one tap each.
+  await page.locator('#appearanceDialog [data-pack="harbor"]').click();
+  assert.equal(await page.evaluate(() => DisplayPalette.personal.active()), null);
+  await page.locator(`#appearanceDialog [data-mine-pack="${mineId}"]`).click();
+  assert.deepEqual((await page.evaluate(() => DisplayPalette.get())).classes, LOOK, 'one tap brings all five back');
+  assert.equal(await page.locator(`#appearanceDialog [data-mine-pack="${mineId}"]`).getAttribute('aria-checked'), 'true');
+  // Edit one slot: the builder opens on the pack, Save rewrites it and applies it.
+  await page.locator(`#appearanceDialog [data-mine-edit="${mineId}"]`).click();
+  assert.equal(await page.locator('#packBuilderDialog h2').innerText(), 'Edit your pack');
+  assert.equal(await page.locator('#packBuilderDialog [data-slot="distance"] [aria-checked="true"]').getAttribute('data-source'), 'vintage');
+  await choose('mid', 'pastel');
+  await page.locator('#packBuilderDialog [data-builder-save]').click();
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('disc-atlas-packs'))).packs.map(p => [p.id, p.slots.mid]), [[mineId, 'pastel']], 'edited in place');
+  assert.equal((await page.evaluate(() => DisplayPalette.get())).classes.mid, 'seafoam');
+  // Tweak a swatch after applying: the player's own mix, and the saved pack does not move.
+  await pick('distance', 'ember');
+  assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Your mix');
+  assert.equal(await page.locator(`#appearanceDialog [data-mine-pack="${mineId}"]`).getAttribute('aria-checked'), 'false');
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('disc-atlas-packs'))).packs[0].slots, {...SLOTS, mid: 'pastel'}, 'the saved pack is unmutated');
+  // Reload: the pack is still there, and still applies.
+  await page.keyboard.press('Escape');await page.reload();await page.locator('.atlas-marker').first().waitFor();
+  await openSheet();
+  await page.locator(`#appearanceDialog [data-mine-pack="${mineId}"]`).click();
+  assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Sunday doubles');
+  // Delete the active pack: it asks once; the colors stay on as a mix and the section goes.
+  const applied = await rootNow();
+  await page.locator(`#appearanceDialog [data-mine-delete="${mineId}"]`).click();
+  assert.equal(await page.locator(`#appearanceDialog [data-mine="${mineId}"] [data-mine-confirm]`).isVisible(), true, 'Delete asks');
+  await page.locator(`#appearanceDialog [data-mine="${mineId}"] [data-mine-delete-no]`).click();
+  assert.equal(await page.evaluate(() => DisplayPalette.personal.list().length), 1, 'Keep keeps it');
+  await page.locator(`#appearanceDialog [data-mine-delete="${mineId}"]`).click();
+  await page.locator(`#appearanceDialog [data-mine-delete-yes="${mineId}"]`).click();
+  const afterDelete = await rootNow();
+  assert.deepEqual({root: afterDelete.root, stored: afterDelete.stored}, {root: applied.root, stored: applied.stored}, 'deleting the active pack leaves its colors on');
+  assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Your mix');
+  assert.equal(await page.evaluate(() => [document.querySelector('#appearanceDialog [data-appearance-mine]').hidden, localStorage.getItem('disc-atlas-packs')].join()), 'true,', 'no packs, no section, no key');
+  await page.keyboard.press('Escape');await settle(1200);
+  await agree('after deleting the active pack');
+  await page.evaluate(() => DisplayPalette.reset());await settle(300);
+
+  // --- Phone (390 px): Option A. Long rows wrap to two lines at full size; nothing spills out of the sheet.
+  await page.setViewportSize({width: 390, height: 844});
+  await openSheet();
+  const phone = await page.evaluate(() => [...document.querySelectorAll('#appearanceDialog [data-appearance-classes] [data-row]')].map(r => {
+    const buttons = [...r.querySelectorAll('[data-swatch]')].map(b => b.getBoundingClientRect()), box = r.querySelector('.appearance-swatches').getBoundingClientRect();
+    return [r.dataset.row, new Set(buttons.map(b => Math.round(b.top))).size, Math.min(...buttons.map(b => Math.round(b.width))), Math.max(...buttons.map(b => b.right)) <= box.right + .5];
+  }));
+  assert.deepEqual(phone, [['distance', 2, 34, true], ['fairway', 2, 34, true], ['mid', 2, 34, true], ['putter', 2, 34, true], ['accent', 2, 34, true]], 'two lines each, 34 px swatches');
+  assert.equal(await page.evaluate(() => { const d = document.getElementById('appearanceDialog'); return d.scrollWidth <= d.clientWidth; }), true, 'no sideways scroll');
+  await page.locator('#appearanceDialog [data-pack="jewel"]').click();
+  assert.equal(await page.locator('#appearanceDialog [data-pack-name]').innerText(), 'Jewel');
+  await page.locator('#appearanceDialog [data-pack-new]').click();
+  assert.equal(await page.evaluate(() => { const d = document.getElementById('packBuilderDialog'); return d.scrollWidth <= d.clientWidth && Math.min(...[...d.querySelectorAll('[data-source] i')].map(i => i.getBoundingClientRect().width)); }), 34, 'the builder fits a phone at full swatch size');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => [document.getElementById('packBuilderDialog').open, document.getElementById('appearanceDialog').open, DisplayPalette.pack()].join()), 'false,true,jewel', 'Escape cancels the builder only');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => DisplayPalette.reset());await settle(300);
+  await page.setViewportSize({width: 1440, height: 1000});
 
   // --- Information pages do not load the palette: the About hero keeps its own clay.
   await page.evaluate(() => DisplayPalette.setClass('distance', 'brick'));
