@@ -59,21 +59,32 @@ test('About hero renders within budget, pauses, and uses accessible fallbacks', 
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const throttled = await sample(5000);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    // This short page cannot fully scroll the hero out of a 900px viewport.
-    await page.setViewportSize({ width: 1440, height: 700 });
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // Give the short page enough scroll room to exercise the hero's offscreen pause.
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '100vh';
+      window.scrollTo(0, document.body.scrollHeight);
+    });
     await page.waitForTimeout(500);
     assert.ok(await page.locator('.about-hero').evaluate(el => el.getBoundingClientRect().bottom < 0));
     const paused = await sample();
     assert.equal(paused.frames, 0, 'no draws while hero is offscreen');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.body.style.removeProperty('padding-bottom');
+    });
     await page.waitForTimeout(500);
     assert.ok((await sample()).frames > 0, 'resumes on return');
-    await page.selectOption('[data-theme-select]', 'light');
+    const chooseTheme = async (theme) => {
+      await page.getByRole('button', {name: 'Site menu', exact: true}).click();
+      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await page.keyboard.press('Escape');
+      await page.waitForFunction((value) => document.documentElement.dataset.theme === value &&
+        !document.documentElement.classList.contains('theme-switching'), theme);
+    };
+    await chooseTheme('light');
     assert.equal((await sample()).frames, 0, 'light theme stops rendering');
     await page.screenshot({ path: output + '/light-desktop.png', fullPage: true });
-    await page.selectOption('[data-theme-select]', 'charcoal');
+    await chooseTheme('charcoal');
     assert.ok((await sample()).frames > 0, 'charcoal resumes rendering');
     await page.waitForTimeout(5000);
     await page.screenshot({ path: output + '/charcoal-desktop.png', fullPage: true });
@@ -102,20 +113,21 @@ test('About hero renders within budget, pauses, and uses accessible fallbacks', 
     await page.waitForTimeout(100);
     assert.equal((await sample()).frames, 0, 'context loss stops rendering');
     assert.equal(await page.locator('.about-hero').getAttribute('data-shader'), 'fallback');
-    for (const mode of ['light', 'mobile', 'reduced', 'no-webgl', 'cdn-failure']) {
+    for (const mode of ['light', 'mobile', 'reduced', 'no-webgl', 'module-failure']) {
       const fallback = await browser.newPage({ viewport: { width: mode === 'mobile' ? 699 : 1440, height: 900 }, colorScheme: mode === 'light' ? 'light' : 'dark', reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference' });
-      const cdn = [];
-      fallback.on('request', req => { if (req.url().includes('cdn.jsdelivr.net')) cdn.push(req.url()); });
+      const three = [], external = [];
+      fallback.on('request', req => { const url = req.url(); if (url.includes('/bag3d/vendor/three/')) three.push(url); if (!url.startsWith(origin) && !url.startsWith('data:')) external.push(url); });
       if (mode === 'no-webgl') await fallback.addInitScript(() => {
         const getContext = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, ...args) { return type.includes('webgl') ? null : getContext.call(this, type, ...args); };
       });
-      if (mode === 'cdn-failure') await fallback.route('https://cdn.jsdelivr.net/**', route => route.abort());
+      if (mode === 'module-failure') await fallback.route('**/bag3d/vendor/three/**', route => route.abort());
       await fallback.goto(origin + '/about');
       await fallback.waitForTimeout(1000);
       assert.ok(await fallback.locator('h1').isVisible(), mode + ': readable content');
       assert.notEqual(await fallback.locator('.about-hero').getAttribute('data-shader'), 'ready', mode + ': static fallback');
-      if (mode !== 'cdn-failure') assert.equal(cdn.length, 0, mode + ': no Three.js download');
+      if (mode !== 'module-failure') assert.equal(three.length, 0, mode + ': no Three.js download');
+      assert.deepEqual(external, [], mode + ': no third-party request');
       await fallback.close();
     }
     assert.deepEqual(errors, []);

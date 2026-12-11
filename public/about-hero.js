@@ -130,10 +130,10 @@ async function sync() {
   if (loading) return;
   loading = true;
   try {
-    // Probe before downloading the CDN module, so unsupported devices pay no cost.
+    // Probe before loading the local Three.js module (the same r180 the bag uses), so unsupported devices pay no cost.
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) { fallback(); return; }
-    const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+    const THREE = await import('/bag3d/vendor/three/three.module.min.js');
     renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: false });
     renderer.setPixelRatio(1);
     renderer.debug.onShaderError = fallback;
