@@ -25,14 +25,15 @@ off, and the inclusions were far too sparse. See "Change request mdrosd" below.
   The yellow never reaches the plate's colour. The rim plastic is its own uniform. A FuZed copy never takes a photo "true
   colour", because that is read from the rim band, which on FuZed is the rim plastic.
 - **Jawbreaker is an inclusion layer.** It is not stamp ink, glitter or confetti, and has no flake sparkle. Since change request
-  nk4xhj (below) it is splatter: short, jagged, hard-edged blobs of solid colour, about 3 to 10 mm across, some with a short
-  dragged tail or one or two spiky points, often two colours touching, with tiny pinpoint specks between them. Orientation is
+  nk4xhj (below) it is splatter: short, torn, hard-edged splashes of solid colour, about 3 to 10 mm across, nearly all
+  throwing thin spikes or hairs, often two colours touching, with tiny pinpoint specks between them. Orientation is
   random, a few leaning along the circumference, so neighbours never run parallel. Most of them sit in the outer band, in the
-  clear blades and just inside the rim plastic (0.72 R out); the flight plate carries only about a dozen small blobs and a few
+  clear blades and just inside the rim plastic (0.76 R out); the flight plate carries only about a dozen small blobs and a few
   specks. The palette is saturated and opaque: hot pink, red, cyan, turquoise, royal blue, navy, a little yellow and orange,
   and white. They sit in the base plastic only, so the rim plastic hides them and they show in the blades. They are drawn
   once per copy into a 512 px top-down texture (filled polygons, no blur, no alpha), cached by seed. Every surface samples it
-  at the same place, but only front faces draw it: on a clear disc each blob shows once, on the nearest surface.
+  at the same place, but only front faces draw it: on a clear disc each blob shows once, on the nearest surface. The rim's
+  inner wall, which is near vertical, reads the texture unrolled, so a splash is not smeared down it into a bar.
   **They are procedural.** They are laid out by a seed from the copy's id: an illustration of the plastic, never this copy's
   own inclusions. The viewer's accessible label says so.
 - **The stamp is the topmost layer.** The existing stamp and photo-stamp path is unchanged. From above it draws over both walls,
@@ -166,9 +167,30 @@ Freddy's feedback on the live build (`bb14eab`), with his own photo of a Worlds 
    frame on SwiftShader, so the fetch moved instead. The blade geometry, the lean pin (-0.5), the rim plastic, the
    underside and the stamp are unchanged.
 
+### Round 2: torn, not confetti
+
+The visual review of round 1 (`9249a4d`) read its marks as chunky rounded confetti. What changed (points 1, 2 and 4 above
+describe round 1; these replace them):
+
+1. **Shape.** Each inclusion is now a torn splash: a lumpy, ragged core (11 to 15 vertices, pushed in and out by two slow
+   waves, with up to three notches torn into it, stretched up to 2.2 times) that throws thin points. 26% are drips (one long
+   drag and a short spike), 24% shards (one point or none), 8% bursts (six to eight spikes all round), the rest splats (two
+   to four spikes and up to two hair-thin tendrils). Arms mostly fan out round one heading, as flicked paint does. The reach
+   cap stays at 0.075 R, so nothing is a ribbon. Measured over three seeds, the median splash fills 60% of its convex hull
+   (round 1: 90%), and 96% have at least one needle point (round 1: 12%). The Node suite now gates both.
+2. **Placement.** The dense band starts at 0.76 R (was 0.72), with 430 blobs in it (was 330) to keep the coverage, since a
+   torn splash covers less than a round one. The plate keeps its 12 blobs, a little smaller.
+3. **No bars on the inner wall.** Sampled top-down, the rim's near-vertical inner wall smeared every splat into a vertical
+   bar, the streaks Freddy saw, still plain in the 3/4 and low views of round 1. `fuzedCoord`'s fourth number (unused until
+   now) says how far down that wall a vertex sits, and the inclusions read that much further out. It is 0 everywhere else.
+4. **Coverage.** The 15-25% gate is unchanged. The test copy reads 19.8% (outer band 55.2%, plate 1.6%); the Node raster
+   reads 16.6-17.2% over the suite's five seeds and 15.4-18.3% over 60 more.
+
+Plain clear, plain opaque and Z FuZed (clear and opaque) draws are pixel-identical to round 1's at all four angles.
+
 Before and after shots, from `FUZED_SHOTS=1 node tests/fuzed-construction-browser.mjs` at Top, 3/4, low and Bottom:
 `docs/fuzed-construction/jawbreaker-before-streaks-*.png` (the live `bb14eab` look) and
-`docs/fuzed-construction/jawbreaker-after-splatter-*.png` (this change, also written as `fuzed-*.png`).
+`docs/fuzed-construction/jawbreaker-after-splatter-*.png` (round 2, also written as `fuzed-*.png`).
 
 ## Not in v1
 
@@ -185,13 +207,13 @@ Before and after shots, from `FUZED_SHOTS=1 node tests/fuzed-construction-browse
 
 - `node --test tests/fuzed-construction.mjs`: the plastics list, the construction's identity, the saw's geometry (the
   review's count and radii, the solid ring, no clear lip, 32 blades open at the edge, period, no seam, blades widest at the
-  edge, tapering and curving one way), the copy model's colour precedence, the inclusion marks (short jagged splats and specks
-  in the saturated palette, two-colour blobs, no ribbons, neighbours not parallel; about a dozen plate blobs, rim-weighted,
+  edge, tapering and curving one way), the copy model's colour precedence, the inclusion marks (short, torn, spiky splats and
+  specks in the saturated palette, two-colour blobs, no ribbons, neighbours not parallel; about a dozen plate blobs, rim-weighted,
   and their rasterised coverage of the visible base plastic over several seeds), validation, and photo sampling.
 - `node tests/fuzed-construction-browser.mjs`: the shared viewer on SwiftShader. The rim plastic is where `sawMask` says. The
   plate well inside the ring is unchanged from the plain clear disc. There is no seam (checked against the lathe's own facet
   baseline). The inclusions colour 15-25% of the visible base plastic (rim-weighted, plate sparse) and are hidden under the
-  rim plastic, by seed. Spin, tilt and a theme
+  rim plastic, by seed. The rim's inner wall, and nothing else, reads them unrolled. Spin, tilt and a theme
   change keep the saw. An opaque copy draws its blades in the base plastic, and a plain clear control is pixel-identical before
   and after. It prints frame times. Run it with `FUZED_SHOTS=1` to rewrite the
   Phase 0 and result shots.
@@ -224,6 +246,9 @@ Z FuZed and Jawbreaker in turn, medians), `bb14eab` and this change back to back
 The Jawbreaker's own share (over plain Z FuZed) fell from 9.1 ms to 5.4 ms, from the back-wall passes no longer fetching.
 The PR #95 review's box read 227 ms against 179 ms for clear (limit 208.6 ms, +16.5%). That box was not available here.
 At this box's +7.4% it would be about 192 ms, but that is a projection, not a measurement.
+
+**Round 2 (torn splatter, on `main` at `9c221b4`, same box and method).** Clear Raptor 174.9 ms, clear Z FuZed 180.7 ms (+3.3%),
+clear Jawbreaker Z FuZed 188.0 ms (+7.5%): the same share as round 1.
 
 Software GL magnifies fragment cost. The added cost is one `atan`, the blade test and one texture read per fragment, with no
 extra pass and no per-frame texture work. The denser inclusions cost nothing per frame: they are one texture, drawn once per

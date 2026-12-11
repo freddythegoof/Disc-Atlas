@@ -125,7 +125,7 @@ const coverage=marks=>{
  return Object.fromEntries(Object.entries(z).map(([k,[a,b]])=>[k,a/b]));
 };
 
-test('Jawbreaker marks: short jagged splats and pinpoint specks in the brief\'s solid palette, by seed',()=>{
+test('Jawbreaker marks: short torn, spiky splats and pinpoint specks in the brief\'s solid palette, by seed',()=>{
  const marks=inclusionMarks(7);
  assert.deepEqual(marks,inclusionMarks(7));assert.notDeepEqual(marks,inclusionMarks(8));
  assert.deepEqual(new Set(marks.map(m=>m.kind)),new Set(['splat','speck']),'no streaks, no flecks: splats and specks');
@@ -139,9 +139,20 @@ test('Jawbreaker marks: short jagged splats and pinpoint specks in the brief\'s 
   const across=m.points.map(([x,y])=>-x*Math.sin(a)+y*Math.cos(a));return {len,wide:Math.max(...across)-Math.min(...across)};};
  for(const m of splats.filter(m=>!m.pair))assert.ok(m.body>=.028-1e-9&&m.body<=.094+1e-9,`body ${m.body}`);
  for(const m of splats){const {len,wide}=extent(m);assert.ok(len<.2,`a splat ${len.toFixed(3)} R long`);assert.ok(len/wide<4.5,`a splat ${len.toFixed(3)} long, ${wide.toFixed(3)} wide`);}
- // Jagged: the outline's radius from the blob's own centre varies a good deal around it (not a smooth ellipse).
- const jag=splats.filter(m=>{const r=m.points.map(([x,y])=>Math.hypot(x-m.x,y-m.y));return Math.max(...r)/Math.min(...r)>1.5;}).length;
- assert.ok(jag/splats.length>.8,`${jag} of ${splats.length} splats jagged`);
+ // Reach: no point of a splash lies further than 0.075 R from its centre (the coordinates are rounded to 1e-4).
+ for(const m of splats)for(const [x,y] of m.points)assert.ok(Math.hypot(x-m.x,y-m.y)<=.0753,`a splat reaches ${Math.hypot(x-m.x,y-m.y).toFixed(4)} R`);
+ // Torn, not rounded: a splash fills well under its convex hull (the rounded blobs this replaced filled 90% of theirs).
+ const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const [u,v]=p[(i+1)%p.length];return s+x*v-u*y;},0))/2;
+ const side=q=>{const h=[];for(const c of q){while(h.length>1&&(h.at(-1)[0]-h.at(-2)[0])*(c[1]-h.at(-2)[1])-(h.at(-1)[1]-h.at(-2)[1])*(c[0]-h.at(-2)[0])<=0)h.pop();h.push(c);}h.pop();return h;};
+ const hull=pts=>{const p=[...pts].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return [...side(p),...side(p.reverse())];};
+ const fills=splats.map(m=>area(m.points)/area(hull(m.points))).sort((a,b)=>a-b),fill=fills[fills.length>>1];
+ assert.ok(fill<.7,`the median splat fills ${(100*fill).toFixed(0)}% of its hull`);
+ // Spiky: needle points (under 40 degrees, standing out past the body) on most splats, several on many (one in eight of
+ // the rounded blobs had any).
+ const needles=m=>m.points.filter(([x,y],i,P)=>{const a=P.at(i-1),b=P[(i+1)%P.length],u=[a[0]-x,a[1]-y],v=[b[0]-x,b[1]-y],lu=Math.hypot(...u),lv=Math.hypot(...v);
+  return Math.hypot(x-m.x,y-m.y)>.5*m.body&&Math.min(lu,lv)>.006&&(u[0]*v[0]+u[1]*v[1])/(lu*lv)>Math.cos(40*Math.PI/180);}).length;
+ const spiky=splats.filter(m=>needles(m)>=1).length/splats.length,several=splats.filter(m=>needles(m)>=2).length/splats.length;
+ assert.ok(spiky>.8&&several>.5,`${(100*spiky).toFixed(0)}% of splats spiky, ${(100*several).toFixed(0)}% with several points`);
  // Two colours touching: a share of blobs carry a second, different colour on their edge.
  const pairs=splats.filter(m=>m.pair);assert.ok(pairs.length>.25*(splats.length-pairs.length),`${pairs.length} two-colour blobs`);
  // Specks: pinpoints, under 1.7 mm across.
@@ -155,8 +166,10 @@ test('Jawbreaker marks: short jagged splats and pinpoint specks in the brief\'s 
 test('Jawbreaker placement: dense in the outer band, sparse on the plate; 15-25% of the visible base plastic, by seed',()=>{
  for(const seed of [1,7,seedOf('worlds-raptor'),seedOf('another-copy'),0xdeadbeef]){
   const marks=inclusionMarks(seed),splats=marks.filter(m=>m.kind==='splat'&&!m.pair);
-  // About a dozen blobs on the flight plate; the rest in the band from 0.72 R out.
-  const plate=splats.filter(m=>Math.hypot(m.x,m.y)<.7).length;assert.ok(plate>=8&&plate<=16,`seed ${seed}: ${plate} blobs on the plate`);
+  // About a dozen blobs on the flight plate; the rest in the band from 0.76 R out, hugging the rim plastic (0.82 R) and
+  // its blades.
+  const out=splats.map(m=>Math.hypot(m.x,m.y)),plate=out.filter(r=>r<.7).length;assert.ok(out.every(r=>r<.7||r>=.7595),`seed ${seed}: a blob between the plate and the band`);
+  assert.ok(plate>=8&&plate<=16,`seed ${seed}: ${plate} blobs on the plate`);
   assert.ok(splats.length-plate>10*plate,`seed ${seed}: ${splats.length-plate} blobs in the outer band`);
   const c=coverage(marks),pc=v=>(100*v).toFixed(1)+'%';
   assert.ok(c.all>=.15&&c.all<=.25,`seed ${seed}: ${pc(c.all)} of the visible base plastic coloured`);

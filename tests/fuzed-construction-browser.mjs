@@ -3,7 +3,7 @@
 // - The rim plastic is where fuzed.mjs sawMask says it is, read back from the Top view, and nowhere else: the plate inside
 //   the saw ring and the blades cut into it draw exactly as the same clear disc without FuZed (no tint from the rim).
 // - The saw closes on itself: turned by one tooth, the disc draws the same picture (no seam where the angle wraps).
-// - It survives spin, tilt and a theme change; it draws opaque on an opaque copy; inclusions (Jawbreaker splatter) colour
+// - It survives spin, tilt and a theme change; it draws opaque on an opaque copy; inclusions (Jawbreaker's torn splatter) colour
 //   15-25% of the visible base plastic, weighted to the outer band, are hidden by the rim plastic, and differ copy to copy
 //   only by seed.
 // - Controls: a plain clear Raptor drawn after the FuZed one is pixel-identical to one drawn before it.
@@ -149,6 +149,16 @@ try{
  let moved=0;for(let i=0;i<jb.px.length;i+=4)if(Math.abs(jb.px[i]-other.px[i])>30)moved++;
  assert.ok(moved>500,'another copy lays its inclusions out differently');
  check('inclusions are drawn once per seed: the same copy draws the same, another copy differs');
+
+ // The rim's inner wall: near vertical, so a top-down sample would smear each splat down it into a bar (the streaks the
+ // splatter replaced). Its coordinate unrolls it, and only it: no vertex facing up or outward moves.
+ const wall=await page.evaluate(()=>{
+  const g=V.debug.body.geometry,c=g.attributes.fuzedCoord,n=g.attributes.normal;let deep=0,other=0;
+  for(let i=0;i<c.count;i++){const inward=-(n.getX(i)*c.getY(i)+n.getZ(i)*c.getZ(i)),w=c.getW(i);if(inward>.9)deep=Math.max(deep,w);else if(inward<=0)other=Math.max(other,Math.abs(w));}
+  return {deep,other};
+ });
+ assert.ok(wall.deep>.04&&wall.deep<.2,`the inner wall unrolls by ${wall.deep.toFixed(3)} R`);assert.equal(wall.other,0,'nothing else moves');
+ check(`the rim's inner wall unrolls the splatter (${wall.deep.toFixed(3)} R deep), so it never smears into bars`);
 
  // Shots of the result.
  await render({finish:'clear',fuzed:JB},'top');await shot('fuzed-top');

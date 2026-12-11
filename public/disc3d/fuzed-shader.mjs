@@ -19,17 +19,24 @@ import {FUZED_SAW,inclusionMarks,parseFuzed} from './fuzed.mjs';
 
 const f=v=>Number(v).toFixed(5);
 // The per-vertex coordinate. `geometry` attributes before any transform; R the disc's radius in its units. The disc's
-// own frame is the lathe's: x and z (the photo maps x to its x and z to its y, photo.mjs).
-export function fuzedCoord(position,R){
- const out=new Float32Array(position.count*4);
+// own frame is the lathe's: x and z (the photo maps x to its x and z to its y, photo.mjs). The fourth number unrolls the
+// rim's inner wall for the inclusions: that wall is near vertical, so a top-down sample would smear each splat down it
+// into a bar. It is how far down the wall the vertex sits (a share of R; 0 everywhere else), and the inclusions read that
+// much further out.
+export function fuzedCoord(position,R,normal=null){
+ const out=new Float32Array(position.count*4),inward=new Float32Array(position.count);
+ let top=-Infinity;
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),z=position.getZ(i),r=Math.hypot(x,z);
-  out[4*i]=r/R;out[4*i+1]=r?x/r:1;out[4*i+2]=r?z/r:0;out[4*i+3]=position.getY(i)/R;
+  out[4*i]=r/R;out[4*i+1]=r?x/r:1;out[4*i+2]=r?z/r:0;
+  inward[i]=normal&&r>.6*R?Math.max(0,-(normal.getX(i)*x+normal.getZ(i)*z)/r):0;
+  if(inward[i]>.5)top=Math.max(top,position.getY(i));
  }
+ for(let i=0;i<position.count;i++)if(inward[i])out[4*i+3]=inward[i]**2*Math.max(0,top-position.getY(i))/R;
  return out;
 }
 export function addFuzedCoord(geometry,R){
- geometry.setAttribute('fuzedCoord',new THREE.BufferAttribute(fuzedCoord(geometry.attributes.position,R),4));
+ geometry.setAttribute('fuzedCoord',new THREE.BufferAttribute(fuzedCoord(geometry.attributes.position,R,geometry.attributes.normal),4));
  return geometry;
 }
 
@@ -40,7 +47,7 @@ export function inclusionCanvas(seed){
  if(canvases.has(seed)){const c=canvases.get(seed);canvases.delete(seed);canvases.set(seed,c);return c;}
  const canvas=document.createElement('canvas');canvas.width=canvas.height=CANVAS;
  const g=canvas.getContext('2d'),half=CANVAS/2;
- // Splatter (fuzed.mjs inclusionMarks): each blob's jagged outline filled in solid, opaque colour, and the pinpoint specks
+ // Splatter (fuzed.mjs inclusionMarks): each splash's torn outline filled in solid, opaque colour, and the pinpoint specks
  // as small dots. No blur and no alpha: hard edges against the clear carrier (only the canvas's own one-pixel antialiasing).
  g.clearRect(0,0,CANVAS,CANVAS);g.filter='none';g.globalAlpha=1;
  for(const m of inclusionMarks(seed)){
@@ -116,8 +123,9 @@ const MIX=`
   // The fetch sits in uniform control flow (the test above is a uniform), so its implicit derivatives, and so its mip
   // level, are defined on every GPU. It used to sit behind the per-fragment fm<1 test, where they are not; textureGrad
   // with derivatives taken outside that test cost about 8% more per frame on SwiftShader than this. Suspended in the base
-  // plastic only: the rim plastic hides them (the 1-fm below).
-  vec4 fi=texture2D(fuzedInclusions,vec2(.5+.5*fr*vFuzed.y,.5-.5*fr*vFuzed.z));
+  // plastic only: the rim plastic hides them (the 1-fm below). vFuzed.w unrolls the rim's inner wall (fuzedCoord).
+  float fs=.5*(fr+vFuzed.w);
+  vec4 fi=texture2D(fuzedInclusions,vec2(.5+fs*vFuzed.y,.5-fs*vFuzed.z));
   float fa2=fi.a*(1.-fm);
   diffuseColor.rgb=mix(diffuseColor.rgb,fi.rgb,fa2);
   clearFragmentSolid=max(clearFragmentSolid,fa2);
