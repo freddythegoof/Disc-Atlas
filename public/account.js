@@ -50,7 +50,13 @@
  }
  async function signOut() {
   await api('/auth/signout', 'POST');
+  await clearAccountState();
   if (protectedPage) location.href = '/';else await refresh();
+ }
+ async function clearAccountState() {
+  sync({...current, user: null, csrfToken: null});
+  const {clearPhotoStampCache} = await import('/disc3d/photo-stamps.mjs');
+  await clearPhotoStampCache();
  }
  window.AtlasAccount = {refresh, signOut, get current() {return current;}};
  document.addEventListener('click', async event => {
@@ -78,7 +84,7 @@
    event.preventDefault();const button = $('#confirmDeleteAccount');
    if ($('#deleteAccountConfirm').value !== 'DELETE') {$('#deleteAccountStatus').textContent = 'Type DELETE to confirm.';return;}
    button.disabled = true;
-   try {await api('/api/account', 'DELETE', {confirmation: 'DELETE'});location.href = '/';}
+   try {await api('/api/account', 'DELETE', {confirmation: 'DELETE'});await clearAccountState();location.href = '/';}
    catch (error) {$('#deleteAccountStatus').textContent = error.message;} finally {button.disabled = false;}
   });
   refresh().catch(() => {});

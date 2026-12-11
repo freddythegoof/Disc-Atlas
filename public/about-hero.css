@@ -9,7 +9,7 @@
 :root[data-tone="light"] .about-page {
   --hero-link: #ca7253;
   --text: #302b27;
-  --muted: #73675e;
+  --muted: #6e6259;
   --lime: #944b34;
 }
 .info-page.about-page main { max-width: none; padding: 0 0 80px; }
