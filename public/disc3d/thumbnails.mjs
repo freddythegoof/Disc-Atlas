@@ -34,7 +34,9 @@ export function observeThumbnails(root,lookup,{personal=false}={}){
     const d=lookup(host.dataset.discThumbnail);if(!d)continue;
     const size=host.getBoundingClientRect().width,plate=host.dataset.plateColor,rim=host.dataset.rimColor||undefined;
     // A clear copy (disc3d/clear.mjs) filters the row's own background.
-    const clear=host.dataset.finish==='clear'?{finish:'clear',page:pageColor(host.parentElement),trueColor:host.dataset.trueColor||null,opacity:host.dataset.opacity?Number(host.dataset.opacity):null}:null;
+    const clear=host.dataset.finish==='clear'?{finish:'clear',page:pageColor(host.parentElement),trueColor:host.dataset.trueColor||null,opacity:host.dataset.opacity?Number(host.dataset.opacity):null,
+     // An overmold's rim at its own opacity (docs/overmold-dual-opacity.md); without it the rim follows the plate.
+     ...host.dataset.rimOpacity!==undefined&&{rimOpacity:host.dataset.rimOpacity===''?null:Number(host.dataset.rimOpacity)}}:null;
     // A large card (the Gallery grid) is drawn near its own size rather than as the atlas's 96 px image stretched.
     const entry=art.render({...d,photoURL:host.dataset.photoUrl||null,haloBand:host.dataset.haloBand||null,haloModel:host.dataset.haloModel||null,fuzed:host.dataset.fuzed||null,...clear},plate,size,rim,thumbnailLod(size));
     // A photo disc in its game-asset look (photo-stamps.mjs): the disc bare (atlas-art drops the photo) under its stamp.

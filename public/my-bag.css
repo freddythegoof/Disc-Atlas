@@ -378,6 +378,11 @@ body[data-view="bag"] main {display:none!important}
 .bag-opacity-slider {flex:1;min-width:0}
 #bagOpacity {width:100%;padding:0;accent-color:var(--lime);min-height:28px;border:0;cursor:pointer}
 #bagOpacityHint {display:block}#bagOpacityHint[hidden]{display:none}
+/* An overmold's rim has its own slider (docs/overmold-dual-opacity.md), under the flight plate's, lined up with it. */
+.bag-opacity-part {display:grid;gap:6px;min-width:0}.bag-opacity-part[hidden]{display:none}
+.bag-opacity-spacer {flex:none;width:48px}
+#bagRimOpacityValue {font-size:13px;color:var(--text);font-weight:500}
+#bagRimOpacity {width:100%;padding:0;accent-color:var(--lime);min-height:28px;border:0;cursor:pointer}
 .bag-color-field input[type="color"] {width:100%;height:44px;min-height:44px;padding:4px;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface)}
 .bag-color-field {grid-column:1/-1}
 /* Per-disc stamp look (docs/stamp-look-extraction.md): Ink and Finish side by side, the sheet's own selects. */
