@@ -195,9 +195,8 @@ map). The weakest new fills on Paper are Neon at 1.84 and Pastel at 1.92, in lin
 
 ## Open items for Freddy
 
-- **The sheet note.** It still says "Curated colors only, so every mix still reads well." That is no longer true for
-  every mix: some combinations that use the new swatches, or a built pack, fall under the floor (see above). The copy
-  is unchanged. Changing it is your call.
+- **The sheet note (settled).** Freddy's ruling: drop the claim that every mix reads well. The note now starts "All
+  colors are curated."
 - **Neon on Paper and Light.** Volt deepens to `#c1b102` so it holds an edge on Paper, and on the light themes it
   reads olive-gold, not sign yellow. Cyan, Spring and Fuchsia keep more of their voltage. Moving Volt lighter would
   put it back under Paper legibility. The contact sheet shows it. Your eye decides.
@@ -345,7 +344,7 @@ Chromium with GPU flags through `tests/display-harness.mjs`.
 | `git diff --quiet origin/main -- public/data.json` | Byte-identical |
 | The compatibility scratch script (old `display-palette.js` vs new, 6 themes × 8 cases) | `ALL IDENTICAL` |
 | `node tests/bottom-row-packs-evidence.mjs` | Captures written, including the new `mine-*.jpg` |
-| `graphify update .` | Graph refreshed (AST only) |
+| `graphify update .` | Ran locally (AST only); the graph files are left out of this PR |
 
 **First pass** (`992bf1c`, on `f4613cb`), kept for the record. These were not re-run by the Opus pass:
 
@@ -375,6 +374,8 @@ It also covers the build-your-own flow end to end:
 - A swatch tweak leaves the saved pack unmutated.
 - The pack survives a reload.
 - Delete asks; Keep keeps it.
+- Arrow keys through three saved packs, with wraparound: focus stays on the applied pack's tile, also after a theme
+  change and after another pack is added, renamed or deleted.
 - Deleting the active pack leaves its colors on, and the section and key go.
 - Atlas, legend and chips agree throughout.
 

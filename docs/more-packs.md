@@ -3,6 +3,7 @@
 > Superseded in part on December 11, 2026 by [bottom-row-packs-variety.md](bottom-row-packs-variety.md). Neon,
 > Pastel, Vintage and Jewel were recolored with their own swatches. Grayscale is no longer a pack (its grays stay in
 > the rows). Jewel lost its colorblind-safe label. The second row now ends in "+ Your pack".
+> The sheet's note no longer says every mix reads well.
 
 Branch `claude/more-packs`, based on `origin/main` at `8e91dc7` (the merge of PR #33, display
 customization, October 20, 2026). These are local commits only: nothing is pushed, merged or deployed.
