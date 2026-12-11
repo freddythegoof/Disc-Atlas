@@ -1,5 +1,5 @@
 // Photos never leave the browser until reduced to a bounded, metadata-free circular WebP.
-import {delightPixels,rimColor,bandColor,bandModel,plateColor,trueColorRead} from './disc-albedo.mjs';
+import {delightPixels,rimColor,bandColor,bandModel,sawColor,plateColor,trueColorRead} from './disc-albedo.mjs';
 import {encodeHalo} from './disc3d/halo.mjs';
 import {shapeForDisc,shapeFrame} from './disc3d/shape.mjs';
 import {isOvermold} from './disc3d/overmold.mjs';
@@ -131,19 +131,19 @@ export function photoCanvas(image,options={},size=PHOTO_SIZE,limit=2048){
 export function albedoCanvas(image,options={},size=PHOTO_SIZE){
  const canvas=photoCanvas(image,options,size),ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,size,size);
  // The rim, like the plate colour, is measured before the glare pass: matched colours never depend on it.
- const {color,rim=null,band=null,halo=null}=delightPixels(pixels.data,size,{rimInner:options.rimInner||null,bandInner:options.bandInner||null});
+ const {color,rim=null,band=null,halo=null,saw=null}=delightPixels(pixels.data,size,{rimInner:options.rimInner||null,bandInner:options.bandInner||null});
  // The plastic's true colour (disc-albedo.mjs trueColor), a one-piece mold's rim band, read with the plate colour, before
  // the glare pass as the others are. The sheet stores it for every copy but a Halo's (my-bag.js).
  const read=options.rimInner||options.trueColor===false?null:trueColorRead(pixels.data,size,color);
  ctx.putImageData(pixels,0,0);
- return {canvas,color,photoRimColor:rim,bandColor:band,haloModel:encodeHalo(halo),photoTrueColor:read?.color??null,trueColorRefused:read?.refused??null};
+ return {canvas,color,photoRimColor:rim,bandColor:band,sawColor:saw,haloModel:encodeHalo(halo),photoTrueColor:read?.color??null,trueColorRefused:read?.refused??null};
 }
 // A saved texture turned for levelling: resampled only, and its rim measured again as on its first save.
 function levelCanvas(image,options,size){
  const canvas=photoCanvas(image,options,size);
  const data=options.rimInner||options.bandInner||options.trueColor!==false?canvas.getContext('2d').getImageData(0,0,size,size).data:null;
  const halo=options.bandInner?bandModel(data,size,options.bandInner):null,read=options.rimInner||options.trueColor===false?null:trueColorRead(data,size,plateColor(data,size));
- return {canvas,color:null,photoRimColor:options.rimInner?rimColor(data,size,options.rimInner):null,bandColor:options.bandInner?(halo?halo.dye:bandColor(data,size,options.bandInner)):null,haloModel:encodeHalo(halo),
+ return {canvas,color:null,photoRimColor:options.rimInner?rimColor(data,size,options.rimInner):null,bandColor:options.bandInner?(halo?halo.dye:bandColor(data,size,options.bandInner)):null,sawColor:options.bandInner?sawColor(data,size,options.bandInner):null,haloModel:encodeHalo(halo),
   photoTrueColor:read?.color??null,trueColorRefused:read?.refused??null};
 }
 // The true colour read from a stored texture's pixels (the one-click game asset, which has them decoded): a one-piece
@@ -178,19 +178,19 @@ async function fallbackWebP(canvas,quality){
 // resampled (no second delighting) and no plate colour is measured. Its rim is sampled again, as it was when
 // first saved, so levelling keeps the matched rim. It never encodes larger than the source.
 export async function preparePhoto(image,options={},{albedo=true}={}){
- let native=await supportsCanvasWebP(),encoded=0,empty=0,photoRimColor=null,band=null,halo=null,photoTrueColor=null,trueColorRefused=null;
+ let native=await supportsCanvasWebP(),encoded=0,empty=0,photoRimColor=null,band=null,saw=null,halo=null,photoTrueColor=null,trueColorRefused=null;
  const sizes=albedo?[1024,768,512]:[1024,768,512].filter(size=>size<=Math.max(512,image.width));
  for(const size of sizes){
   const first=size===sizes[0],crop=first?options:{...options,rimInner:null,bandInner:null,trueColor:false};
-  const {canvas,color,photoRimColor:sample,bandColor:bandSample,haloModel:haloSample,photoTrueColor:trueSample,trueColorRefused:refusal}=albedo?albedoCanvas(image,crop,size):levelCanvas(image,crop,size);
-  if(first){photoRimColor=sample;band=bandSample;halo=haloSample;photoTrueColor=trueSample;trueColorRefused=refusal;}
+  const {canvas,color,photoRimColor:sample,bandColor:bandSample,sawColor:sawSample,haloModel:haloSample,photoTrueColor:trueSample,trueColorRefused:refusal}=albedo?albedoCanvas(image,crop,size):levelCanvas(image,crop,size);
+  if(first){photoRimColor=sample;band=bandSample;saw=sawSample;halo=haloSample;photoTrueColor=trueSample;trueColorRefused=refusal;}
   try{
    for(const quality of [.86,.72,.56,.4]){
     let blob=native===false?await fallbackWebP(canvas,quality):await canvasBlob(canvas,quality);
     // A null result is an encode failure, not evidence that WebP is unsupported.
     if(blob&&blob.type!=='image/webp'){native=false;blob=await fallbackWebP(canvas,quality);}
     if(!blob){empty++;continue;}
-    encoded++;if(blob.size<=PHOTO_BYTES)return {blob,color,photoRimColor,bandColor:band,haloModel:halo,photoTrueColor,trueColorRefused};
+    encoded++;if(blob.size<=PHOTO_BYTES)return {blob,color,photoRimColor,bandColor:band,sawColor:saw,haloModel:halo,photoTrueColor,trueColorRefused};
    }
   }finally{canvas.width=canvas.height=0;}
  }
@@ -758,8 +758,8 @@ export function createPhotoEditor(root,{onColor=()=>{},clear=()=>false,halo=()=>
    // Levelling only resamples the saved texture; it keeps the disc's colour as it is.
    // An overmold's rim piece (rimColor) or, on a one-piece mold, the outer band a Halo copy would show
    // (bandColor, kept apart so only a Halo copy ever stores it; see the bandColor getter).
-   const level=mode==='level',{blob,color,photoRimColor,bandColor,haloModel,photoTrueColor,trueColorRefused}=await preparePhoto(bitmap,{...options,rimInner,bandInner},{albedo:!level});if(id!==serial)return;
-   const previous=used;used={bitmap,options:{...options},blob,color,photoRimColor,bandColor,haloModel,photoTrueColor,trueColorRefused,mode,url:URL.createObjectURL(blob),fit:draft.fit,manual:draft.manual};
+   const level=mode==='level',{blob,color,photoRimColor,bandColor,sawColor,haloModel,photoTrueColor,trueColorRefused}=await preparePhoto(bitmap,{...options,rimInner,bandInner},{albedo:!level});if(id!==serial)return;
+   const previous=used;used={bitmap,options:{...options},blob,color,photoRimColor,bandColor,sawColor,haloModel,photoTrueColor,trueColorRefused,mode,url:URL.createObjectURL(blob),fit:draft.fit,manual:draft.manual};
    if(previous){URL.revokeObjectURL(previous.url);if(previous.bitmap!==bitmap)previous.bitmap.close();}
    draft=null;removed=false;changed=true;busy=false;dialog.close();
    // Part B (docs/photo-adder-rework.md): a new photo's game asset is made now, from this original and this framing, and
@@ -914,6 +914,8 @@ export function createPhotoEditor(root,{onColor=()=>{},clear=()=>false,halo=()=>
   get bandColor(){return used?.bandColor??null;},
   // The band's two-colour model (disc3d/halo.mjs encodeHalo), stored with bandColor for a Halo copy only.
   get haloModel(){return used?.haloModel??null;},
+  // The prepared photo's FuZed rim plastic (disc-albedo.mjs sawColor, one-piece molds), stored for a FuZed copy only.
+  get sawColor(){return used?.sawColor??null;},
   // The plastic's true colour from the prepared photo's rim band (one-piece molds; disc-albedo.mjs trueColor), stored as
   // photo_true_color for every copy but a Halo's, whose band is the dye.
   get photoTrueColor(){return used?.photoTrueColor??null;},

@@ -272,7 +272,9 @@ function viewerAppearance(d,extra={}){
  const own=window.BagApp?.detailAppearance?.(d)||{},mine=!!myColor(d),personal=mine||Object.keys(own).length>0;
  const stamp=mine&&!Object.keys(own).length?window.BagApp?.mapPhotoStamp?.(d.id)||null:null;
  const look=stamp?{photoURL:stamp.photoURL,stampChoice:stamp.stampChoice,personalStamp:true}:{};
- return {color:discColor(d),...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:null};
+ // A FuZed copy's construction (disc3d/fuzed.mjs) rides with its owner's colour, as on My Bag.
+ const fuzed=mine&&!Object.keys(own).length?window.BagApp?.mapFuzed?.().get(d.id)||null:null;
+ return {color:discColor(d),...fuzed&&{fuzed},...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:null};
 }
 function discColor(d){return myColor(d)||(selectedBrands.size>1?(selectedBrands.has(d.brand)?brandColor(d.brand):colors.unknown):colors[typeOf(d)]);}
 function renderContextTitle(){

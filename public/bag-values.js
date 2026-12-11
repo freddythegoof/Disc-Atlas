@@ -1,4 +1,5 @@
 import {isOvermold} from './disc3d/overmold.mjs';
+import {isFuzed} from './disc3d/fuzed.mjs';
 
 // Storage/display helpers only. V1 never transforms consensus flight numbers.
 export function plasticOptions(disc, catalog) {
@@ -21,7 +22,8 @@ export function validateDiscDetails(data, disc, catalog, defaults = false) {
  if (value.notes != null && (typeof value.notes !== 'string' || value.notes.length > 240)) throw new Error('Notes can be up to 240 characters.');
  const color=data.color===undefined?plasticColor(disc.brand,value.plastic.trim(),catalog):data.color,in_bag=value.in_bag===undefined?true:value.in_bag;
  if(!validColor(color))throw new Error('Choose a six-digit hex disc color.');
- const rim_color=isOvermold({...disc,record:disc.name})?value.rim_color ?? null:null;
+ // A rim colour belongs to an overmold mold's rim piece, or to a FuZed copy's rim plastic (disc3d/fuzed.mjs).
+ const rim_color=isOvermold({...disc,record:disc.name})||isFuzed(value.plastic)?value.rim_color ?? null:null;
  if(rim_color!==null && !validColor(rim_color))throw new Error('Choose a six-digit hex rim color.');
  if(typeof in_bag!=='boolean')throw new Error('Choose whether the disc is in the bag.');
  // Clear plastics (docs/clear-plastic-discs.md): the copy's finish. An edit that does not mention it keeps the saved one.

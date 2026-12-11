@@ -5,6 +5,7 @@ import {rackOrder} from './collection3d/rack-layout.mjs';
 import {photoURL} from './disc-photo.mjs';
 import {bagRimColor} from './disc3d/overmold.mjs';
 import {haloBand,haloModel} from './disc3d/halo.mjs';
+import {fuzedModel} from './disc3d/fuzed.mjs';
 import {shapeForDisc,thumbtrackOf} from './disc3d/shape.mjs';
 const title=d=>d?.catalogName||d?.name||'Catalog mold unavailable';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,7 +25,7 @@ export function albumItems(items,lookup,filter='all',reverse=false){
 }
 function discCard(item,d){
  // The same arguments as My Bag's list row (my-bag.js), so a card and its bag row are one image.
- const art=window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity);
+ const art=window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity,fuzedModel(item));
  const detail=[item.plastic,item.weight_g&&`${item.weight_g} g`].filter(Boolean).join(' · ');
  const numbers=flight(d);
  return `<li class="gallery-card">
@@ -188,7 +189,7 @@ export class AllDiscsGallery{
     // The copy's photo and its stamp appearance, as the details panel passes them (my-bag.js detailAppearance, app.js
     // viewerAppearance): the viewer projects the photo, or its game-asset look, and inks stock stamps in the player's style.
     photoURL:plain?null:url,texture_key:item.texture_key,photo_rim_color:item.photo_rim_color,photo_true_color:item.photo_true_color,
-    haloBand:haloBand(item),haloModel:haloModel(item),finish:renderFinish(item),opacity:item.finish_opacity??null,
+    haloBand:haloBand(item),haloModel:haloModel(item),fuzed:fuzedModel(item),finish:renderFinish(item),opacity:item.finish_opacity??null,
     stampStyle:window.DisplayPalette?.stampStyleFor?.(stampChoiceOf(item))||null};
    // ResizeObserver maintains an attached viewer; reattaching it would force a layout read per flip.
    if(v.element.parentNode!==this.host)v.attach(this.host);

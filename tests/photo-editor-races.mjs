@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {isHalo} from '../public/disc3d/halo.mjs';
+import {isFuzed} from '../public/disc3d/fuzed.mjs';
 import {keepSnapshotAsset} from '../public/disc-photo.mjs';
 import {seeThroughPlastic} from '../public/bag-values.js';
 
@@ -40,7 +41,7 @@ function editorFixture({photoValue=async()=> 'processed-photo',upload=async()=>p
   editing:null,items:[],loading:false,active:false,plastics:{},rimCustomized:false,
   photoEditor:{changed:true,value:photoValue,reset(){},pendingAsset(){return null;},async keepAsset(){return null;}},
   colorHint:()=>({textContent:''}),colorBeforePhoto:null,photoColor:null,
-  mold:()=>({}),validateDiscDetails:()=>({mold_id:'mold',notes:'Owner A notes'}),isHalo,finishChoice:()=>'opaque',opacityChoice:()=>null,stampChoice:()=>({stamp_ink:null,stamp_finish:null}),
+  mold:()=>({}),validateDiscDetails:()=>({mold_id:'mold',notes:'Owner A notes'}),isHalo,isFuzed,finishChoice:()=>'opaque',opacityChoice:()=>null,stampChoice:()=>({stamp_ink:null,stamp_finish:null}),
   render(){counts.renders++;},status(){},loadBag(){counts.refreshes++;},name:()=> 'Disc',
   async fetch(url,options){
    calls.push({url,...options});
@@ -92,6 +93,19 @@ test('a one-piece photo sends its band sample only for a Halo copy, and an overm
   Object.assign(f.context.photoEditor,{photoRimColor:rim,bandColor:'#2f5fb8'});
   await f.submit();
   assert.equal(f.calls.find(c=>c.url.endsWith('/photo')).headers['X-Atlas-Photo-Rim-Color'],expected,plastic+' / '+rim);
+ }
+});
+
+// FuZed (docs/fuzed-construction.md): the band is the rim plastic, so a FuZed copy sends its saw sample (the band's most
+// saturated group) and never the band as its plate's true colour.
+test('a FuZed photo sends its saw sample as its rim and no true colour; other copies keep theirs',async()=>{
+ for(const [plastic,rim,truth] of [['Jawbreaker Z FuZed','#e4ef1c',''],['Z FuZed','#e4ef1c',''],['Z','','#c0c4be']]){
+  const f=editorFixture();
+  f.context.validateDiscDetails=()=>({mold_id:'mold',plastic,notes:''});
+  Object.assign(f.context.photoEditor,{photoRimColor:null,bandColor:'#d0d2ce',sawColor:'#e4ef1c',photoTrueColor:'#c0c4be'});
+  await f.submit();
+  const headers=f.calls.find(c=>c.url.endsWith('/photo')).headers;
+  assert.equal(headers['X-Atlas-Photo-Rim-Color'],rim,plastic);assert.equal(headers['X-Atlas-Photo-True-Color'],truth,plastic);
  }
 });
 

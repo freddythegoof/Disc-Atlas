@@ -73,7 +73,9 @@
     "test:sidebar-stamp": "node tests/sidebar-personal-stamp-browser.mjs",
     "test:photo-edge": "node tests/non-overmold-photo-edge-browser.mjs",
     "test:photo-edge:atlas": "node tests/non-overmold-photo-edge-atlas-browser.mjs",
-    "test:halo": "node --test tests/halo-plastic.mjs tests/halo-band-sampling.mjs tests/halo-band-v2.mjs && node tests/halo-plastic-browser.mjs"
+    "test:halo": "node --test tests/halo-plastic.mjs tests/halo-band-sampling.mjs tests/halo-band-v2.mjs && node tests/halo-plastic-browser.mjs",
+    "test:fuzed": "node --test tests/fuzed-construction.mjs && node tests/fuzed-construction-browser.mjs",
+    "test:fuzed:app": "node tests/fuzed-app-browser.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

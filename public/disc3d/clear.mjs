@@ -116,8 +116,15 @@ const ADD=`
 // one behind it from then on, as its filter's depth did, and not before.
 const depthPass=()=>new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,transparent:true,toneMapped:false,side:THREE.FrontSide,
  polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,visible:false});
+// A composite plastic (FuZed, fuzed-shader.mjs) varies per fragment between the clear carrier and solid plastic: a material
+// that declares `clearFragmentSolid` (userData, and the shader global its own patch sets) has its filter hide that share of
+// what lies behind, and its shine keep that share of the plastic's own lit colour. Every other material's passes keep the
+// exact shader text above (the hooks are only spliced in for a declaring material).
+const FILTER_SOLID=FILTER.replace('float clearF=','clearT*=1.-clearFragmentSolid;\n float clearF=');
+const SHINE_SOLID='\n vec3 clearLit=outgoingLight;'+SHINE.replace(' gl_FragColor=vec4(max(outgoingLight',' outgoingLight=mix(outgoingLight,clearLit,clearFragmentSolid);clearBehind*=1.-clearFragmentSolid;\n gl_FragColor=vec4(max(outgoingLight');
 // One pass of one wall: `material` (patched in place) filters or shines on `side`.
 function pass(material,kind,side,page,density,look,solid){
+ const solidAt=!!material.userData.clearFragmentSolid,filter=solidAt?FILTER_SOLID:FILTER,shine=solidAt?SHINE_SOLID:SHINE;
  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
  Object.assign(material,{side,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,
   blendSrc:kind==='filter'?THREE.ZeroFactor:THREE.OneFactor,blendDst:kind==='filter'?THREE.SrcColorFactor:THREE.OneFactor,
@@ -125,9 +132,9 @@ function pass(material,kind,side,page,density,look,solid){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.clearDensity=density;shader.uniforms.clearLook=look;shader.uniforms.clearSolid=solid;
-  if(kind==='filter'){shader.fragmentShader='uniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <emissivemap_fragment>',defines(look.off)+FILTER+'#include <emissivemap_fragment>');return;}
+  if(kind==='filter'){shader.fragmentShader='uniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <emissivemap_fragment>',defines(look.off)+filter+'#include <emissivemap_fragment>');return;}
   shader.uniforms.clearPage=page;
-  shader.fragmentShader='uniform vec3 clearPage;\nuniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <opaque_fragment>',defines(look.off)+SHINE).replace('#include <colorspace_fragment>',ADD);
+  shader.fragmentShader='uniform vec3 clearPage;\nuniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <opaque_fragment>',defines(look.off)+shine).replace('#include <colorspace_fragment>',ADD);
  };
  material.customProgramCacheKey=function(){return previousKey.call(this)+'|clear-'+kind+(look.off?'|off':'');};
  material.userData.clear=kind;material.needsUpdate=true;

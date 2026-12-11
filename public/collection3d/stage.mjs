@@ -13,6 +13,8 @@ import {photoSurface} from '../disc3d/photo.mjs';
 import {photoStampFor,photoLooksKey} from '../disc3d/photo-stamps.mjs';
 import {parseHalo} from '../disc3d/halo.mjs';
 import {haloCoord,haloUniforms,setHalo,patchHalo} from '../disc3d/halo-shader.mjs';
+import {FUZED_SAW,parseFuzed} from '../disc3d/fuzed.mjs';
+import {fuzedUniformsFor,patchFuzed,addFuzedCoord} from '../disc3d/fuzed-shader.mjs';
 import {isClear,clearTint,clearPart,clearRig,CLEAR_ORDER} from '../disc3d/clear.mjs';
 import {stampTexture,stampGeometry,stampMaterial,catalogStampAsset,catalogStampPlacement,colorStyle} from '../disc3d/stamp.mjs';
 
@@ -81,18 +83,20 @@ const parts=new Map();
 // `band`: a Halo copy on a one-piece mold (disc3d/halo.mjs), split at the same rim seam for its dyed band;
 // `overmold` stays false, so its photo still stops at the shoulder. `twoTone`: a Halo v2 band (a stored wash and dye
 // front), whose vertices also carry the band coordinate its shader reads (disc3d/halo-shader.mjs).
-export function discParts(d,quality=stage().quality,band=false,twoTone=false){
+// `fuzed`: a FuZed copy (disc3d/fuzed.mjs) on a one-piece mold: the unsplit lathe, carrying the saw's coordinate.
+export function discParts(d,quality=stage().quality,band=false,twoTone=false,fuzed=false){
  const flight={speed:d?.speed,turn:d?.turn,fade:d?.fade};
  const resolved=shapeForDisc({model:d?.model3d||null,specs:d?.specs||null,flight});
  const shape=resolved?.shape||normalizeShape({});
  const overmold=!!d&&isOvermold({manufacturer:d.manufacturer,record:d.name,overmold:typeof d.overmold==='boolean'?d.overmold:undefined});
- const halo=!overmold&&!!band,toned=halo&&!!twoTone,key=JSON.stringify([shape,overmold,quality,...halo?['band']:[],...toned?['halo']:[]]);
+ const halo=!overmold&&!!band,toned=halo&&!!twoTone,sawed=!overmold&&!halo&&!!fuzed,key=JSON.stringify([shape,overmold,quality,...halo?['band']:[],...toned?['halo']:[],...sawed?['fuzed']:[]]);
  if(parts.has(key))return parts.get(key);
  const radial=DISC_BUDGET.radial[quality],detail=DISC_BUDGET.detail[quality];
  const split=overmold||halo?overmoldProfile(shape,{detail}):null;
  const points=(split?split.points:discProfile(shape,{detail})).map(p=>new THREE.Vector2(p.x,p.y));
  const lathe=new THREE.LatheGeometry(points,radial);
  if(toned)lathe.setAttribute('haloCoord',new THREE.BufferAttribute(haloCoord(lathe.attributes.position,lathe.attributes.normal,shape.diameter/2),4));
+ if(sawed)addFuzedCoord(lathe,shape.diameter/2);
  lathe.computeBoundingBox();
  const centre=(lathe.boundingBox.min.y+lathe.boundingBox.max.y)/2,thickness=(lathe.boundingBox.max.y-lathe.boundingBox.min.y)/100;
  lathe.translate(0,-centre,0);lathe.scale(.01,.01,.01);
@@ -106,7 +110,7 @@ export function discParts(d,quality=stage().quality,band=false,twoTone=false){
   rim=share(new THREE.BufferGeometry());rim.setIndex(rimIdx);
  }
  for(const g of [plate,rim])if(g){g.computeBoundingSphere();g.computeBoundingBox();}
- const entry={key,shape,overmold,band:halo,halo:toned,plate,rim,radius:shape.diameter/200,thickness,centre};
+ const entry={key,shape,overmold,band:halo,halo:toned,fuzed:sawed,plate,rim,radius:shape.diameter/200,thickness,centre};
  parts.set(key,entry);return entry;
 }
 // Plate and rim colours for one copy: the bag's own colour, and its rim colour on overmold molds or its
@@ -131,13 +135,16 @@ export const stampStyleKey=()=>{const s=personalStampStyle(),looks=photoLooksKey
 // `trueColor`: the plastic's true colour from the copy's photo (docs/clear-plastic-true-color.md), worn by a clear copy's
 // walls and its photo's plastic; the photo of a clear copy is cut at its own plate edge. `opacity`: its finish_opacity
 // (docs/clear-opacity.md).
-export function discModel(d,{color,rimColor,haloBand,haloModel,name,photoURL,finish,opacity=null,trueColor=null,walls=2,onChange=()=>{},stamp=true,stampChoice=null}={}){
+// `fuzed`: a FuZed copy's model (disc3d/fuzed.mjs fuzedModel): its plate wears the saw and any inclusions.
+export function discModel(d,{color,rimColor,haloBand,haloModel,fuzed=null,name,photoURL,finish,opacity=null,trueColor=null,walls=2,onChange=()=>{},stamp=true,stampChoice=null}={}){
  // The game-asset look: the extracted stamp on the stamp mesh, and no photo.
  const look=photoStampFor(photoURL);if(look)photoURL=null;
  const twoTone=!!haloBand&&!!parseHalo(haloModel);
- const entry=discParts(d,undefined,!!haloBand,twoTone),colors=discColors(entry,color,rimColor,haloBand),group=new THREE.Group();
- const tint=clearTint(finish,colors.plate,trueColor,{overmold:entry.overmold,opacity});
- const plate=new THREE.Mesh(entry.plate,discMaterial(colors.plate));group.add(plate);
+ const entry=discParts(d,undefined,!!haloBand,twoTone,!haloBand&&!!parseFuzed(fuzed)),colors=discColors(entry,color,rimColor,haloBand),group=new THREE.Group();
+ const sawU=entry.fuzed?fuzedUniformsFor(fuzed):null,sawed=material=>sawU?patchFuzed(material,sawU):material;
+ const tint=clearTint(finish,colors.plate,trueColor,{overmold:entry.overmold||!!sawU,opacity});
+ // A FuZed plate's photo is lit like the plain plate (photo.mjs copies the shader hook of the material it is given).
+ const plain=discMaterial(colors.plate),plate=new THREE.Mesh(entry.plate,sawU?sawed(discMaterial(colors.plate)):plain);group.add(plate);
  const twoToned=material=>{if(entry.halo){const uniforms=haloUniforms();setHalo(uniforms,haloModel);patchHalo(material,uniforms);}return material;};
  let rim=null;
  if(entry.rim){rim=new THREE.Mesh(entry.rim,twoToned(discMaterial(colors.rim)));group.add(rim);}
@@ -151,12 +158,13 @@ export function discModel(d,{color,rimColor,haloBand,haloModel,name,photoURL,fin
    if(texture?.userData.stampAsset&&placement){ink.geometry.dispose();ink.geometry=geometry(placement);}onChange();
   }});
  }
- if(photoURL){const photo=photoSurface(entry.shape,photoURL,{overmold:entry.overmold,size:512,like:plate.material,clear:isClear(finish),tint:tint.sampled?tint.tint:null,onChange:p=>{if(ink)ink.visible=!p.userData.photoReady;onChange();}});photo.geometry.translate(0,-entry.centre,0);photo.geometry.scale(.01,.01,.01);group.add(photo);}
+ if(photoURL){const photo=photoSurface(entry.shape,photoURL,{overmold:entry.overmold,size:512,like:plain,radius:sawU?FUZED_SAW.inner*entry.shape.diameter/2:null,clear:isClear(finish),tint:tint.sampled?tint.tint:null,onChange:p=>{if(ink)ink.visible=!p.userData.photoReady;onChange();}});photo.geometry.translate(0,-entry.centre,0);photo.geometry.scale(.01,.01,.01);group.add(photo);}
+ if(plain!==plate.material)plain.dispose();
  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  group.userData.parts=entry;
  if(isClear(finish)){
   // The plate's passes, and a band's (an overmold's rim piece stays opaque); the print over both walls.
-  const platePart=clearPart(()=>discMaterial(),{walls});platePart.paint(tint.wall,{},{exponent:tint.exponent,opacity});
+  const platePart=clearPart(()=>sawed(discMaterial()),{walls});platePart.paint(tint.wall,{},{exponent:tint.exponent,opacity});
   const rigs=[clearRig(plate,{plate:platePart})];
   if(rim&&!entry.overmold){const band=clearPart(()=>twoToned(discMaterial()),{walls,page:platePart.page});band.paint(colors.rim,{},{opacity});rigs.push(clearRig(rim,{plate:band}));}
   for(const rig of rigs)rig.walls(walls);
