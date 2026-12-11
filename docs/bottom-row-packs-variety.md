@@ -1,7 +1,26 @@
 # Bottom-row packs: real variety, and build your own pack
 
-Branch `claude/bottom-row-packs-variety`, based on `origin/main` at `f4613cb` (December 11, 2026). This is a local
-commit only. Nothing has been pushed, merged or deployed.
+Branch `claude/bottom-row-packs-variety`, first built on `origin/main` at `f4613cb` (December 11, 2026), then brought
+up to current `origin/main` at `aa2dc0f` (PR #97, overmold opacity) with a merge, so the open PR never needed a
+force-push. PR #101 only. Nothing is merged or deployed.
+
+The first commit (`992bf1c`) came from a desk seat. The brief asked for the build at Opus high, so the Opus seat
+reviewed it against the brief and both rulings, completed what was missing, and re-ran every check itself on the merged
+tree. The section **Opus pass** below lists exactly what that pass changed and found.
+
+## Start gate: file overlap
+
+Checked on December 11 against `origin/main` at `aa2dc0f`, every open PR, and every worktree on this PC (committed
+and uncommitted changes):
+
+- **Open PRs.** #99 (legal audit), #96 (Jawbreaker splatter), #82 (manufacturer pages), #72 (Wham-O filter) and #71
+  (Hyzer lookup) touch none of `public/display-palette.js`, `public/appearance.js` or `public/appearance.css`. #101 is
+  this branch.
+- **Worktrees.** No other worktree has committed or uncommitted changes to those three files.
+- **Main since the base.** The only new commit, `aa2dc0f` (#97), touches none of them. The merge was clean.
+
+**Verdict: no overlap.** Nothing else in flight touches the palette or Appearance files. Build 2 (catalog foil) stays
+gated behind this branch.
 
 The problem: every bottom-row pack was put together from the same hue-locked class rows (Driver always orange, Fairway
 blue, Midrange green, Putter pink), so Neon, Pastel, Vintage and Jewel all looked like the same rainbow. Each of those
@@ -131,8 +150,14 @@ The floor is 0.065.
 | Jewel | 0.157 | **0.040** | **None. Jewel lost its label.** It was 0.068 before. Ruby and Amethyst collapse under deuteranopia. |
 
 The colors were not tuned to keep Jewel's label. The 06C suite (`tests/palette.mjs`) reads the labeled set from the
-catalog, so it now covers exactly Classic, Harbor, Sunset and Floodlight, plus the default. Personal packs never carry
-the label.
+catalog, so it now covers exactly Classic, Harbor, Sunset and Floodlight, plus the default.
+
+**Personal packs ship unlabeled, always.** The label law earns the label with the 06C browser harness: rendered tokens
+on all six themes under three visions. Running that harness for a user's pack is not cheap, because it needs the
+browser suite, not a page script. A faster in-page re-implementation of the measure would be a second measure that
+could disagree with the law's harness. So a personal pack never shows the label, and it never shows a warning or a
+score either. A personal pack can match a labeled curated pack exactly (for example, all five slots from Harbor). It
+still shows no label, by the same rule.
 
 **Per-class distinctness, per pack.** This is the closest pair under normal vision, taking the worse tone:
 
@@ -168,11 +193,16 @@ pins both numbers, so a change cannot slip through unnoticed.
 map). The weakest new fills on Paper are Neon at 1.84 and Pastel at 1.92, in line with Sunset (1.94) and Floodlight
 (1.97). No rendering change was needed.
 
-## Open item for Freddy
+## Open items for Freddy
 
-The sheet note still says "Curated colors only, so every mix still reads well." That is no longer true for every
-mix: some combinations that use the new swatches, or a built pack, fall under the floor (see above). I left the copy
-as it was. Changing it is your call.
+- **The sheet note.** It still says "Curated colors only, so every mix still reads well." That is no longer true for
+  every mix: some combinations that use the new swatches, or a built pack, fall under the floor (see above). The copy
+  is unchanged. Changing it is your call.
+- **Neon on Paper and Light.** Volt deepens to `#c1b102` so it holds an edge on Paper, and on the light themes it
+  reads olive-gold, not sign yellow. Cyan, Spring and Fuchsia keep more of their voltage. Moving Volt lighter would
+  put it back under Paper legibility. The contact sheet shows it. Your eye decides.
+- **Pastel on Paper.** Its weakest fill sits at about 1.9:1 against the map. The marker edge carries the 3:1 boundary
+  (the 06C boundary check passed for every pack on every theme). The softness is intended; judge it on the sheet.
 
 ## Build your own pack
 
@@ -183,7 +213,14 @@ as it was. Changing it is your call.
   color from Classic, Harbor, Sunset, Field, Floodlight, Neon, Pastel, Vintage and Jewel. Each choice is labeled with
   its pack, in two lines of 5 + 4 that mirror the curated rows.
 - **No free hex** and no cross-slot colors.
-- **Live preview:** four discs plus the accent.
+- **Duplicates show honestly labeled.** Two slots have a color that two packs share. Midrange: Classic and Jewel both
+  use Bluish green. Accent: Field and Jewel both use Gold. Each appears twice, once under each pack's name, so every
+  slot always shows all nine packs in the same order. Picking either one gives the same color. The only difference is
+  the pack that gets stored.
+- **Live preview:** four discs plus the accent, in the builder itself. This is a deviation from the brief, which asked
+  for the sheet's existing preview to show the pack. The builder is a modal on top of the Appearance sheet, so the
+  sheet's own preview is hidden behind it while you build. The builder's preview uses the same strip and disc art, and
+  it follows every tap in the current theme's tone. The atlas and the sheet change only on Save.
 
 **Saving.**
 
@@ -226,6 +263,13 @@ IDENTICAL light/black untouched (nothing saved)
 ALL IDENTICAL
 ```
 
+The Opus pass re-ran the proof against the merge base (`origin/main` at `aa2dc0f`'s `display-palette.js`) on all six
+themes. It used a separate scratch script, which loads each file in a VM with the same stored string and compares the
+normalized setting, the CSS written before first paint, and storage afterward. There were eight cases: old Jewel, old
+Grayscale, old Neon, old Pastel, old Vintage, a personal tweak of old Jewel (Driver Ember, silver ink, rainbow
+finish), a Grayscale mix with one gray swapped, and nothing saved. Result: `ALL IDENTICAL (6 themes x 8 cases)`. The
+written CSS was non-empty (3,897 characters for old Grayscale on Black), so the match is not two empty strings.
+
 The unit suite pins old Jewel, the personal tweak and old Grayscale literally, using the CSS lines the old build wrote.
 These mixes now show as "Your mix" (old Field still shows as Field), because the recolored packs no longer match them.
 There is no migration.
@@ -254,23 +298,61 @@ Accent from Sunset.
 ![Builder, desktop](images/bottom-row-packs-variety/builder-1440.jpg)
 ![Builder, phone](images/bottom-row-packs-variety/builder-390.jpg)
 
+**The same saved pack on Black and on Paper, never rebuilt.** The theme is switched after saving. Each slot wears its
+source pack's value for that theme.
+
+![Saved pack, Black and Paper, desktop](images/bottom-row-packs-variety/mine-1440.jpg)
+![Saved pack, Paper and Black, phone](images/bottom-row-packs-variety/mine-390.jpg)
+
+## Opus pass
+
+What the Opus seat changed on top of `992bf1c`:
+
+- **Merged `origin/main` (`aa2dc0f`)** into the branch. The merge was clean, and no palette or Appearance file was
+  involved.
+- **Browser suite:** the saved personal pack is now checked on Light, Black and Paper without being rebuilt. On each
+  theme, the root tokens must be that theme's values from the source packs, the pack must still show as on, and the
+  atlas, legend and chips must agree. Light and Paper share a tone, so the check is the deepened values on Paper and
+  the anchors on Black.
+- **Evidence script:** it now also writes `mine-1440.jpg` and `mine-390.jpg`, showing the same saved pack on Black and
+  Paper.
+- **This write-up:** the overlap verdict, the builder's duplicate rule, the preview deviation, why personal packs ship
+  unlabeled, the open items, and the re-run results below.
+
+No product code changed in this pass. The review found no defect in `public/display-palette.js`,
+`public/appearance.js` or `public/appearance.css` that needed a change.
+
+`tests/more-packs-evidence.mjs` (the October 20 evidence script) still names `grayscale`. That pack no longer exists,
+so `applyPack('grayscale')` is now a no-op. The script is history for `docs/more-packs.md` and is left as it was.
+
 ## Commands and results
 
-Everything ran in the worktree, on Windows. The browser suites ran in Chromium with GPU flags through
-`tests/display-harness.mjs`.
+Everything ran on Windows, in the worktree `.claude/worktrees/bottom-row-packs-f4613cb`. The browser suites ran in
+Chromium with GPU flags through `tests/display-harness.mjs`.
+
+**Opus pass,** run on the merged tree (`origin/main` `aa2dc0f` plus this branch):
+
+| Command | Result |
+| --- | --- |
+| `node --test tests/display-palette.mjs` | Pass, 29/29. Per-pack numbers as in the tables above. |
+| `node tests/display-customization-browser.mjs` | Pass ("Display customization browser suite passed"). Includes the new Black and Paper personal-pack checks. |
+| `tests/palette.mjs` (06C), served by `startServer()` from `tests/display-harness.mjs` with `ATLAS_URL` set to it | Pass, 108 records: the default (types and brands) plus Classic, Harbor, Sunset and Floodlight, each × 6 themes × 3 visions. |
+| A scratch copy of `tests/palette.mjs` over all nine packs, with the floor assertion turned into a record (the boundary assertion kept) | Exit 0, so every pack clears the 3:1 marker boundary on every theme. Its numbers match the label table above exactly. |
+| `npm run test:appearance` | Pass, 8/8 |
+| `npm run build` | Pass |
+| `npx eslint` on the five changed JS files | 0 errors. 1 warning, pre-existing (`commit()`'s ternary). |
+| `npm run lint` (whole repo) | Exit 1. 52 errors, all pre-existing and all outside this change: `public/bag3d/vendor/three/*`, `tests/photo-retake-browser.mjs`, `tests/photo-stamp-color-assets-browser.mjs`, `tests/photo-stamp-one-click-evidence.mjs`. |
+| `git diff --quiet origin/main -- public/data.json` | Byte-identical |
+| The compatibility scratch script (old `display-palette.js` vs new, 6 themes × 8 cases) | `ALL IDENTICAL` |
+| `node tests/bottom-row-packs-evidence.mjs` | Captures written, including the new `mine-*.jpg` |
+| `graphify update .` | Graph refreshed (AST only) |
+
+**First pass** (`992bf1c`, on `f4613cb`), kept for the record. These were not re-run by the Opus pass:
 
 | Command | Result |
 | --- | --- |
 | `node --test tests/display-palette.mjs` on `f4613cb` (baseline) | Pass, 21/21. Mix floor 0.072. |
-| `node --test tests/display-palette.mjs` | Pass, 29/29 |
-| `node tests/display-customization-browser.mjs` | Pass (run twice, the second time after the last CSS change) |
-| `ATLAS_URL=https://localhost:8861 node tests/palette.mjs` (06C colorblind suite) | Pass, 108 checks: default, Classic, Harbor, Sunset, Floodlight × 6 themes × 3 visions |
-| `npm run test:appearance` | Pass, 8/8 |
 | `NODE_PATH=<pnpm sharp> node tests/photo-stamp-color-assets-browser.mjs` | **Fail (pre-existing).** Times out on the album's "Next disc" button. It fails identically on an untouched `f4613cb` checkout. Its Appearance-sheet assertion (the Full color note) passed before the failure. |
-| `npx eslint` (changed files) | 0 errors. 1 warning, pre-existing (`commit()`'s ternary, line 219 on base). |
-| `npm run build` | Pass |
-| `node tests/bottom-row-packs-evidence.mjs` | Captures written |
-| `graphify update .` | Graph refreshed |
 
 The browser suite covers:
 
@@ -287,6 +369,7 @@ It also covers the build-your-own flow end to end:
 - Cancel mid-build leaves tokens and storage untouched.
 - A pack mixed from Vintage, Harbor, Neon, Jewel and Sunset is saved by source pack and applied.
 - Its tile is on, with no label, and the curated rows are unchanged.
+- The same pack on Light, Black and Paper, never rebuilt, with each slot in its source pack's tone.
 - Away to Harbor and back in one tap.
 - Edit one slot in place.
 - A swatch tweak leaves the saved pack unmutated.

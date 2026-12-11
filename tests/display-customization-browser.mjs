@@ -252,6 +252,21 @@ try {
   const tile = await page.evaluate(() => ({hidden: document.querySelector('#appearanceDialog [data-appearance-mine]').hidden, tiles: [...document.querySelectorAll('#appearanceDialog [data-mine-pack]')].map(b => [b.textContent, b.getAttribute('aria-checked'), b.querySelectorAll('.appearance-pack-dots i').length, !!b.querySelector('.appearance-pack-tag')]),
     curatedOn: document.querySelectorAll('#appearanceDialog [data-pack][aria-checked="true"]').length, name: document.querySelector('#appearanceDialog [data-pack-name]').textContent, curated: document.querySelectorAll('#appearanceDialog [data-pack]').length}));
   assert.deepEqual(tile, {hidden: false, tiles: [['Sunday doubles', 'true', 5, false]], curatedOn: 0, name: 'Sunday doubles', curated: 9}, 'its own tile, on, no colorblind label; the curated rows unchanged');
+  // The same personal pack on Black and on Paper, never rebuilt: each slot wears its source pack's value for the theme.
+  const MINE_LIGHT = {distance: '#9e2518', fairway: '#1c548d', mid: '#01d06b', putter: '#6a15aa'};
+  assert.deepEqual((await tokens()).root, MINE_LIGHT, 'Light: the deepened values');
+  const theme = async id => { await page.locator('#siteMenuButton').click(); await page.locator(`#siteMenu [data-theme-choice="${id}"]`).click(); await page.keyboard.press('Escape'); await settle(1200); };
+  await page.keyboard.press('Escape');await settle(300);
+  await theme('black');
+  assert.deepEqual((await tokens()).root, {distance: '#b33a2b', fairway: '#255d96', mid: '#00ff85', putter: '#7b2cbf'}, 'Black: the dark values (the anchors), same pack');
+  assert.equal(await page.evaluate(() => DisplayPalette.personal.active()), mineId, 'still the pack on, on Black');
+  await agree('personal pack, Black');
+  await theme('paper');
+  assert.deepEqual((await tokens()).root, MINE_LIGHT, 'Paper: the deepened values, same pack, not rebuilt');
+  assert.equal(await page.evaluate(() => DisplayPalette.personal.active()), mineId, 'still the pack on, on Paper');
+  await agree('personal pack, Paper');
+  await theme('light');
+  await openSheet();
   // Away and back, in one tap each.
   await page.locator('#appearanceDialog [data-pack="harbor"]').click();
   assert.equal(await page.evaluate(() => DisplayPalette.personal.active()), null);

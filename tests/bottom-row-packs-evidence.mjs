@@ -94,6 +94,16 @@ try {
     const map = await page.screenshot();
     await compose(`builder-${width}`, `Build your pack · ${theme[0].toUpperCase() + theme.slice(1)} · ${width}px · Driver Vintage, Fairway Harbor, Midrange Neon, Putter Jewel, Accent Sunset`,
       [['The builder, top: live preview, name, first slots', top], ['The builder, bottom: accent and Save', bottom], ['Saved: its own tile under "Your packs", on', saved], ['The atlas wearing it', map]], {width: width < 500 ? 1500 : 2400});
+    // The same saved pack on the other theme, never rebuilt: Black and Paper side by side.
+    const other = theme === 'black' ? 'paper' : 'black';
+    await setTheme(other); await wait(600);
+    await openSheet();
+    const savedOther = await region('#appearanceDialog .appearance-packs');
+    await closeSheet(); await wait(1200);
+    const mapOther = await page.screenshot();
+    const cap = t => t[0].toUpperCase() + t.slice(1);
+    await compose(`mine-${width}`, `The same saved pack ("Sunday doubles") on ${cap(theme)} and ${cap(other)} · ${width}px · not rebuilt`,
+      [[`${cap(theme)} · tile`, saved], [`${cap(theme)} · atlas`, map], [`${cap(other)} · tile`, savedOther], [`${cap(other)} · atlas`, mapOther]], {width: width < 500 ? 1500 : 2400});
   }
   await page.evaluate(() => { DisplayPalette.reset(); for (const p of DisplayPalette.personal.list()) DisplayPalette.personal.remove(p.id); });
   if (h.errors?.length) console.warn('Page errors:', h.errors);
