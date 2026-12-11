@@ -7,15 +7,15 @@
 // fuzed.mjs sawMask (the rim plastic from the inner circle to the edge, less the blades), antialiased by its own screen
 // derivative, so the boundary stays crisp at any size and has no seam (the blade count is whole, so the pattern closes
 // on itself). Inclusions come from one small texture per copy, drawn once (inclusionCanvas, cached by seed) in the
-// top-down frame, so both walls of a clear disc sample them at the same place: the far wall's marks show through the
-// near wall with the disc's thickness between them (a little depth). They sit in the base plastic only; the rim plastic
-// hides them.
+// top-down frame, so every surface samples them at the same place. Only front faces draw them: on a clear disc the back
+// wall's passes skip them, so each splat shows once, crisp, on the nearest surface (from below, the underside). They sit
+// in the base plastic only; the rim plastic hides them.
 //
 // On a clear copy (clear.mjs) the patch also sets `clearFragmentSolid`, how much of what lies behind a fragment its
 // plastic hides: the rim plastic (FUZED_SAW.rimSolid) and the inclusions (their alpha); the clear carrier and the blades
 // stay clear. The clear passes read it only from a material that declares it (userData.clearFragmentSolid).
 import * as THREE from 'three';
-import {FUZED_SAW,JAWBREAKER,inclusionMarks,parseFuzed} from './fuzed.mjs';
+import {FUZED_SAW,inclusionMarks,parseFuzed} from './fuzed.mjs';
 
 const f=v=>Number(v).toFixed(5);
 // The per-vertex coordinate. `geometry` attributes before any transform; R the disc's radius in its units. The disc's
@@ -39,35 +39,16 @@ const CANVAS=512,canvases=new Map();
 export function inclusionCanvas(seed){
  if(canvases.has(seed)){const c=canvases.get(seed);canvases.delete(seed);canvases.set(seed,c);return c;}
  const canvas=document.createElement('canvas');canvas.width=canvas.height=CANVAS;
- const g=canvas.getContext('2d'),half=CANVAS/2,marks=inclusionMarks(seed),streaks=marks.filter(m=>m.kind==='streak');
- const px=([x,y])=>[half+x*half,half+y*half];
- // Streaks are stroked opaque on a scratch layer, then laid on the canvas whole at their alpha (and blur): their pieces
- // overlap at the joins, and stroking them at their own alpha would bead each join.
- const layer=document.createElement('canvas');layer.width=layer.height=CANVAS;const l=layer.getContext('2d');
- l.lineCap='round';l.lineJoin='round';
- // A streak: its path stroked in short pieces whose width swells from a fine thread at each end to its full width in the
- // middle (a marbled vein). `grow` widens it, for the wisp.
- const stroke=(m,grow)=>{
-  const n=m.points.length-1;l.strokeStyle=m.color;
-  for(let i=0;i<n;i++){
-   const t=(i+.5)/n,[x0,y0]=px(m.points[i]),[x1,y1]=px(m.points[i+1]);
-   l.lineWidth=Math.max(.6,m.width*half*grow*Math.pow(Math.sin(Math.PI*t),.6));
-   l.beginPath();l.moveTo(x0,y0);l.lineTo(x1,y1);l.stroke();
-  }
- };
- const lay=(grow,alpha,blur)=>{l.clearRect(0,0,CANVAS,CANVAS);for(const m of streaks)stroke(m,grow);g.filter=`blur(${blur}px)`;g.globalAlpha=alpha;g.drawImage(layer,0,0);};
- g.clearRect(0,0,CANVAS,CANVAS);
- // First the wisps: each streak's soft, wide, faint haze, blurred so the veins melt into the carrier. Then the veins,
- // slightly softened, and the flecks.
- lay(2.2,JAWBREAKER.wisp,3);
- lay(1,JAWBREAKER.alpha,.6);
- g.filter='none';g.globalAlpha=JAWBREAKER.alpha;
- for(const m of marks){
-  if(m.kind!=='fleck')continue;
-  const [x,y]=px([m.x,m.y]);g.save();g.translate(x,y);g.rotate(m.angle);g.fillStyle=m.color;
-  g.beginPath();g.ellipse(0,0,m.length*half/2,Math.max(.5,m.width*half/2),0,0,Math.PI*2);g.fill();g.restore();
+ const g=canvas.getContext('2d'),half=CANVAS/2;
+ // Splatter (fuzed.mjs inclusionMarks): each blob's jagged outline filled in solid, opaque colour, and the pinpoint specks
+ // as small dots. No blur and no alpha: hard edges against the clear carrier (only the canvas's own one-pixel antialiasing).
+ g.clearRect(0,0,CANVAS,CANVAS);g.filter='none';g.globalAlpha=1;
+ for(const m of inclusionMarks(seed)){
+  g.fillStyle=m.color;g.beginPath();
+  if(m.kind==='speck')g.arc(half+m.x*half,half+m.y*half,Math.max(.75,m.radius*half),0,Math.PI*2);
+  else m.points.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](half+x*half,half+y*half));
+  g.closePath();g.fill();
  }
- g.globalAlpha=1;
  canvases.set(seed,canvas);
  while(canvases.size>48)canvases.delete(canvases.keys().next().value);
  return canvas;
@@ -128,13 +109,20 @@ const MIX=`
  float fm=(1.-smoothstep(-fw,fw,fd))*smoothstep(${f(FUZED_SAW.inner)}-fwr,${f(FUZED_SAW.inner)}+fwr,fr);
  diffuseColor.rgb=mix(diffuseColor.rgb,fuzedRim,fm);
  clearFragmentSolid=fm*fuzedRimSolid;
- if(fuzedHasInclusions>.5&&fm<1.){
-  // Suspended in the base plastic only: the rim plastic hides them (where fm is 1 they are skipped, so no texture fetch).
+ #ifndef FLIP_SIDED
+ // Jawbreaker, on front faces only: a clear disc's back wall (a BackSide pass) skips them, so each splat draws once, crisp,
+ // on the nearest surface (no offset ghost through the plate) and the back wall's passes do no texture work at all.
+ if(fuzedHasInclusions>.5){
+  // The fetch sits in uniform control flow (the test above is a uniform), so its implicit derivatives, and so its mip
+  // level, are defined on every GPU. It used to sit behind the per-fragment fm<1 test, where they are not; textureGrad
+  // with derivatives taken outside that test cost about 8% more per frame on SwiftShader than this. Suspended in the base
+  // plastic only: the rim plastic hides them (the 1-fm below).
   vec4 fi=texture2D(fuzedInclusions,vec2(.5+.5*fr*vFuzed.y,.5-.5*fr*vFuzed.z));
   float fa2=fi.a*(1.-fm);
   diffuseColor.rgb=mix(diffuseColor.rgb,fi.rgb,fa2);
   clearFragmentSolid=max(clearFragmentSolid,fa2);
  }
+ #endif
 }
 `;
 // Patch a plastic material (MeshStandard/MeshPhysical) in place, after whatever patch it already has. Its colour stays the

@@ -105,38 +105,62 @@ test('a copy\'s model: its picked rim, else its photo\'s sample, else the illust
  assert.equal(seedOf('c1'),seedOf('c1'));assert.notEqual(seedOf('c1'),seedOf('c2'));
 });
 
-// The marks as the canvas lays them (fuzed-shader.mjs, before its wisp), rasterised on a grid over the plate: the share of
-// plate cells a streak's swelling path or a fleck covers.
-const coverage=(marks,inside=FUZED_SAW.inner)=>{
- const N=300,cells=new Uint8Array(N*N),cell=2/N;let plate=0,hit=0;
- const paint=(x,y,radius)=>{const i0=Math.floor((x-radius+1)/cell),i1=Math.floor((x+radius+1)/cell),j0=Math.floor((y-radius+1)/cell),j1=Math.floor((y+radius+1)/cell);
-  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){const cx=(i+.5)*cell-1,cy=(j+.5)*cell-1;if(Math.hypot(cx-x,cy-y)<=radius)cells[j*N+i]=1;}};
+// The marks as the canvas fills them (fuzed-shader.mjs inclusionCanvas: solid polygons and dots, no blur), rasterised on a
+// grid: the share of the visible base plastic (r < 0.985 R where sawMask is 0: the flight plate and the clear blades) they
+// cover, overall, in the outer band (r >= 0.70 R) and on the plate (r < 0.65 R). The same measure as the browser gate.
+const inPolygon=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+const coverage=marks=>{
+ const N=400,cells=new Uint8Array(N*N),cell=2/N,z={all:[0,0],band:[0,0],plate:[0,0]};
  for(const m of marks){
-  if(m.kind==='fleck'){paint(m.x,m.y,m.length/2);continue;}
-  const n=m.points.length-1;
-  for(let i=0;i<n;i++){const t=(i+.5)/n,w=m.width*Math.pow(Math.sin(Math.PI*t),.6)/2,[x0,y0]=m.points[i],[x1,y1]=m.points[i+1];for(let s=0;s<=4;s++)paint(x0+(x1-x0)*s/4,y0+(y1-y0)*s/4,w);}
+  const p=m.kind==='speck'?null:m.points,xs=p?p.map(q=>q[0]):[m.x-m.radius,m.x+m.radius],ys=p?p.map(q=>q[1]):[m.y-m.radius,m.y+m.radius];
+  for(let j=Math.max(0,Math.floor((Math.min(...ys)+1)/cell));j<=Math.min(N-1,Math.floor((Math.max(...ys)+1)/cell));j++)
+   for(let i=Math.max(0,Math.floor((Math.min(...xs)+1)/cell));i<=Math.min(N-1,Math.floor((Math.max(...xs)+1)/cell));i++){
+    const x=(i+.5)*cell-1,y=(j+.5)*cell-1;if(p?inPolygon(x,y,p):Math.hypot(x-m.x,y-m.y)<=m.radius)cells[j*N+i]=1;
+   }
  }
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*cell-1,y=(j+.5)*cell-1;if(Math.hypot(x,y)<inside){plate++;hit+=cells[j*N+i];}}
- return hit/plate;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const x=(i+.5)*cell-1,y=(j+.5)*cell-1,r=Math.hypot(x,y);if(r>=.985||sawMask(r,Math.atan2(y,x)))continue;
+  const hit=cells[j*N+i];z.all[0]+=hit;z.all[1]++;if(r>=.7){z.band[0]+=hit;z.band[1]++;}if(r<.65){z.plate[0]+=hit;z.plate[1]++;}
+ }
+ return Object.fromEntries(Object.entries(z).map(([k,[a,b]])=>[k,a/b]));
 };
 
-test('Jawbreaker marks: the brief\'s palette, long marbled streaks over the whole plate, a few flecks, by seed',()=>{
+test('Jawbreaker marks: short jagged splats and pinpoint specks in the brief\'s solid palette, by seed',()=>{
  const marks=inclusionMarks(7);
  assert.deepEqual(marks,inclusionMarks(7));assert.notDeepEqual(marks,inclusionMarks(8));
- const streaks=marks.filter(m=>m.kind==='streak'),flecks=marks.filter(m=>m.kind==='fleck');
- assert.ok(streaks.length>=100&&flecks.length<streaks.length,`${streaks.length} streaks, ${flecks.length} flecks`);
- for(const m of marks)assert.ok(JAWBREAKER_PALETTE.includes(m.color));
- for(const m of streaks)for(const [x,y] of m.points)assert.ok(Math.hypot(x,y)<=.986);
- // Long and thin: most streaks run many times their width.
- const len=m=>m.points.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-m.points[i][0],p[1]-m.points[i][1]),0);
- const long=streaks.filter(m=>len(m)>10*m.width).length;assert.ok(long/streaks.length>.9,`${long} of ${streaks.length} long`);
- // Over the whole plate: every ring of the plate and every quarter of the circle holds streaks.
- for(const [lo,hi] of [[0,.3],[.3,.55],[.55,.82]])assert.ok(streaks.some(m=>m.points.some(([x,y])=>{const r=Math.hypot(x,y);return r>=lo&&r<hi;})),`streaks in ${lo}-${hi} R`);
- for(let q=0;q<4;q++)assert.ok(streaks.filter(m=>m.points.some(([x,y])=>Math.floor(((Math.atan2(y,x)+TAU)%TAU)/(TAU/4))===q)).length>15,`quarter ${q}`);
- // Dense: the veins alone cover a share of the plate in the review's 15-25% band (the wisp adds a faint haze; the browser
- // suite reads the rendered share), for many seeds.
+ assert.deepEqual(new Set(marks.map(m=>m.kind)),new Set(['splat','speck']),'no streaks, no flecks: splats and specks');
+ for(const m of marks)assert.ok(JAWBREAKER_PALETTE.includes(m.color),m.color);
+ // Saturated, never pastel: every palette colour but the white is far from grey.
+ for(const hex of JAWBREAKER_PALETTE){const c=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),sat=(Math.max(...c)-Math.min(...c))/Math.max(...c);assert.ok(sat>.75||Math.min(...c)>240,`${hex} saturation ${sat.toFixed(2)}`);}
+ const splats=marks.filter(m=>m.kind==='splat'),specks=marks.filter(m=>m.kind==='speck');
+ // Body 3 to 10 mm on a 21.3 cm Raptor (0.028-0.094 R); with a tail or spikes still short, never a ribbon (under 0.2 R long,
+ // and no more than about four times as long as wide).
+ const extent=m=>{let len=0,a=0;for(const p of m.points)for(const q of m.points){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>len){len=d;a=Math.atan2(q[1]-p[1],q[0]-p[0]);}}
+  const across=m.points.map(([x,y])=>-x*Math.sin(a)+y*Math.cos(a));return {len,wide:Math.max(...across)-Math.min(...across)};};
+ for(const m of splats.filter(m=>!m.pair))assert.ok(m.body>=.028-1e-9&&m.body<=.094+1e-9,`body ${m.body}`);
+ for(const m of splats){const {len,wide}=extent(m);assert.ok(len<.2,`a splat ${len.toFixed(3)} R long`);assert.ok(len/wide<4.5,`a splat ${len.toFixed(3)} long, ${wide.toFixed(3)} wide`);}
+ // Jagged: the outline's radius from the blob's own centre varies a good deal around it (not a smooth ellipse).
+ const jag=splats.filter(m=>{const r=m.points.map(([x,y])=>Math.hypot(x-m.x,y-m.y));return Math.max(...r)/Math.min(...r)>1.5;}).length;
+ assert.ok(jag/splats.length>.8,`${jag} of ${splats.length} splats jagged`);
+ // Two colours touching: a share of blobs carry a second, different colour on their edge.
+ const pairs=splats.filter(m=>m.pair);assert.ok(pairs.length>.25*(splats.length-pairs.length),`${pairs.length} two-colour blobs`);
+ // Specks: pinpoints, under 1.7 mm across.
+ assert.ok(specks.length>=100);for(const m of specks)assert.ok(2*m.radius<=.0161,`speck ${m.radius}`);
+ // Random orientation, only a slight lean along the circumference: neighbours do not run parallel.
+ const heads=splats.filter(m=>!m.pair);
+ const nearCos=heads.map(m=>{let best=null,bd=1e9;for(const o of heads){if(o===m)continue;const d=Math.hypot(o.x-m.x,o.y-m.y);if(d<bd){bd=d;best=o;}}return Math.abs(Math.cos(m.angle-best.angle));});
+ const meanNear=nearCos.reduce((a,b)=>a+b,0)/nearCos.length;assert.ok(meanNear<.75,`neighbours' orientations agree by |cos| ${meanNear.toFixed(2)} (random is 0.64)`);
+});
+
+test('Jawbreaker placement: dense in the outer band, sparse on the plate; 15-25% of the visible base plastic, by seed',()=>{
  for(const seed of [1,7,seedOf('worlds-raptor'),seedOf('another-copy'),0xdeadbeef]){
-  const c=coverage(inclusionMarks(seed));assert.ok(c>=.1&&c<=.25,`seed ${seed}: veins cover ${(100*c).toFixed(1)}% of the plate`);
+  const marks=inclusionMarks(seed),splats=marks.filter(m=>m.kind==='splat'&&!m.pair);
+  // About a dozen blobs on the flight plate; the rest in the band from 0.72 R out.
+  const plate=splats.filter(m=>Math.hypot(m.x,m.y)<.7).length;assert.ok(plate>=8&&plate<=16,`seed ${seed}: ${plate} blobs on the plate`);
+  assert.ok(splats.length-plate>10*plate,`seed ${seed}: ${splats.length-plate} blobs in the outer band`);
+  const c=coverage(marks),pc=v=>(100*v).toFixed(1)+'%';
+  assert.ok(c.all>=.15&&c.all<=.25,`seed ${seed}: ${pc(c.all)} of the visible base plastic coloured`);
+  assert.ok(c.band>=4*c.plate&&c.plate<.06,`seed ${seed}: outer band ${pc(c.band)}, plate ${pc(c.plate)}`);
  }
 });
 

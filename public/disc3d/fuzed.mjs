@@ -14,9 +14,10 @@
 // same function per fragment, so the boundary follows the rim in 3D at any size, with no texture seam.
 //
 // Jawbreaker (an INCLUSION layer, not stamp ink, glitter or confetti): coloured bits suspended in the clear carrier,
-// long wispy marbled streaks over the whole plate (about a fifth of it coloured) and a few flecks, in the base plastic
-// only (the rim plastic hides them). v1 draws them procedurally, laid out by a seed from the copy's id: an illustration
-// of the plastic, never this copy's real inclusions (labelled so).
+// short jagged splats of solid colour and pinpoint specks, dense in the outer band (in the clear blades and just inside the
+// rim plastic) and sparse on the flight plate, in the base plastic only (the rim plastic hides them). v1 draws them
+// procedurally, laid out by a seed from the copy's id: an illustration of the plastic, never this copy's real inclusions
+// (labelled so).
 //
 // Pure JS, no three.js and no DOM, so Node tests read it.
 
@@ -83,32 +84,63 @@ export function parseFuzed(value){
 }
 
 // Jawbreaker inclusions as a list of marks in the disc's top-down frame (x, y as shares of R, y along the lathe's +z),
-// laid out by a small PRNG from `seed`. Marbled streaks: long, thin, tapered paths that follow one smooth swirling flow
-// field over the whole plate, so neighbouring streaks run together like marbling; a soft wisp is drawn around each
-// (fuzed-shader.mjs). A few small flecks between them. The palette is the brief's.
-export const JAWBREAKER_PALETTE=Object.freeze(['#e8336b','#d61f3c','#22c3e6','#1c2f8f','#2457d6','#f4f4f0','#f2e21b']);
-export const JAWBREAKER=Object.freeze({streaks:110,flecks:40,alpha:.85,wisp:.2,step:.012});
+// laid out by a small PRNG from `seed`. Splatter (Freddy's photo of a Worlds Jawbreaker Z FuZed Raptor, task nk4xhj): short,
+// jagged, hard-edged blobs of solid colour, like paint flicked off a brush, some with a short dragged tail or a couple of
+// spiky points, often two colours touching; tiny pinpoint specks between them. Most of them sit in the outer band, just
+// inside the rim plastic and in the clear blades (the rim plastic hides the rest); the flight plate carries only about a
+// dozen small blobs and a few specks. Orientation is random, a few leaning along the circumference, so neighbours never run
+// parallel. Each blob is a closed polygon the canvas fills opaque (fuzed-shader.mjs), with no blur.
+// The palette: saturated, opaque plastic colours (hot pink, red, cyan, turquoise, royal blue, navy, yellow, orange, white).
+export const JAWBREAKER_PALETTE=Object.freeze(['#ff1f8e','#e3122b','#00c2e0','#12d1c4','#1f4fe0','#16247c','#ffd200','#ff7a00','#fbfbf6']);
+// How often each palette colour is picked (pink, red, the blues and white most; yellow and orange a little).
+const PALETTE_WEIGHT=[3,2,2.2,1,2,1.2,.6,.6,1.2];
+// The layout, as shares of R. A blob's body is `body` across (3 to 10 mm on a 21.3 cm Raptor, R 106.5 mm). rim: blobs in the
+// outer band, `band` [from, to] (area-uniform), which the rim plastic covers between the blades; plate: blobs over the flight
+// plate inside `plateTo`; specks: pinpoints, `speckRim` of them in the band. pair: the share of blobs with a second colour
+// touching; tail and spikes: the share with a dragged tail, and with spiky points; along: the share leaning along the
+// circumference (the rest point anywhere).
+export const JAWBREAKER=Object.freeze({rim:330,plate:12,specks:150,speckRim:.75,band:[.72,.99],plateTo:.68,body:[.028,.094],pair:.4,tail:.35,spikes:.4,along:.3});
 function prng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
-// The flow field: a base direction bent by three seeded waves, so streaks swirl but stay locally parallel.
-function flowField(rand){
- const base=rand()*Math.PI,waves=Array.from({length:3},()=>({kx:(rand()-.5)*7,ky:(rand()-.5)*7,phase:rand()*Math.PI*2,amp:.5+.7*rand()}));
- return (x,y)=>waves.reduce((t,w)=>t+w.amp*Math.sin(w.kx*x+w.ky*y+w.phase),base);
-}
 const round4=v=>Math.round(v*1e4)/1e4;
-export function inclusionMarks(seed,{streaks=JAWBREAKER.streaks,flecks=JAWBREAKER.flecks}={}){
- const rand=prng(seed),pick=()=>JAWBREAKER_PALETTE[Math.floor(rand()*JAWBREAKER_PALETTE.length)],marks=[];
- const angle=flowField(rand),step=JAWBREAKER.step,limit=.985;
- for(let i=0;i<streaks;i++){
-  // Area-uniform starts over the whole plate; traced both ways along the field, stopping at the edge.
-  const r0=.97*Math.sqrt(rand()),a0=rand()*Math.PI*2,length=.2+.5*rand(),width=.005+.016*Math.pow(rand(),1.4);
-  const trace=dir=>{const out=[];let x=r0*Math.cos(a0),y=r0*Math.sin(a0);for(let s=0;s<length/2;s+=step){const t=angle(x,y);x+=dir*step*Math.cos(t);y+=dir*step*Math.sin(t);if(Math.hypot(x,y)>limit)break;out.push([round4(x),round4(y)]);}return out;};
-  const points=[...trace(-1).reverse(),[round4(r0*Math.cos(a0)),round4(r0*Math.sin(a0))],...trace(1)];
-  if(points.length<3)continue;
-  marks.push({kind:'streak',points,width,color:pick()});
- }
- for(let i=0;i<flecks;i++){
-  const r=.97*Math.sqrt(rand()),a=rand()*Math.PI*2,size=.004+.006*rand();
-  marks.push({kind:'fleck',x:r*Math.cos(a),y:r*Math.sin(a),length:size*(1+1.5*rand()),width:size,angle:rand()*Math.PI,color:pick()});
+// One jagged blob around (cx, cy): radius `s` (half its body), long axis at angle `t`, stretched by `stretch` along it.
+// Its outline is a ring of vertices at jittered radii (hard and irregular, never smoothed); a tail pulls the vertices
+// facing `t` out into a short tapered drag, and spikes pull single vertices out into points. No point reaches further than
+// REACH from the centre, so even a big blob's tail stays short (at most about 16 mm end to end).
+const REACH=.075;
+function blob(rand,cx,cy,s,t,stretch,{tail=false,spikes=0}={}){
+ const n=14+Math.floor(rand()*7),radii=Array.from({length:n},()=>.68+.42*rand());
+ if(tail){const k=Math.round(rand()*.2*n)%n,len=1.6+.8*rand();radii[k]*=len;radii[(k+1)%n]*=1+.35*(len-1);radii[(k+n-1)%n]*=1+.35*(len-1);}
+ for(let i=0;i<spikes;i++)radii[Math.floor(rand()*n)]*=1.45+.5*rand();
+ const c=Math.cos(t),sn=Math.sin(t);
+ return radii.map((q,i)=>{
+  const a=(i+rand()*.5)/n*Math.PI*2;let lx=Math.cos(a)*q*s*stretch,ly=Math.sin(a)*q*s;
+  const d=Math.hypot(lx,ly);if(d>REACH){lx*=REACH/d;ly*=REACH/d;}
+  return [round4(cx+lx*c-ly*sn),round4(cy+lx*sn+ly*c)];
+ });
+}
+export function inclusionMarks(seed,{rim=JAWBREAKER.rim,plate=JAWBREAKER.plate,specks=JAWBREAKER.specks}={}){
+ const J=JAWBREAKER,rand=prng(seed),total=PALETTE_WEIGHT.reduce((a,b)=>a+b,0),marks=[];
+ const pick=(not=null)=>{for(;;){let v=rand()*total,i=0;while(v>=PALETTE_WEIGHT[i]){v-=PALETTE_WEIGHT[i];i++;}const c=JAWBREAKER_PALETTE[i];if(c!==not)return c;}};
+ const inBand=()=>Math.sqrt(J.band[0]**2+rand()*(J.band[1]**2-J.band[0]**2));
+ const splat=(r,a,body)=>{
+  const s=body/2,cx=r*Math.cos(a),cy=r*Math.sin(a);
+  // Mostly any direction; a few lean along the circumference (within about 30 degrees of it).
+  const t=rand()<J.along?a+Math.PI/2+(rand()-.5)*1.05:rand()*Math.PI*2,stretch=1+.5*rand();
+  const color=pick(),shape={tail:rand()<J.tail,spikes:rand()<J.spikes?1+Math.floor(rand()*2):0};
+  marks.push({kind:'splat',points:blob(rand,cx,cy,s,t,stretch,shape),x:round4(cx),y:round4(cy),body:round4(body),angle:round4(t),color});
+  // Two colours touching: a smaller blob of another colour on the first one's edge.
+  if(rand()<J.pair){
+   const d=s*(.7+.4*rand()),b=rand()*Math.PI*2,q=s*(.45+.3*rand()),px=cx+d*Math.cos(b),py=cy+d*Math.sin(b);
+   marks.push({kind:'splat',points:blob(rand,px,py,q,rand()*Math.PI*2,1+.4*rand(),{spikes:rand()<J.spikes?1:0}),x:round4(px),y:round4(py),body:round4(2*q),angle:0,color:pick(color),pair:true});
+  }
+ };
+ const size=(lo,hi,bias)=>lo+(hi-lo)*Math.pow(rand(),bias);
+ for(let i=0;i<rim;i++)splat(inBand(),rand()*Math.PI*2,size(J.body[0],J.body[1],1.3));
+ // The flight plate: sparse, smaller blobs, area-uniform out to plateTo (none in the very centre, under the stamp's middle).
+ for(let i=0;i<plate;i++)splat(Math.sqrt(.01+rand()*(J.plateTo**2-.01)),rand()*Math.PI*2,size(J.body[0],J.body[1]*.75,1.6));
+ for(let i=0;i<specks;i++){
+  const r=rand()<J.speckRim?inBand():Math.sqrt(rand())*J.plateTo,a=rand()*Math.PI*2;
+  marks.push({kind:'speck',x:round4(r*Math.cos(a)),y:round4(r*Math.sin(a)),radius:round4(.0035+.0045*rand()),color:pick()});
  }
  return marks;
 }
