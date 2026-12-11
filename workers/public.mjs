@@ -3,6 +3,7 @@ import {cleanupCoachUsage,createCoach} from './coach.mjs';
 import {createBag} from './bag.mjs';
 import {cleanupTextures} from './textures.mjs';
 import {cleanupCatalogRequestEmails,cleanupDiscRequestThrottle,createDiscRequests} from './disc-requests.mjs';
+import {createDiscPages, isDiscPagePath} from './disc-pages.mjs';
 
 // Public accounts use Google-backed cookies; Sites identity headers remain untrusted.
 export function createPublicWorker(options) {
@@ -10,6 +11,7 @@ export function createPublicWorker(options) {
  const coach = createCoach(auth, options);
  const bag = createBag(auth);
  const discRequests = createDiscRequests(options);
+ const discPages = createDiscPages(options?.discPages);
  return {
   async scheduled(event,env,ctx){
    const date = new Date(event?.scheduledTime ?? Date.now());
@@ -27,6 +29,8 @@ export function createPublicWorker(options) {
     if (path === '/api/bag' || path.startsWith('/api/bag/')) return bag.fetch(request, env);
     if (path === '/api/coach') return coach.fetch(request, env);
     if (path === '/api/disc-requests') return discRequests.fetch(request, env);
+    // Crawlable disc, brand and sitemap pages, rendered from data.json (workers/disc-pages.mjs).
+    if (isDiscPagePath(path)) return discPages.fetch(request, env);
     if (path === '/api/account' || path.startsWith('/auth/')) return auth.fetch(request, env);
     if (['/signin', '/profile', '/account-settings', '/account-page'].includes(path)) {
       if (!env.ASSETS) return new Response('Not found', {status: 404});
