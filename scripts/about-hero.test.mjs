@@ -59,21 +59,32 @@ test('About hero renders within budget, pauses, and uses accessible fallbacks', 
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const throttled = await sample(5000);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    // This short page cannot fully scroll the hero out of a 900px viewport.
-    await page.setViewportSize({ width: 1440, height: 700 });
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // Give the short page enough scroll room to exercise the hero's offscreen pause.
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '100vh';
+      window.scrollTo(0, document.body.scrollHeight);
+    });
     await page.waitForTimeout(500);
     assert.ok(await page.locator('.about-hero').evaluate(el => el.getBoundingClientRect().bottom < 0));
     const paused = await sample();
     assert.equal(paused.frames, 0, 'no draws while hero is offscreen');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.body.style.removeProperty('padding-bottom');
+    });
     await page.waitForTimeout(500);
     assert.ok((await sample()).frames > 0, 'resumes on return');
-    await page.selectOption('[data-theme-select]', 'light');
+    const chooseTheme = async (theme) => {
+      await page.getByRole('button', {name: 'Site menu', exact: true}).click();
+      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await page.keyboard.press('Escape');
+      await page.waitForFunction((value) => document.documentElement.dataset.theme === value &&
+        !document.documentElement.classList.contains('theme-switching'), theme);
+    };
+    await chooseTheme('light');
     assert.equal((await sample()).frames, 0, 'light theme stops rendering');
     await page.screenshot({ path: output + '/light-desktop.png', fullPage: true });
-    await page.selectOption('[data-theme-select]', 'charcoal');
+    await chooseTheme('charcoal');
     assert.ok((await sample()).frames > 0, 'charcoal resumes rendering');
     await page.waitForTimeout(5000);
     await page.screenshot({ path: output + '/charcoal-desktop.png', fullPage: true });

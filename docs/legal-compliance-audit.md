@@ -1,8 +1,8 @@
 # Legal and accessibility checklist audit — December 8, 2026
 
 Task q09w8m: the 20-item website legal checklist, applied to Disc Atlas as it is, not as a template.
-Branch `claude/legal-compliance-audit` from `origin/main` `ef0d721`. Disclosure fixes only: nothing here changes
-what Disc Atlas collects. `public/data.json`, the catalog pipeline and the migrations are untouched.
+The original audit used `ef0d721`. The branch now follows current main and applies the approved decisions below.
+The catalog source publishes updated illustration wording in `meta.note`. The disc records and migrations are unchanged.
 
 Every change traces to an inventory line below (`I-n`). Items that need facts the repository does not hold are
 left for Freddy at the end; no business detail, contact, retention period or permission is invented.
@@ -69,8 +69,8 @@ cookies section added to `/privacy`, no consent banner.**
 | I-27 | `disc-atlas-photo-stamps` (index) and IndexedDB `disc-atlas-photo-stamps` (stamp image bytes) | localStorage + IndexedDB | `disc3d/photo-stamps.mjs` | Not listed; **not cleared on sign-out** |
 | I-28 | `atlas-wheel` | localStorage, read only | `atlas-map.js` (developer A/B opt-in, never written) | Not needed |
 
-All flagged keys are now named in the new "Browser storage" section. I-27 is disclosed with the shared-device
-advice; clearing it on sign-out would change storage behavior and is left as a decision (D-7).
+The published notice describes the browser preferences and photo-stamp cache. Sign-out clears the local stamp
+index and the IndexedDB asset store. The display choices remain in the browser.
 
 ### Third-party requests, embeds and links
 
@@ -145,37 +145,17 @@ against a screenshot with the text hidden.
 - Labels: no ambiguous "OK"/"Submit"/icon-only control; icon buttons have names ("Close disc request", "Site
   menu", "Edit Destroyer"). The five hidden photo file inputs had none; named now.
 
-## 3. Decisions for Freddy (nothing below is in the pages until decided)
+## 3. Approved decisions and deferred work
 
-- **D-1 Public operator/contact line (items 17, 19).** `/privacy` and `/terms` still say "contact the person who
-  invited you"; that language is untouched. Before public launch both pages need a monitored address (privacy
-  requests, corrections, rights concerns) and an operator line. Exact address and name: not in the repository.
-- **D-2 Florida sole-proprietor line (item 17).** Whether to ship "Disc Atlas is operated by <legal name>, a sole
-  proprietor in Florida, USA", and whether to show a city or mailing address.
-- **D-3 Public launch changes.** Pages marked "Invited preview" and `noindex,nofollow` (`/privacy`, `/terms`,
-  `/about`, `/signin`, `/`); the "provider-retention review" and "backup and log retention periods are not yet
-  verified" lines; the commission disclosure that must appear beside shopping links if any affiliate program is
-  approved.
-- **D-4 Rights language (item 19).** Signed-in users can see and edit their bag and delete their account (with
-  photos, stamps and coach counts). There is no data export, so access/portability requests would be manual.
-  A visitor without an account holds only disc requests (with an optional email) and a one-hour IP hash; once
-  D-1 exists, `/privacy` can say: "To ask what we hold about you, or to correct or delete a disc request you sent
-  without an account, write to <contact> with the disc name and roughly when you sent it." Whether to add GDPR/
-  CCPA-style rights wording (access, correction, deletion, no sale or sharing for advertising, no discrimination
-  for exercising rights) and an age line (no account is offered to children under 13; Google accounts carry their
-  own age rules) is a Freddy/counsel decision. Whether the Florida Digital Bill of Rights or CCPA thresholds
-  apply is not decided here.
-- **D-5 Image wording (item 18) — stopped.** See options in the task report; the same choice must be applied to
-  `/terms`, `/about`, the method dialog, `app.js` and, through the pipeline, `meta.note`.
-- **D-6 Discraft grant scope (item 18).** 30 of 33 Discraft stamp assets were extracted from retailer product
-  photos (Infinite Discs, Marshall Street, Reaper Discs). Confirm the Discraft grant covers Discraft stamp art
-  taken from those photos, or re-source those 30 from discraft.com images.
-- **D-7 Photo-stamp cache on sign-out.** `disc-atlas-photo-stamps` survives sign-out (disclosed now). Clearing it
-  on sign-out is a storage-behavior change; approve separately if wanted.
-- **D-8 Dated catalog claims.** Re-run and re-date "Catalog check · September 24, 2026 — All 2,434 records…",
-  and update `meta.note` image wording through `prepare_data.py` when D-5 is decided.
-- **D-9 Other legal risks (item 20).** (a) Atlas Coach runs Meta Llama 3.3 on Workers AI: check whether the Llama
-  3.3 license's "Built with Llama" attribution applies to this use. (b) `/terms` has no governing-law, liability
-  or warranty clause; add only with counsel. (c) Unused ChatGPT-era dialogs (`#profileDialog`,
-  `#deleteDataDialog`) remain in `web/index.html`; harmless but stale. (d) Brand and mold names, PDGA
-  references and the unbranded bag model rely on the existing nominative-use and independence statements.
+- **D-1 and D-2.** Privacy and Terms link to `support@discatlas.net` and identify the Florida sole proprietor.
+- **D-3.** Removed invited-preview language and kept the public indexing rules from main. Affiliate commission
+  disclosures remain deferred.
+- **D-4.** Privacy explains how to request access, correction, or deletion, including for disc requests sent without
+  an account. It states the policy on sale and advertising and describes the under-13 audience restriction.
+- **D-5.** Terms, About, the method dialog and the catalog describe the procedurally rendered disc visuals and the
+  stock Discraft stamps used with Discraft's permission.
+- **D-6.** Review of the stock Discraft stamp source files remains a separate catalog task.
+- **D-7.** Sign-out clears the local photo-stamp index and IndexedDB asset store.
+- **D-8.** The method dialog reports the 2,458-record December 2026 catalog that the pipeline validated.
+- **D-9.** Added the Workers AI coach attribution and removed the two unused dialogs. Governing-law, liability,
+  and warranty clauses remain deferred.

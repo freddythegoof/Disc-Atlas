@@ -2,7 +2,7 @@
 <a href="/">← Disc Atlas</a>
 <h1>Privacy notice</h1>
 <small>Updated December 8, 2026</small>
-<p>This notice explains what Disc Atlas (https://discatlas.net) collects, why, and what you can do about it. Disc Atlas is an independent disc golf flight-number atlas operated by Freddy Pena, an individual doing business as Disc Atlas. Questions or requests: <strong><a href="mailto:support@discatlas.net">support@discatlas.net</a></strong>.</p>
+<p>This notice explains what Disc Atlas (https://discatlas.net) collects, why, and what you can do about it. Disc Atlas is operated by Freddy Pena, a sole proprietor in Florida, USA. Questions or requests: <strong><a href="mailto:support@discatlas.net">support@discatlas.net</a></strong>.</p>
 <h2>The short version</h2>
 <ul>
 <li>You can browse the atlas without an account.</li>
@@ -31,11 +31,11 @@
 <li>when it was added.</li>
 </ul>
 <p>These notes are free text, so please don't put sensitive personal information in them.</p>
-<h3>Photos and stamp images (signed in)</h3>
+<h3 id="photos">Photos and stamp images (signed in)</h3>
 <p>If you add a photo of one of your discs, the photo is processed in your browser and uploaded as a square WebP image. The server rejects files that contain EXIF or GPS data, so location data from your camera isn't stored. We also store a few colors sampled from the photo, and any stamp images the site generates from it. Photos and stamp images are kept in a private Cloudflare storage bucket and are only served to your signed-in account.</p>
-<h3>Atlas Coach (Hyzer, the AI chatbot; signed in)</h3>
+<h3 id="coach">Atlas Coach (Hyzer, the AI chatbot; signed in)</h3>
 <p>When you send a question to Atlas Coach, the conversation on your screen (up to the last 12 messages) and relevant catalog entries are sent to an AI service to write the answer. That service is Cloudflare Workers AI. If the alternate provider is turned on in the future, it would be OpenAI. Your email, name, saved bag and photos are not included. We don't store the chat itself. It stays in the page; clearing the chat, signing out or reloading clears it. We do keep a daily count of how many coach messages your account has sent, to enforce the limit of 20 a day.</p>
-<h3>Disc requests (no account needed)</h3>
+<h3 id="disc-requests">Disc requests (no account needed)</h3>
 <p>If you use "Don't see a disc?", we store what you type: the disc name, manufacturer, and optionally flight numbers, a link, a note and your email. If you give an email, it's used only to reply about that request. Requests aren't linked to any account and aren't shown publicly.</p>
 <p>To stop spam, we count requests per visitor per hour. The counter uses a scrambled code made from your IP address and the current hour. We don't store the IP address itself, and codes from different hours can't be linked. These counters are deleted by a cleanup job that runs every 15 minutes once the hour has passed.</p>
 <h3>On your device</h3>
@@ -46,11 +46,11 @@
 <li>whether the Hyzer mascot is hidden,</li>
 <li>whether the 3D viewer spins,</li>
 <li>whether the intro animation has played this visit,</li>
-<li>a local cache of stamp images for discs you've photographed.</li>
+<li>a local cache of stamp images for discs you've photographed, which the site clears from this browser when you sign out.</li>
 </ul>
 <p>You can clear these by clearing site data in your browser.</p>
 <h3>Hosting logs</h3>
-<p>Like almost every website, our host, Cloudflare, processes technical information such as IP address, browser type and requested pages to deliver and protect the site. Cloudflare keeps short-lived operational logs under its own retention.</p>
+<p>Like almost every website, our host, Cloudflare, processes technical information such as IP address, browser type and requested pages to deliver and protect the site. Cloudflare handles these logs under its own retention policies.</p>
 <h2>Why we use it</h2>
 <ul>
 <li>To sign you in and keep you signed in.</li>
@@ -59,13 +59,13 @@
 <li>To review disc requests and reply if you left an email.</li>
 <li>To prevent spam and abuse, and to keep the site working.</li>
 </ul>
-<p>We don't sell or rent personal information, and we don't use it for advertising.</p>
+<p>We don't sell or rent personal information or share it for advertising.</p>
 <h2>Who else processes it</h2>
 <ul>
 <li><strong>Cloudflare</strong> hosts the site and stores account data (Cloudflare D1 database), photos and stamp images (Cloudflare R2 storage), and runs the Workers AI model used by Atlas Coach.</li>
 <li><strong>Google</strong> handles Google sign-in. Google's own privacy policy applies to your Google account.</li>
 <li><strong>OpenAI</strong> receives coach conversations only if the alternate coach provider is switched on. It is currently off. When used, requests are sent with storage disabled.</li>
-<li><strong>jsDelivr</strong> (a public code library host) delivers the 3D graphics library used for the animation on the About page. Like any web request, it sees your IP address and browser information when that page loads.</li>
+
 <li><strong>Retailers</strong>: if you click a shopping link, you go to that retailer's site, and its privacy policy applies. We don't record which links you click. Retailer links don't currently carry affiliate tracking. If that changes, we'll update this notice. See the <a href="/terms">Terms</a>.</li>
 </ul>
 <p>The "Sign in with ChatGPT" addresses on the site are turned off and return an error.</p>
@@ -83,13 +83,13 @@
 <ul>
 <li><strong>Delete your account:</strong> go to <strong>Account settings → Delete account</strong> and type DELETE. This deletes your account record, sessions, saved bag, discs, coach daily counts, and your photos and stamp images. Photos are removed from storage by a cleanup job that runs every 15 minutes, so removal can lag by a few minutes.</li>
 <li><strong>Delete individual items:</strong> you can remove single discs or photos in My Bag.</li>
-<li><strong>Disc requests:</strong> to have the email you included with a request deleted, write to us at <a href="mailto:support@discatlas.net">support@discatlas.net</a>.</li>
+<li><strong>Access, correct, or delete your information:</strong> Write to <a href="mailto:support@discatlas.net">support@discatlas.net</a> to ask what personal information we hold about you, correct it, or request its deletion. You can also use this address for disc requests you submitted without an account. Include the disc name and roughly when you sent the request so we can find it.</li>
 <li><strong>Other requests:</strong> to ask for a copy of your data or to correct it, email us. The site doesn't have a self-service data export.</li>
 </ul>
 <h2>Children</h2>
-<p>You must be at least 13 years old to create a Disc Atlas account, or at least 16 if you're in the European Union or the United Kingdom. Disc Atlas isn't directed at children under these ages, and we don't knowingly collect personal information from them. If we learn that we have, we'll delete it.</p>
+<p>You must be at least 13 years old to create a Disc Atlas account, or at least 16 if you're in the European Union or the United Kingdom. Disc Atlas is not directed to children under 13. We don't knowingly collect personal information from anyone below the applicable minimum age. If we learn that we have, we'll delete it.</p>
 <h2>Changes</h2>
 <p>If we change this notice, we'll update the date at the top. If a change is significant, we'll make it clear on the site.</p>
 <h2>Contact</h2>
-<p><a href="mailto:support@discatlas.net">support@discatlas.net</a> · Disc Atlas, operated by Freddy Pena, an individual doing business as Disc Atlas</p>
+<p><a href="mailto:support@discatlas.net">support@discatlas.net</a></p>
 <nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/about.html">About</a></nav></main></body></html>
