@@ -39,6 +39,9 @@ test('each public page has unique metadata and canonicals to the apex', () => {
     assert.ok(head.includes(`<link rel="canonical" href="${origin}${path}">`), file);
     assert.ok(head.includes(`<meta property="og:url" content="${origin}${path}">`), file);
     assert.match(head, /<meta property="og:title" content="[^\"]+">/);
+    assert.equal((head.match(/<meta property="og:site_name" content="Disc Atlas">/g) ?? []).length, 1, file);
+    assert.match(head, /<link rel="icon" type="image\/svg\+xml" sizes="any" href="\/favicon\.svg\?v=navy-mark">/);
+    assert.match(head, /<link rel="icon" type="image\/png" sizes="96x96" href="\/favicon-96\.png">/);
     assert.match(head, /<meta property="og:description" content="[^\"]+">/);
     const [, shareImage] = head.match(/<meta property="og:image" content="https:\/\/discatlas\.net\/([^\"]+)">/);
     assert.ok(readFileSync(new URL(shareImage, output)).length > 0);

@@ -1,7 +1,7 @@
-# Graph Report - disc-atlas-fuzed  (2026-12-10)
+# Graph Report - site-name-favicon  (2026-12-11)
 
 ## Corpus Check
-- 533 files · ~6,234,114 words
+- 533 files · ~6,234,322 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 316 file(s) not represented in the graph (top: .log 239, .gz 23, .css 17)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e77450b5`
+- Built from commit: `bb14eab1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -39,7 +39,7 @@
 - accent-follows-appearance-evidence.mjs
 - ref_node_fs
 - halo-swirl.mjs
-- all-discs-gallery.js
+- collection-scenes.js
 - bag-values.js
 - dependencies
 - photo-stamp-sync-browser.mjs
@@ -52,7 +52,7 @@
 - atlas-art.mjs
 - bag-layout.mjs
 - disc-albedo.mjs
-- atlas-persist-browser.mjs
+- .zoom
 - devDependencies
 - photo-stamps.mjs
 - apple-design-2-browser.mjs
@@ -99,7 +99,7 @@
 - photo-albedo.mjs
 - halo-band-sampling.mjs
 - MergedRecords
-- .zoom
+- markerTarget
 - public/disc-stamp-color.mjs
 - buildClusters
 - palette.mjs
@@ -117,13 +117,13 @@
 - fuzed.mjs
 - install-pnpm.sh
 - discraft_batch2_test.py
-- pathlib
+- verify-discraft-fraction-schema.py
 - drizzle-kit
 - engines
 - account.js
 - bag-animation-perf.mjs
 - AllDiscsGallery
-- FractionAuditTests
+- stamp_fraction_audit_test.py
 - next
 - atlas-targets.js
 - playwright
@@ -295,7 +295,7 @@ Nodes (26): output, server, {chromium}, errors, metrics, server, checkCatalogIde
 Cohesion: 0.17
 Nodes (20): asymFront(), drawnFront(), [dye,wash,plate,ink], dyeShare(), enc(), fbm(), glared(), INK (+12 more)
 
-### Community 23 - "all-discs-gallery.js"
+### Community 23 - "collection-scenes.js"
 Cohesion: 0.21
 Nodes (25): albumItems(), CLASSES, discCard(), EMPTY, escape(), flight(), title(), bagLayout() (+17 more)
 
@@ -347,7 +347,7 @@ Nodes (41): assignSides(), BAG_BOX, brickRows(), byKey(), clamp(), depthOrder(),
 Cohesion: 0.16
 Nodes (31): bandColor(), bandDistance(), bandGroups(), bandModel(), bandRead(), basis(), compress(), delightPixels() (+23 more)
 
-### Community 36 - "atlas-persist-browser.mjs"
+### Community 36 - ".zoom"
 Cohesion: 0.14
 Nodes (14): SCENE(), checks, {chromium}, clickLands(), completeDot(), errors, mapOwned(), onMap() (+6 more)
 
@@ -531,7 +531,7 @@ Nodes (11): SOFTEN_GLARE, ab(), enc(), lin(), luma(), lumAt(), photo(), enc() (+
 Cohesion: 0.22
 Nodes (12): DYE, SEAM, dE(), disc(), enc(), isDye(), L(), lab() (+4 more)
 
-### Community 83 - ".zoom"
+### Community 83 - "markerTarget"
 Cohesion: 0.39
 Nodes (8): dotArtRadius(), drawCompareHighlights(), keepPinned(), mapMarkerScale(), markerLabel(), markerTarget(), nameGrid(), yieldNames()
 
