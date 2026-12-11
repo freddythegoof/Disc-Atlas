@@ -27,7 +27,7 @@ off, and the inclusions were far too sparse. See "Change request mdrosd" below.
 - **Jawbreaker is an inclusion layer.** It is not stamp ink, glitter or confetti, and has no flake sparkle. Long, thin marbled
   streaks run over the whole plate, each swelling from a fine thread to its full width and back, with a faint blurred wisp
   around it. They follow one smooth swirling flow field, so neighbouring streaks run together like marbling. A few small
-  flecks sit between them. The palette is the brief's. About a fifth of the plate is coloured (the browser suite reads 24.3%
+  flecks sit between them. The palette is the brief's. About a fifth of the plate is coloured (the browser suite reads 21.0% on the inclusion canvas (the gate; the screen read is 24.5% here, 33.1% on Gerald's box)
   for the test copy; the review asked for 15-25%). They sit in the base plastic only, so the rim plastic hides them and they
   show in the blades. They are drawn once per copy into a 512 px top-down texture, cached by seed. Both walls of a clear disc sample it at the same place, so
   the far wall's marks show through the near one with the disc's thickness between them, which gives a little depth.
@@ -127,7 +127,7 @@ What changed after the visual review against real Worlds Jawbreaker Z FuZed Rapt
 2. **32 blades**, not 18.
 3. **Radii.** The inner circle moved from 0.74 R to 0.82 R. The blade tips sit at 0.89 R.
 4. **Jawbreaker.** The first build coloured about 0.3% of the plate with sparse flecks and ribbons near the rim. Now long
-   wispy marbled streaks run over the whole plate, and the browser suite reads 24.3% of the plate coloured for its test copy (review v2 asked 17-25%; the review measured 11% on the v1 render with its own method, not re-measured on v2).
+   wispy marbled streaks run over the whole plate, and the browser suite reads 21.0% on the inclusion canvas (the gate; the screen read is 24.5% here, 33.1% on Gerald's box) of the plate coloured for its test copy (review v2 asked 17-25%; the review measured 11% on the v1 render with its own method, not re-measured on v2).
    The rim plastic now hides the inclusions.
 5. **Rim default** is `#ebcf01`, the review's suggestion. It is a warmer, less green yellow than `#e4ef1c`.
 

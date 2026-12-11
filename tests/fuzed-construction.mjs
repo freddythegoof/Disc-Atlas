@@ -82,7 +82,9 @@ test('the blades are slender, widest at the edge, taper to the tip, and curve on
  const c=[.9,.925,.95,.975,1].map(r=>bladeAt(r).centre);
  for(let i=1;i<c.length;i++)assert.ok((c[i]-c[i-1])*(c[1]-c[0])>0,'one direction');
  assert.ok(Math.abs(c[0]-c[1])>Math.abs(c[3]-c[4]),'curved');
- assert.ok(FUZED_SAW.lean!==0,'every blade shares the one lean');
+ // Pinned (review v3, Martin): the lean sign is -0.5, tips toward increasing angle as the review's unwrap reads them. A
+ // flipped sign must fail here, not pass as "either sign".
+ assert.equal(FUZED_SAW.lean,-.5,'pinned lean sign (tips toward increasing angle)');
  // Read off the mask itself: the clear run at r sits where bladeAt says.
  for(const r of [.92,.96,.99]){
   const run=runs(r)[0],mid=((run.from+run.width/2)%period+period)%period,want=((bladeAt(r).centre%1)+1)%1*period;

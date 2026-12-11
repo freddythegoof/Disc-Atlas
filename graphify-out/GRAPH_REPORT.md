@@ -1,17 +1,17 @@
 # Graph Report - disc-atlas-fuzed  (2026-12-10)
 
 ## Corpus Check
-- 533 files · ~6,233,925 words
+- 533 files · ~6,234,114 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 316 file(s) not represented in the graph (top: .log 239, .gz 23, .css 17)
 
 ## Summary
-- 3763 nodes · 8269 edges · 186 communities (145 shown, 41 thin omitted)
+- 3763 nodes · 8270 edges · 186 communities (145 shown, 41 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 285 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1b061a68`
+- Built from commit: `e77450b5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

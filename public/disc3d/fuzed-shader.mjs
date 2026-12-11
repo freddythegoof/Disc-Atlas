@@ -86,7 +86,7 @@ export function setFuzed(uniforms,value){
  const previous=uniforms.fuzedInclusions.value;
  if(model.inclusions&&globalThis.document){
   if(previous.userData?.seed!==model.seed){
-   const texture=new THREE.CanvasTexture(inclusionCanvas(model.seed));texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+   const texture=new THREE.CanvasTexture(inclusionCanvas(model.seed));texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=1;
    texture.userData.seed=model.seed;uniforms.fuzedInclusions.value=texture;previous.dispose();
   }
   uniforms.fuzedHasInclusions.value=1;
@@ -128,8 +128,8 @@ const MIX=`
  float fm=(1.-smoothstep(-fw,fw,fd))*smoothstep(${f(FUZED_SAW.inner)}-fwr,${f(FUZED_SAW.inner)}+fwr,fr);
  diffuseColor.rgb=mix(diffuseColor.rgb,fuzedRim,fm);
  clearFragmentSolid=fm*fuzedRimSolid;
- if(fuzedHasInclusions>.5){
-  // Suspended in the base plastic only: the rim plastic hides them.
+ if(fuzedHasInclusions>.5&&fm<1.){
+  // Suspended in the base plastic only: the rim plastic hides them (where fm is 1 they are skipped, so no texture fetch).
   vec4 fi=texture2D(fuzedInclusions,vec2(.5+.5*fr*vFuzed.y,.5-.5*fr*vFuzed.z));
   float fa2=fi.a*(1.-fm);
   diffuseColor.rgb=mix(diffuseColor.rgb,fi.rgb,fa2);
