@@ -1,2 +1,19 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /signin
+Disallow: /signout-with-chatgpt
+Disallow: /callback
+Disallow: /profile
+Disallow: /account-settings
+Disallow: /account-page
+Disallow: /bag$
+Disallow: /bag/
+Disallow: /my-bag$
+Disallow: /my-bag/
+Disallow: /*?bag=1
+Disallow: /*?*&bag=1
+
+Sitemap: https://discatlas.net/sitemap.xml
+Sitemap: https://discatlas.net/sitemap-discs.xml

@@ -1,6 +1,6 @@
 // Clear plastics (docs/clear-plastic-discs.md), Part A, end to end on the local signed-in harness (local Wrangler + D1):
 // the Add/Edit sheet's Opaque · Clear choice saves and survives a reload; a clear copy renders see-through in the 3D
-// viewer (panel and pop-out), in My Bag (front wall in its pocket, both walls pulled out large), in Storage's racks and
+// viewer (panel and pop-out), in My Bag (front wall in its pocket, both walls pulled out large), in Gallery Big and
 // pulled from them, and in the bag list's thumbnails; and it is see-through in fact: the same pixels of a clear copy
 // change with the page behind them (light against Midnight), an opaque copy's do not.
 // Photos are the player's and are never committed: the Raptor's own photo is used when it sits in the ignored
@@ -10,6 +10,7 @@
 // Shots go to the ignored work/clear-plastic-discs/evidence/suite/.
 //   node tests/clear-plastic-browser.mjs
 import assert from 'node:assert/strict';
+import {openCopyAction,openGalleryCopy} from './photo-flow.mjs';
 import fs from 'node:fs';
 import {startHarness} from './display-harness.mjs';
 
@@ -56,7 +57,7 @@ try{
   if(!blob)throw Error('the fixture did not encode');
   return [...new Uint8Array(await blob.arrayBuffer())];
  },[...photoSource])):photoSource;
- // The Raptor (clear, in Storage, with its photo), a clear Buzzz in the bag, and two opaque controls.
+ // The Raptor (clear, outside the bag, with its photo), a clear Buzzz in the bag, and two opaque controls.
  await h.seedBag([
   {mold_id:'35a861477cf9',plastic:'Z',wear:10,weight_g:174,color:'#0984a8',finish:'clear',in_bag:false,notes:'raptor'},
   {mold_id:'7446eb39abe5',plastic:'Z',wear:8,weight_g:177,color:'#b99bdd',finish:'clear',notes:'buzzz'},
@@ -72,11 +73,11 @@ try{
   const r=await fetch('/api/bag/discs/'+id+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});
   if(!r.ok)throw Error(await r.text());
  },[raptor.id,[...photo]]);
- const openBag=async()=>{await page.goto(base+'/?bag=1');await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length>=4);};
+ const openBag=async()=>{await page.goto(base+'/?bag=1');await page.locator('#bagLineup [data-bag-edit]').first().waitFor();};
 
  // 1. The sheet: Opaque · Clear beside the colour, saved, and still chosen after a reload.
  await openBag();
- const edit=async id=>{await page.locator(`[data-bag-edit="${id}"]`).first().evaluate(n=>n.click());await page.waitForSelector('#addDiscDialog[open]');};
+ const edit=async id=>{await openCopyAction(page,id,'edit');await page.waitForSelector('#addDiscDialog[open]');};
  const chosen=()=>page.evaluate(()=>document.querySelector('#addDiscForm input[name="bagFinish"]:checked')?.value);
  await edit(undertaker.id);
  assert.equal(await chosen(),'opaque','an existing disc opens Opaque');
@@ -100,7 +101,7 @@ try{
  // a clear copy's change with the page behind (light against Midnight), an opaque copy's stay put.
  const theme=async scheme=>{await page.emulateMedia({colorScheme:scheme});await page.waitForFunction(t=>document.documentElement.dataset.theme===t,scheme==='dark'?'midnight':'light');await wait(700);};
  const inspect=async id=>{
-  await openBag();await page.locator(`[data-bag-inspect="${id}"]`).first().evaluate(n=>n.click());
+  await openBag();await openCopyAction(page,id,'details');
   await page.waitForFunction(()=>document.querySelector('#detail .disc3d-stage')?.dataset.state==='ready');await wait(1500);
   await page.locator('#detail [data-disc3d] button',{hasText:/^Top$/}).click();await wait(900);
  };
@@ -150,15 +151,12 @@ try{
  await page.screenshot({path:`${OUT}/bag-buzzz-pulled.png`,clip:{x:0,y:Math.max(0,bag.y),width:1440,height:Math.min(1000-Math.max(0,bag.y),bag.height)}});
  check('My Bag: a clear copy is clear in its pocket and pulled out large');
 
- // 4. Storage: the Raptor racks clear, and comes out of its rack clear with both walls.
- await page.locator('#myBagViews [data-bag-view="storage"]').click();
- await page.locator('#storageScene[data-engine="ready"]').waitFor({timeout:30000});await wait(1200);
- const racks=()=>page.evaluate(()=>window.BagApp.scenes.storage.state);
- assert.equal((await racks()).batches,1,'one stored disc: one batch (a clear one)');
- await page.evaluate(id=>window.BagApp.scenes.storage.pull(id),raptor.id);await wait(2500);
- const host=await page.locator('#storageScene').boundingBox();
- await page.screenshot({path:`${OUT}/storage-raptor-pulled.png`,clip:{x:0,y:Math.max(0,host.y),width:1440,height:Math.min(1000-Math.max(0,host.y),host.height)}});
- check('Storage racks the Raptor clear and pulls it out clear');
+ // 4. Gallery Big opens the same clear copy outside the bag.
+ await openGalleryCopy(page,raptor.id);
+ const gallery=page.locator('#allDiscsGallery[data-appearance="ready"]');
+ await gallery.waitFor();
+ await gallery.locator('[data-album-stage]').screenshot({path:`${OUT}/gallery-raptor-big.png`});
+ check('Gallery Big displays the unbagged Raptor');
 
  // 5. The bag list's thumbnails mark their clear copies, and draw them.
  await page.locator('#myBagViews [data-bag-view="bag"]').click();await wait(500);

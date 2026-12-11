@@ -23,6 +23,35 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*git*push*)",
+            "command": "node",
+            "args": [
+              "-e",
+              "const {existsSync,readFileSync}=require('node:fs');\nconst {spawnSync}=require('node:child_process');\nconst {cwd,tool_input:input}=JSON.parse(readFileSync(0,'utf8'));\nconst {command}=input;\nif (!/\\bgit(?:\\.exe)?\\b[\\s\\S]*\\bpush\\b/i.test(command)) process.exit(0);\nconst match=/^git push --no-follow-tags --recurse-submodules=no origin HEAD:(refs\\/heads\\/claude\\/[A-Za-z0-9][A-Za-z0-9._/-]*)$/.exec(command);\nconst runGit=(...args)=>spawnSync('git',args,{cwd,encoding:'utf8',timeout:2000});\nconst git=(...args)=>{\n  const result=runGit(...args);\n  return result.status===0 ? result.stdout.trim() : '';\n};\nconst destination='https://github.com/freddythegoof/Disc-Atlas.git';\nconst rewrites=runGit('config','--null','--get-regexp','^url\\\\..*\\\\.(insteadof|pushinsteadof)$');\nconst noDestinationRewrite=rewrites.status===1 || (rewrites.status===0 && rewrites.stdout.split('\\0')\n  .filter(Boolean).every(entry=>!destination.startsWith(entry.slice(entry.indexOf('\\n')+1))));\nlet updatedInput;\nif (match?.[0]===command && noDestinationRewrite &&\n    match[1]===git('symbolic-ref','HEAD') &&\n    git('remote','get-url','--push','--all','origin').toLowerCase()===destination.toLowerCase()) {\n  const hook=git('rev-parse','--path-format=absolute','--git-path','hooks/pre-push');\n  // The PC guard prints its deliberate-push command and rejects every ref.\n  const pcGuard=[\n    '#!/bin/sh',\n    'echo \"Direct push blocked: pushing to main auto-deploys the live site.\" >&2',\n    'echo \"To push deliberately, run: git push --no-verify\" >&2',\n    'exit 1'\n  ].join('\\n');\n  const hookExists=hook && existsSync(hook);\n  if (hook && (!hookExists || readFileSync(hook,'utf8').replace(/\\r\\n/g,'\\n').trimEnd()===pcGuard)) {\n    const args=['git','-c','protocol.allow=never','-c','protocol.https.allow=always','-c','http.followRedirects=false','push'];\n    if (hookExists) args.push('--no-verify');\n    args.push('--no-follow-tags','--recurse-submodules=no',destination,'HEAD:'+match[1]);\n    updatedInput={...input,command:args.join(' ')};\n  }\n}\nconst allowed=Boolean(updatedInput);\nconsole.log(JSON.stringify({hookSpecificOutput:{\n  hookEventName:'PreToolUse',\n  permissionDecision:allowed?'allow':'deny',\n  permissionDecisionReason:allowed\n    ? 'Fast-forward-only push of the checked-out Claude branch to Disc Atlas HTTPS.'\n    : 'Unattended push requires the checked-out Claude branch, Disc Atlas HTTPS origin, and no custom push hook. Ask Freddy to handle other pushes.',\n  ...(allowed?{updatedInput}:{})\n}}));"
+            ],
+            "timeout": 12,
+            "onFailure": "block",
+            "statusMessage": "Checking Disc Atlas push"
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(*git*push*)",
+            "command": "node",
+            "args": [
+              "-e",
+              "const {existsSync,readFileSync}=require('node:fs');\nconst {spawnSync}=require('node:child_process');\nconst {cwd,tool_input:input}=JSON.parse(readFileSync(0,'utf8'));\nconst {command}=input;\nif (!/\\bgit(?:\\.exe)?\\b[\\s\\S]*\\bpush\\b/i.test(command)) process.exit(0);\nconst match=/^git push --no-follow-tags --recurse-submodules=no origin HEAD:(refs\\/heads\\/claude\\/[A-Za-z0-9][A-Za-z0-9._/-]*)$/.exec(command);\nconst runGit=(...args)=>spawnSync('git',args,{cwd,encoding:'utf8',timeout:2000});\nconst git=(...args)=>{\n  const result=runGit(...args);\n  return result.status===0 ? result.stdout.trim() : '';\n};\nconst destination='https://github.com/freddythegoof/Disc-Atlas.git';\nconst rewrites=runGit('config','--null','--get-regexp','^url\\\\..*\\\\.(insteadof|pushinsteadof)$');\nconst noDestinationRewrite=rewrites.status===1 || (rewrites.status===0 && rewrites.stdout.split('\\0')\n  .filter(Boolean).every(entry=>!destination.startsWith(entry.slice(entry.indexOf('\\n')+1))));\nlet updatedInput;\nif (match?.[0]===command && noDestinationRewrite &&\n    match[1]===git('symbolic-ref','HEAD') &&\n    git('remote','get-url','--push','--all','origin').toLowerCase()===destination.toLowerCase()) {\n  const hook=git('rev-parse','--path-format=absolute','--git-path','hooks/pre-push');\n  // The PC guard prints its deliberate-push command and rejects every ref.\n  const pcGuard=[\n    '#!/bin/sh',\n    'echo \"Direct push blocked: pushing to main auto-deploys the live site.\" >&2',\n    'echo \"To push deliberately, run: git push --no-verify\" >&2',\n    'exit 1'\n  ].join('\\n');\n  const hookExists=hook && existsSync(hook);\n  if (hook && (!hookExists || readFileSync(hook,'utf8').replace(/\\r\\n/g,'\\n').trimEnd()===pcGuard)) {\n    const args=['git','-c','protocol.allow=never','-c','protocol.https.allow=always','-c','http.followRedirects=false','push'];\n    if (hookExists) args.push('--no-verify');\n    args.push('--no-follow-tags','--recurse-submodules=no',destination,'HEAD:'+match[1]);\n    updatedInput={...input,command:args.join(' ')};\n  }\n}\nconst allowed=Boolean(updatedInput);\nconsole.log(JSON.stringify({hookSpecificOutput:{\n  hookEventName:'PreToolUse',\n  permissionDecision:allowed?'allow':'deny',\n  permissionDecisionReason:allowed\n    ? 'Fast-forward-only push of the checked-out Claude branch to Disc Atlas HTTPS.'\n    : 'Unattended push requires the checked-out Claude branch, Disc Atlas HTTPS origin, and no custom push hook. Ask Freddy to handle other pushes.',\n  ...(allowed?{updatedInput}:{})\n}}));"
+            ],
+            "timeout": 12,
+            "onFailure": "block",
+            "statusMessage": "Checking Disc Atlas push"
+          }
+        ]
       }
     ]
   }

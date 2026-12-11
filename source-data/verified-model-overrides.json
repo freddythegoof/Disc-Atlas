@@ -2354,6 +2354,656 @@
       "flightMatchNote": "DiscDB lists this as Putter (new), Touchline 2017, approved October 8, 2017. Matched to PDGA certification 17-112.",
       "checkedAt": "2026-11-26",
       "production": {}
+    },
+    {
+      "id": "b0c8f887f3fb",
+      "brand": "Prodigy",
+      "approvalName": "M5 (New)",
+      "catalogName": "M5",
+      "flightMatchNote": "Manufacturer model matched to this specific PDGA approval (24-84, Apr 22, 2024). Prodigy's current M5 page says it replaces the original 2014 version (14-02); that approval stays separate and keeps its own 5/5/-3/1.",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": -2,
+        "fade": 0.5
+      },
+      "category": "Midrange",
+      "source": "https://prodigydisc.com/products/prodigy-m5-400-plastic",
+      "checkedAt": "2026-11-26",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://prodigydisc.com/products/prodigy-m5-400-plastic",
+        "note": "Listed in the manufacturer current product catalog (400 and 500 plastic pages). Approval-version match reviewed explicitly; listing does not guarantee stock or continuing production."
+      }
+    },
+    {
+      "id": "fb0bfbe4e5ab",
+      "brand": "Innova",
+      "approvalName": "Lynx (new) (renamed from IT - Innova Tech)",
+      "catalogName": "Lynx",
+      "flightMatchNote": "Manufacturer model matched to this specific PDGA approval (21-83, Aug 2, 2021; formerly the IT). Innova's Lynx page shows that approval date and the same 21.2 cm diameter and 1.8 cm rim width. The original 1990 Lynx (90-02) stays separate and keeps its own 7/6/-2/1.",
+      "flightNumbers": {
+        "speed": 7,
+        "glide": 6,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Control Driver",
+      "source": "https://www.innovadiscs.com/disc/lynx/",
+      "checkedAt": "2026-11-26",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://www.innovadiscs.com/disc/lynx/",
+        "note": "Listed in the manufacturer current disc catalog (Proto Glow DX and Glow Champion). Innova announced the IT-to-Lynx rename on February 18, 2026. Approval-version match reviewed explicitly; listing does not guarantee stock or continuing production."
+      }
+    },
+    {
+      "id": "e905af456041",
+      "brand": "Prodigy",
+      "approvalName": "M5",
+      "catalogName": "M5 (2014)",
+      "flightMatchNote": "Display name only. This Jan 6, 2014 approval (14-02) keeps the DiscIt / Marshall Street catalog match 5/5/-3/1. The 2024 M5 (24-84) is a separate record.",
+      "flightNumbers": {
+        "speed": 5.0,
+        "glide": 5.0,
+        "turn": -3.0,
+        "fade": 1.0
+      },
+      "category": "Midrange",
+      "source": "",
+      "sourceLabel": "DiscIt / Marshall Street",
+      "checkedAt": "2026-09-23",
+      "production": {
+        "status": "catalog_listed",
+        "source": "",
+        "note": "Listed in the retrieved DiscIt / Marshall Street flight catalog. This does not independently verify ongoing production."
+      }
+    },
+    {
+      "id": "7bac98262a87",
+      "brand": "Innova",
+      "approvalName": "Lynx",
+      "catalogName": "Lynx (1990)",
+      "flightMatchNote": "Display name only. This Jun 21, 1990 approval (90-02) keeps the DiscIt / Marshall Street catalog match 7/6/-2/1. The 2021 Lynx (21-83) is a separate record.",
+      "flightNumbers": {
+        "speed": 7.0,
+        "glide": 6.0,
+        "turn": -2.0,
+        "fade": 1.0
+      },
+      "category": "Control Driver",
+      "source": "",
+      "sourceLabel": "DiscIt / Marshall Street",
+      "checkedAt": "2026-09-23",
+      "production": {
+        "status": "catalog_listed",
+        "source": "",
+        "note": "Listed in the retrieved DiscIt / Marshall Street flight catalog. This does not independently verify ongoing production."
+      }
+    },
+    {
+      "id": "476b8d16ec4a",
+      "brand": "Meridian Discs",
+      "approvalName": "Altitude ",
+      "catalogName": "Altitude",
+      "flightNumbers": {
+        "speed": 12,
+        "glide": 6,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Distance Driver",
+      "source": "https://meridiandiscs.com/products/altitude",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 12 | 6 | -3 | 1 and calls it a distance driver (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Slate. The PDGA approval name keeps a trailing space; catalogName is Altitude. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/altitude",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus and Marbled Slate as of 2026-12-01."
+      }
+    },
+    {
+      "id": "e19fd131de24",
+      "brand": "Meridian Discs",
+      "approvalName": "Butte",
+      "catalogName": "Butte",
+      "flightNumbers": {
+        "speed": 1,
+        "glide": 1,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/butte",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 1 | 1 | 0 | 1 and calls it a putt and approach disc (checked 2026-12-01). Plastic offered: Marbled Clarus. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/butte",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "592987d45733",
+      "brand": "Meridian Discs",
+      "approvalName": "Chasm",
+      "catalogName": "Chasm",
+      "flightNumbers": {
+        "speed": 11,
+        "glide": 5,
+        "turn": -1,
+        "fade": 3
+      },
+      "category": "Distance Driver",
+      "source": "https://meridiandiscs.com/products/marbled-slate-chasm",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer Marbled Slate Chasm page lists flight numbers 11 | 5 | -1 | 3 and calls it a distance driver (checked 2026-12-01). The Marbled Clarus Chasm page lists the same numbers and is sold out. A separate Starry Slate run titled \"Not A Chasm\" is in stock with unpublished numbers (11 | ? | ? | ?) and is not used. Plastics offered: Marbled Slate, Marbled Clarus. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/marbled-slate-chasm",
+        "note": "Sold on the manufacturer's online store in Marbled Slate as of 2026-12-01. The Marbled Clarus Chasm listing is sold out."
+      }
+    },
+    {
+      "id": "992808335813",
+      "brand": "Meridian Discs",
+      "approvalName": "Current",
+      "catalogName": "Current",
+      "flightNumbers": {
+        "speed": 7,
+        "glide": 5,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Fairway Driver",
+      "source": "https://meridiandiscs.com/products/prototype-current-copy",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 7 | 5 | -1 | 1 and calls it a fairway driver (checked 2026-12-01). Plastics offered: Marbled Slate, Marbled Hyalite. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/prototype-current-copy",
+        "note": "Sold on the manufacturer's online store in Marbled Slate and Marbled Hyalite as of 2026-12-01."
+      }
+    },
+    {
+      "id": "2df76f6fbf84",
+      "brand": "Meridian Discs",
+      "approvalName": "Mojave ",
+      "catalogName": "Mojave",
+      "flightNumbers": {
+        "speed": 3,
+        "glide": 4,
+        "turn": 0,
+        "fade": 2
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/2-2-mgt-team-only",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 3 | 4 | 0 | 2 and calls it a putting and throwing putter (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Graphite. The PDGA approval name keeps a trailing space; catalogName is Mojave. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/2-2-mgt-team-only",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "2aca4e8c82d5",
+      "brand": "Meridian Discs",
+      "approvalName": "Oasis",
+      "catalogName": "Oasis",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://meridiandiscs.com/products/oasis",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 5 | 5 | -3 | 1 and calls it an understable midrange (checked 2026-12-01). Plastic offered: Marbled Clarus. The page says the red and blue runs are flatter and less stable than the clear run; the printed mold numbers are the ones used. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/oasis",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "6144e051208c",
+      "brand": "Meridian Discs",
+      "approvalName": "Ravine ",
+      "catalogName": "Ravine",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": 0,
+        "fade": 2
+      },
+      "category": "Midrange",
+      "source": "https://meridiandiscs.com/products/ravine",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 5 | 5 | 0 | 2 and calls it a straight-to-stable midrange (checked 2026-12-01). Plastic offered: Marbled Clarus. The PDGA approval name keeps a trailing space; catalogName is Ravine. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/ravine",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus as of 2026-12-01."
+      }
+    },
+    {
+      "id": "48f1b2bebe8d",
+      "brand": "Meridian Discs",
+      "approvalName": "Strait ",
+      "catalogName": "Strait",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 5,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://foundationdiscs.com/products/strait",
+      "sourceLabel": "Foundation Disc Golf",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Not listed on meridiandiscs.com (product slug and store search, checked 2026-12-01). Foundation Disc Golf quotes the manufacturer description and lists flight numbers 5 | 5 | -1 | 1 for a beaded midrange in Clarus, in stock. Mint Discs quotes the same manufacturer numbers and is sold out. Lucky Disc Golf lists a conflicting 7 | 5 | -1 | 1 and calls it a fairway driver; those numbers are not used. Plastic offered: Clarus. The PDGA approval name keeps a trailing space; catalogName is Strait. Confidence: Medium.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://foundationdiscs.com/products/strait",
+        "note": "Not on the manufacturer store as of 2026-12-01. Foundation Disc Golf has Clarus Strait in stock."
+      }
+    },
+    {
+      "id": "e781aa6a0de0",
+      "brand": "Meridian Discs",
+      "approvalName": "Trench ",
+      "catalogName": "Trench",
+      "flightNumbers": {
+        "speed": 4,
+        "glide": 3,
+        "turn": 0,
+        "fade": 4
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/borealis-trench",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 4 | 3 | 0 | 4 and calls it an overstable approach disc (checked 2026-12-01). Plastics offered: Borealis, Starry Slate. The PDGA approval name keeps a trailing space; catalogName is Trench. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/borealis-trench",
+        "note": "Sold on the manufacturer's online store in Borealis and Starry Slate as of 2026-12-01."
+      }
+    },
+    {
+      "id": "3fa3c0ee71be",
+      "brand": "Meridian Discs",
+      "approvalName": "Tundra",
+      "catalogName": "Tundra",
+      "flightNumbers": {
+        "speed": 2,
+        "glide": 4,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://meridiandiscs.com/products/tundra-1",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 2 | 4 | 0 | 1 and calls it a putter (checked 2026-12-01). Plastic offered: Marbled Graphite. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/tundra-1",
+        "note": "Sold on the manufacturer's online store in Marbled Graphite as of 2026-12-01."
+      }
+    },
+    {
+      "id": "a40a1a3e53bb",
+      "brand": "Meridian Discs",
+      "approvalName": "Vale",
+      "catalogName": "Vale",
+      "flightNumbers": {
+        "speed": 9,
+        "glide": 3,
+        "turn": 0,
+        "fade": 4
+      },
+      "category": "Fairway Driver",
+      "source": "https://meridiandiscs.com/products/team-early-access",
+      "sourceLabel": "Meridian Discs",
+      "checkedAt": "2026-12-01",
+      "flightMatchNote": "Manufacturer page lists flight numbers 9 | 3 | 0 | 4 and calls it an overstable fairway driver (checked 2026-12-01). Plastics offered: Marbled Clarus, Marbled Slate, Borealis. Confidence: High.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://meridiandiscs.com/products/team-early-access",
+        "note": "Sold on the manufacturer's online store in Marbled Clarus, Marbled Slate, and Borealis as of 2026-12-01."
+      }
+    },
+    {
+      "id": "74a2887e923c",
+      "brand": "Favorite Discs",
+      "approvalName": "Black Matter",
+      "catalogName": "Black Matter",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 4,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://folfarinn.is/products/favorite-discs-black-matter-first-run",
+      "sourceLabel": "Folfarinn retailer listing",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "Medium",
+      "flightMatchNote": "Folfarinn's first-run Favorite Discs listing gives all four ratings for this midrange.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://folfarinn.is/products/favorite-discs-black-matter-first-run",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "3f88ccf68f42",
+      "brand": "Favorite Discs",
+      "approvalName": "Black Hole",
+      "catalogName": "Black Hole",
+      "flightNumbers": {
+        "speed": 2,
+        "glide": 5,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://folfarinn.is/products/favorite-discs-black-hole-first-run",
+      "sourceLabel": "Folfarinn retailer listing",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "Medium",
+      "flightMatchNote": "Folfarinn's first-run Favorite Discs listing gives all four ratings for this putter.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://folfarinn.is/products/favorite-discs-black-hole-first-run",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "738a5dd3a204",
+      "brand": "ChainLink Disc Golf",
+      "approvalName": "ChainLink Disc Golf Putter 25 01",
+      "catalogName": "ChainLink Conservation Series Putter",
+      "flightNumbers": {
+        "speed": 2,
+        "glide": 5,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+      "sourceLabel": "ChainLink Disc Golf",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "ChainLink publishes these ratings for its Conservation Series putter. The putter designation and four digits in the certified name match.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "ae74e9f11a9e",
+      "brand": "ChainLink Disc Golf",
+      "approvalName": "ChainLink Disc Golf Mid-Range 54-11",
+      "catalogName": "ChainLink Conservation Series Mid-Range",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 4,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+      "sourceLabel": "ChainLink Disc Golf",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "ChainLink publishes these ratings for its Conservation Series midrange. The midrange designation and four digits in the certified name match.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "c778cb84c712",
+      "brand": "ChainLink Disc Golf",
+      "approvalName": "ChainLink Disc Golf Driver 96-31",
+      "catalogName": "ChainLink Conservation Series Driver",
+      "flightNumbers": {
+        "speed": 9,
+        "glide": 6,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Fairway Driver",
+      "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+      "sourceLabel": "ChainLink Disc Golf",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "ChainLink publishes these ratings for its Conservation Series driver. The driver designation and four digits in the certified name match.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://chainlinkdiscgolf.com/product-category/chainlink-conservation-series-wildlife-polygram-glow-fundraiser-disc/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "58beb874096d",
+      "brand": "Disc Golf Dyers Guild",
+      "approvalName": "Tint",
+      "catalogName": "Tint",
+      "flightNumbers": {
+        "speed": 2,
+        "glide": 5,
+        "turn": 0,
+        "fade": 1
+      },
+      "category": "Putter",
+      "source": "https://dyersguild.co/discs/",
+      "sourceLabel": "Disc Golf Dyers Guild",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "The manufacturer names Tint and publishes its putter ratings on its disc lineup page.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://dyersguild.co/discs/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "9457789bc3b4",
+      "brand": "Disc Golf Dyers Guild",
+      "approvalName": "Tone",
+      "catalogName": "Tone",
+      "flightNumbers": {
+        "speed": 5,
+        "glide": 4,
+        "turn": -1,
+        "fade": 1
+      },
+      "category": "Midrange",
+      "source": "https://dyersguild.co/discs/",
+      "sourceLabel": "Disc Golf Dyers Guild",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "The manufacturer names Tone and publishes its midrange ratings on its disc lineup page.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://dyersguild.co/discs/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "dded6beb9e98",
+      "brand": "Disc Golf Dyers Guild",
+      "approvalName": "Shade",
+      "catalogName": "Shade",
+      "flightNumbers": {
+        "speed": 7,
+        "glide": 6,
+        "turn": -2,
+        "fade": 2
+      },
+      "category": "Fairway Driver",
+      "source": "https://dyersguild.co/discs/",
+      "sourceLabel": "Disc Golf Dyers Guild",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "The manufacturer names Shade and publishes its fairway ratings on its disc lineup page.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://dyersguild.co/discs/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "44798a313ea2",
+      "brand": "MVP",
+      "approvalName": "Beam (retooled)",
+      "catalogName": "GYRO-X Beam",
+      "flightNumbers": {
+        "speed": 10,
+        "glide": 6,
+        "turn": -0.5,
+        "fade": 1
+      },
+      "category": "Distance Driver",
+      "source": "https://mvpdiscsports.com/news/2026-gyropalooza-box/",
+      "sourceLabel": "MVP Disc Sports provisional ratings",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "Medium",
+      "flightMatchNote": "MVP publishes tentative numbers for the 2026 GYROpalooza prototype and identifies a revised mold. They apply to the October 2026 retool.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://mvpdiscsports.com/news/2026-gyropalooza-box/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "1efc0d4e52a5",
+      "brand": "Millennium",
+      "approvalName": "Orion Long Turn ",
+      "catalogName": "Orion Long Turn",
+      "flightNumbers": {
+        "speed": 9,
+        "glide": 5,
+        "turn": -3,
+        "fade": 1
+      },
+      "category": "Fairway Driver",
+      "source": "https://shop.golfdisc.com/disc-golf-discs/limited-edition-golf-discs/millennium-quantum-fusion-orion-lt-calvin-heimburg-limited-edition",
+      "sourceLabel": "Millennium Pro Shop",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "The manufacturer's product page identifies the new 2026 OLT and gives the ratings for its first Quantum Fusion edition.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://shop.golfdisc.com/disc-golf-discs/limited-edition-golf-discs/millennium-quantum-fusion-orion-lt-calvin-heimburg-limited-edition",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "7fad92f40adb",
+      "brand": "Discraft",
+      "approvalName": "UltraSled (DIS-1026-P)",
+      "catalogName": "UltraSled",
+      "flightNumbers": {
+        "speed": 3,
+        "glide": 2,
+        "turn": -1,
+        "fade": 2
+      },
+      "category": "Putter",
+      "source": "https://infinitediscs.com/discraft-ultrasled",
+      "sourceLabel": "Infinite Discs retailer listing",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "Medium",
+      "flightMatchNote": "Infinite Discs labels these as manufacturer ratings for the flight-ring UltraSled and lists reviewer ratings separately.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://infinitediscs.com/discraft-ultrasled",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "69715ce22abd",
+      "brand": "Thought Space Athletics",
+      "approvalName": "Machina",
+      "catalogName": "Machina",
+      "flightNumbers": {
+        "speed": 9,
+        "glide": 5,
+        "turn": 0,
+        "fade": 2
+      },
+      "category": "Fairway Driver",
+      "source": "https://thoughtspaceathletics.com/products/vex-machina-1",
+      "sourceLabel": "Thought Space Athletics",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "High",
+      "flightMatchNote": "The manufacturer's first production release lists these ratings for the Machina fairway driver.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://thoughtspaceathletics.com/products/vex-machina-1",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "a516feeea492",
+      "brand": "Trash Panda Disc Golf",
+      "approvalName": "Tropos",
+      "catalogName": "Tropos",
+      "flightNumbers": {
+        "speed": 10,
+        "glide": 5,
+        "turn": -1,
+        "fade": 2
+      },
+      "category": "Fairway Driver",
+      "source": "https://1010discs.com/trash-panda-tropos/",
+      "sourceLabel": "1010 Discs retailer ratings",
+      "checkedAt": "2026-12-01",
+      "confidenceLabel": "Low",
+      "flightMatchNote": "1010 Discs publishes all four numbers and matches the certified geometry. Trash Panda has described the speed, and other retailers still report the remaining numbers as pending.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://1010discs.com/trash-panda-tropos/",
+        "note": "The cited catalog lists this release. Continuing production is unverified."
+      }
+    },
+    {
+      "id": "8cb8cd46aa5d",
+      "brand": "Latitude 64",
+      "approvalName": "Wild",
+      "catalogName": "Wild",
+      "flightNumbers": {
+        "speed": 14,
+        "glide": 6,
+        "turn": -1,
+        "fade": 3
+      },
+      "category": "Distance Driver",
+      "source": "https://latitude64.com/products/max-wild-prototype",
+      "sourceLabel": "Latitude 64",
+      "checkedAt": "2026-12-06",
+      "confidenceLabel": "High",
+      "flightMatchNote": "Latitude 64's official Max Wild Prototype product page lists 14 / 6 / -1 / 3 and cites PDGA certification 26-85, approved 2026-06-29. The page describes this as a limited prototype test release and says future production runs may differ in flight.",
+      "production": {
+        "status": "catalog_listed",
+        "source": "https://latitude64.com/products/max-wild-prototype",
+        "note": "Listed on Latitude 64's official Max Wild Prototype product page as a limited prototype test release. The page states future production runs may differ. Continuing production is unverified."
+      }
     }
   ]
 }

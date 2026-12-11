@@ -1,0 +1,66 @@
+/* Server-rendered disc, brand and directory pages (workers/disc-pages.mjs). Paint only: the layout,
+   type and colors come from the information-page styles and the active theme's tokens. */
+.disc-pages main{max-width:880px}
+.disc-pages main h1{display:block;margin:14px 0 14px}
+/* The information pages style every nav in main as a footer link row; these two are not footers. */
+.disc-pages main nav.disc-crumbs,.disc-pages main nav.disc-letters{display:block;border:0;box-shadow:none;background:none;padding:0;margin:0}
+.disc-pages main nav.disc-letters{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 0}
+.disc-pages h2 .muted{font-size:.7em;margin-left:6px}
+.disc-crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
+.disc-crumbs li+li::before{content:'/';margin-right:6px;color:var(--line)}
+.disc-crumbs a{color:var(--muted)}
+.disc-pages .eyebrow{margin:26px 0 0}
+.disc-lede{font-size:17px;color:var(--text);max-width:68ch}
+.disc-lede a,.disc-pages section a{color:var(--lime)}
+
+.disc-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin:26px 0 8px;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.disc-pages h2.disc-section-label{font-family:inherit;font-size:11px;font-weight:600;line-height:1.4;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.disc-pages .disc-numbers{margin-bottom:18px}
+.disc-pages .disc-numbers small{font-size:11px}
+.disc-pages .index-row{max-width:none;align-items:baseline}
+.disc-pages .index-row b{font:500 18px 'Space Grotesk',sans-serif}
+.disc-pages .index-track{max-width:none}
+.disc-hero .micro{margin:6px 0}
+.disc-open{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;margin-top:8px;border-radius:999px;background:var(--lime);color:var(--bg)!important;font-weight:600;text-decoration:none}
+.disc-open::after{content:'→';margin-left:8px}
+.disc-open:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+
+.disc-flight{margin:0}
+.disc-flight svg{display:block;width:100%;height:auto}
+.disc-flight-grid{fill:none;stroke:var(--line);stroke-dasharray:3 5}
+.disc-flight-route{fill:none;stroke:var(--disc-tone,var(--lime));stroke-width:3;stroke-linecap:round}
+.disc-flight-release{fill:var(--text)}
+.disc-flight text{fill:var(--muted);font-size:12px}
+.disc-flight figcaption{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+
+.disc-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 28px;margin:0}
+.disc-facts div{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}
+.disc-facts dt{color:var(--muted);font-size:13px}
+.disc-facts dd{margin:0}
+.disc-specs{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.disc-specs div{grid-template-columns:96px 1fr}
+
+.disc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.disc-card{display:grid;gap:2px;height:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--disc-tone,var(--line));border-radius:10px;background:var(--panel);color:var(--text)!important;text-decoration:none;line-height:1.4}
+.disc-card:hover{background:var(--surface)}
+.disc-card small,.disc-card-numbers{font-size:13px;color:var(--muted)}
+.disc-card-numbers{font-variant-numeric:tabular-nums}
+
+.disc-table-wrap{overflow-x:auto}
+.disc-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.disc-table th,.disc-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+.disc-table th[scope=row],.disc-table thead th:first-child{text-align:left}
+.disc-table thead th{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.disc-table td:last-child{text-align:left;color:var(--muted)}
+.disc-unrated{color:var(--muted);font-size:13px}
+
+.disc-letters a{display:inline-grid;place-items:center;min-width:32px;height:32px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.disc-brands{columns:3 220px;gap:28px;list-style:none;margin:0;padding:0}
+.disc-brands li{break-inside:avoid;padding:4px 0;line-height:1.5}
+.disc-sources ul{padding-left:18px}
+
+@media(max-width:700px){
+ .disc-hero{grid-template-columns:1fr;padding:18px}
+ .disc-facts div{grid-template-columns:104px 1fr}
+ .disc-table th,.disc-table td{padding:7px 6px;font-size:14px}
+}

@@ -19,10 +19,10 @@ translated, or used. The new shader independently implements a jittered triangul
 field at three scales. Only the requested atmosphere—warm luminous connections,
 dark depth, slow drift, and subtle parallax—guides the design.
 
-Three.js is imported from the pinned jsDelivr URL for version 0.180.0; no npm
-dependency or global bundle changes. Its library license is separate from the
-reference shader's license. CDN imports follow the
-[Three.js installation guidance](https://threejs.org/manual/pages/installation.html).
+Three.js 0.180.0 is imported from the copy the site already serves at
+`/bag3d/vendor/three/three.module.min.js` (December 8, 2026: it was a pinned jsDelivr
+URL before, the site's only third-party request; see docs/legal-compliance-audit.md).
+Its library license is separate from the reference shader's license.
 
 ## Appearance and budget
 
@@ -36,14 +36,15 @@ reference shader's license. CDN imports follow the
   39% of the native CSS pixel count. Single pass, no textures or postprocessing.
 - 30 fps cap. IntersectionObserver and document visibility stop animation work;
   resume preserves elapsed shader time, without a catch-up jump.
-- No CDN request for an initially ineligible or WebGL2-unavailable visitor.
-  CDN failure, shader failure, and context loss retain the CSS fallback.
+- No Three.js request for an initially ineligible or WebGL2-unavailable visitor.
+  A module load failure, shader failure, and context loss retain the CSS fallback.
 
 ## Verification and review artifacts
 
 `scripts/about-hero.test.mjs` runs a local public-assets server and Chromium.
 It counts real WebGL draw calls, tests offscreen pause/resume, theme changes,
-the 699/700px boundary, reduced motion, no WebGL, CDN failure, and context loss.
+the 699/700px boundary, reduced motion, no WebGL, module load failure, and context loss,
+and that the fallbacks make no third-party request.
 The visibility listener is tested with a synthetic visibility change because
 headless tab focus does not reliably reproduce desktop tab visibility.
 

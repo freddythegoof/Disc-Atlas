@@ -36,10 +36,6 @@
     });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = THEMES[value].meta;
-    const favicon = `/brand/${value}/submark.svg?v=tilted-disc`;
-    document.querySelectorAll('link[rel="icon"]').forEach(link => {
-      if (link.getAttribute('href') !== favicon) link.setAttribute('href', favicon);
-    });
     window.dispatchEvent(new CustomEvent('atlas-theme-change', {detail: value}));
   };
   let requested, transition, timer, version=0;

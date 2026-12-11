@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import {createPublicWorker} from '../workers/public.mjs';
-import {coachContext} from '../workers/coach.mjs';
+import {cleanupCoachUsage,coachContext} from '../workers/coach.mjs';
 
 function database() {
  const db = new DatabaseSync(':memory:');
@@ -20,6 +20,20 @@ async function setup({provider, ai, openaiFetch, date = '2026-10-03T12:00:00Z'} 
  const call = (data = {messages: [{role: 'user', content: 'How does the Discraft Buzzz fly?'}]}, {method = 'POST', cookie = '__Host-atlas-session=' + token, csrf = 'csrf', origin = 'https://atlas.example'} = {}) => worker.fetch(new Request('https://atlas.example/api/coach', {method, headers: {Cookie: cookie, Origin: origin, 'Content-Type': 'application/json', 'X-Atlas-CSRF': csrf}, ...(method === 'GET' ? {} : {body: JSON.stringify(data)})}), env);
  return {DB, calls, env, call, clock};
 }
+
+test('coach retention keeps the current UTC quota and monthly budget',async()=>{
+ const s=await setup();
+ try{
+  for(const day of ['2026-10-02','2026-10-03','2026-10-04']){
+   await s.DB.prepare('INSERT INTO atlas_coach_usage VALUES (?,?,?)').bind('u1',day,20).run();
+  }
+  await s.DB.prepare('INSERT INTO atlas_coach_budget VALUES (?,?,?)').bind('2026-10',123,0).run();
+  await cleanupCoachUsage(s.env,new Date('2026-10-03T00:00:00Z'));
+  assert.equal((await s.DB.prepare('SELECT COUNT(*) AS n FROM atlas_coach_usage').first()).n,2);
+  assert.equal((await s.DB.prepare("SELECT count FROM atlas_coach_usage WHERE day='2026-10-03'").first()).count,20);
+  assert.equal((await s.DB.prepare('SELECT used_microusd FROM atlas_coach_budget').first()).used_microusd,123);
+ }finally{s.DB.close();}
+});
 
 test('coach requires a Google session, exact origin and CSRF; status is private', async () => {
  const s = await setup(); try {

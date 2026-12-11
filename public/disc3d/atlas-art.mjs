@@ -29,10 +29,12 @@ import {PLASTICS,discGeometry} from './mesh.mjs';
 import {photoSurface} from './photo.mjs';
 import {photoStampFor} from './photo-stamps.mjs';
 import {catalogStampAsset,catalogStampPlacement,stampTexture,stampGeometry,stampMaterial,colorStyle} from './stamp.mjs';
-import {LODS,ORDER,lodFor} from './lod.mjs';
+import {LODS,LARGE_LODS,ORDER,lodFor} from './lod.mjs';
 import {parseHalo} from './halo.mjs';
 import {haloUniforms,setHalo,patchHalo} from './halo-shader.mjs';
-import {isClear,clearTint,clearPart,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
+import {FUZED_SAW,parseFuzed} from './fuzed.mjs';
+import {fuzedUniforms,setFuzed,patchFuzed,addFuzedCoord,disposeFuzed} from './fuzed-shader.mjs';
+import {isClear,clearTint,clearSplit,clearPart,clearBackdrop,clearMeshes,pageColor,CLEAR_ORDER} from './clear.mjs';
 // Levels of detail by size on screen (lod.mjs): the thresholds, and the hysteresis a moving camera needs.
 export {LODS,lodFor};
 
@@ -46,7 +48,9 @@ export function discShapeProps(d){
 // a zoom); the atlas then keeps its 2D orbs. Every phone GPU qualifies.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
 export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxBytes=48e6,maxGeometries=400}={}){
- const side=Math.ceil(LODS.full.css*dpr);
+ // The drawing buffer fits the full level. A large list thumbnail (lod.mjs LARGE_LODS) grows it for as long as such
+ // thumbnails are drawn; the next atlas-sized disc shrinks it back, so the map never reads back a bigger buffer.
+ const baseSide=Math.ceil(LODS.full.css*dpr);let side=baseSide;
  const canvas=document.createElement('canvas');
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
  // Not every browser reports software rendering as a caveat (headless Chromium's SwiftShader doesn't).
@@ -82,10 +86,14 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  const plateMaterial=material(0x888888),rimMaterial=material(0x444444);
  // A Halo v2 band: the rim's own material and slope shading, plus the wash out to the dye front.
  const haloRim=haloUniforms(),haloRimMaterial=patchHalo(material(0x444444),haloRim);
+ // A FuZed copy (d.fuzed, disc3d/fuzed.mjs): the plate's own material and slope shading, with the saw and any inclusions.
+ const fuzedU=fuzedUniforms(),fuzedMaterial=patchFuzed(material(0x888888),fuzedU);
  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),plateMaterial);scene.add(mesh);
  // A clear copy (d.finish, disc3d/clear.mjs): the front wall filtering the page colour behind it (d.page, else the
- // page's own), with the same slope shading; an overmold's rim piece stays opaque.
+ // page's own), with the same slope shading. An overmold's rim piece has its own opacity (d.rimOpacity, undefined follows
+ // d.opacity; docs/overmold-dual-opacity.md): clear, it draws with clearBand's passes; at 100 (either part), opaque.
  const clearPlate=clearPart(()=>material(0x888888),{walls:1}),clearBand=clearPart(()=>material(0x444444),{walls:1,page:clearPlate.page}),clearHalo=clearPart(()=>patchHalo(material(0x444444),haloRim),{walls:1,page:clearPlate.page});
+ const clearFuzed=clearPart(()=>patchFuzed(material(0x888888),fuzedU),{walls:1,page:clearPlate.page});
  const clearPaper=clearBackdrop(),none=new THREE.MeshBasicMaterial({visible:false}),clearList=clearMeshes(mesh.geometry,clearPaper,clearPlate);
  for(const m of clearList){m.visible=false;scene.add(m);}
  const clearOf=d=>isClear(d.finish)?(d.page||pageColor(document.body)):'';
@@ -127,14 +135,18 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  const PHOTOS_LIVE=8;
  // A clear copy's photo is its own image: cut at its plate edge and, with the plastic's true colour, retinted
  // (disc3d/photo.mjs), so it is kept apart from the same photo on an opaque copy.
- const photoKeyOf=(d,s)=>{const {clear,tint}=photoOptions(d,s);return d.photoURL+(clear?'|clear:'+(tint||''):'');};
- const photoOptions=(d,s)=>{const clear=isClear(d.finish);const t=clearTint(d.finish,'',d.trueColor,{overmold:s.overmold});return {clear,tint:t.sampled?t.tint:null};};
- const photoOf=(d,s)=>{
+ // A FuZed copy's photo stops at its saw ring and never takes a true colour (disc3d/fuzed.mjs).
+ const fuzedOf=(d,s)=>!s.overmold&&!d.haloBand&&parseFuzed(d.fuzed)?d.fuzed.toLowerCase():null;
+ const photoKeyOf=(d,s)=>{const {clear,tint,radius}=photoOptions(d,s);return d.photoURL+(clear?'|clear:'+(tint||''):'')+(radius?'|fuzed':'');};
+ const photoOptions=(d,s)=>{const clear=clearSplit(d.finish,{overmold:s.overmold,opacity:d.opacity??null,rimOpacity:d.rimOpacity}).plate,fuzed=!!fuzedOf(d,s);const t=clearTint(d.finish,'',d.trueColor,{overmold:s.overmold||fuzed});return {clear,tint:t.sampled?t.tint:null,radius:fuzed?FUZED_SAW.inner*s.shape.diameter/2:null};};
+ // `size`: the decoded photo's side. A large list thumbnail (lod.mjs LARGE_LODS) is drawn up to 448 px, so it decodes
+ // a bigger copy than the atlas's discs need.
+ const photoOf=(d,s,size=256)=>{
   if(!d.photoURL)return null;
-  const key=photoKeyOf(d,s);
+  const key=photoKeyOf(d,s)+(size===256?'':'|'+size);
   let photo=photos.get(key);
   if(photo){photos.delete(key);photos.set(key,photo);return photo;}
-  photo=photoSurface(s.shape,d.photoURL,{overmold:s.overmold,size:256,like:plateMaterial,...photoOptions(d,s),onChange:()=>window.dispatchEvent(new CustomEvent('atlas-photo-ready',{detail:{url:d.photoURL}}))});photos.set(key,photo);
+  photo=photoSurface(s.shape,d.photoURL,{overmold:s.overmold,size,like:plateMaterial,...photoOptions(d,s),onChange:()=>window.dispatchEvent(new CustomEvent('atlas-photo-ready',{detail:{url:d.photoURL}}))});photos.set(key,photo);
   // A photo still loading is never evicted: with more photos on screen than live slots, evicting them
   // would restart every load forever.
   for(const [url,old] of photos){if(photos.size<=PHOTOS_LIVE)break;if(old.userData.photoReady||old.userData.photoFailed){photos.delete(url);old.userData.disposePhoto();}}
@@ -152,11 +164,14 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
   shapes.set(d.id,s);stats.shapes=shapes.size;return s;
  }
  // `split`: the lathe split at the rim seam into plate and rim groups (an overmold, or a Halo copy's band).
- function geometryOf(s,lod,stock=false,placement=null,split=s.overmold,halo=false){
-  const key=s.key+'|'+lod+'|'+split+(halo?'|halo':'')+(stock?'|stamp|'+JSON.stringify(placement):'');
+ function geometryOf(s,lod,stock=false,placement=null,split=s.overmold,halo=false,fuzed=false){
+  // A large list thumbnail (lod.mjs LARGE_LODS) is the full model, drawn bigger: it shares the full level's geometry.
+  if(LARGE_LODS[lod])lod='full';
+  const key=s.key+'|'+lod+'|'+split+(halo?'|halo':'')+(fuzed&&!stock?'|fuzed':'')+(stock?'|stamp|'+JSON.stringify(placement):'');
   let g=geometries.get(key);
   if(g){geometries.delete(key);geometries.set(key,g);return g;}
   const L=LODS[lod];g=stock?stampGeometry(s.shape,{segments:L.segments,placement}):discGeometry(s.shape,{segments:L.segments,detail:L.detail,overmold:split,halo}).geometry;
+  if(fuzed&&!stock)addFuzedCoord(g,s.shape.diameter/2);
   geometries.set(key,g);
   while(geometries.size>maxGeometries){const [k,old]=geometries.entries().next().value;geometries.delete(k);if(old!==mesh.geometry&&old!==stampMesh.geometry)old.dispose();}
   stats.geometries=geometries.size;return g;
@@ -164,10 +179,11 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  // Resolve the theme default before every cache lookup so a theme switch cannot reuse the old rim.
  // A Halo copy (d.haloBand, disc3d/halo.mjs) on a one-piece mold: its photographed band, never a theme colour.
  // Halo v2 (d.haloModel): the band's wash and dye front, only with a band.
- const colorsOf=(s,color,rim,band,model)=>s.overmold?overmoldColors(color,{rim:rim||(lightTheme()?undefined:'#ffffff')}):
-  {plate:color,rim:band||'',...band&&parseHalo(model)&&{halo:model.toLowerCase()}};
- const keyOf=(d,lod,c,asset=null)=>d.id+'|'+lod+'|'+c.plate+'|'+c.rim+(c.halo?'|'+c.halo:'')+'|'+(d.photoURL||'')+
-  (asset?'|stamp:'+asset+'|'+JSON.stringify(placementOf(d))+styleKey(d):'')+(isClear(d.finish)?'|clear:'+clearOf(d)+'|'+(d.trueColor||'')+(d.opacity==null?'':'|o:'+d.opacity):'');
+ // A FuZed copy (d.fuzed): its rim plastic and inclusions, one material on the unsplit lathe.
+ const colorsOf=(s,color,rim,band,model,fuzed)=>s.overmold?overmoldColors(color,{rim:rim||(lightTheme()?undefined:'#ffffff')}):
+  {plate:color,rim:band||'',...band&&parseHalo(model)&&{halo:model.toLowerCase()},...!band&&parseFuzed(fuzed)&&{fuzed:fuzed.toLowerCase()}};
+ const keyOf=(d,lod,c,asset=null)=>d.id+'|'+lod+'|'+c.plate+'|'+c.rim+(c.halo?'|'+c.halo:'')+(c.fuzed?'|fz:'+c.fuzed:'')+'|'+(d.photoURL||'')+
+  (asset?'|stamp:'+asset+'|'+JSON.stringify(placementOf(d))+styleKey(d):'')+(isClear(d.finish)?'|clear:'+clearOf(d)+'|'+(d.trueColor||'')+(d.opacity==null?'':'|o:'+d.opacity)+(d.rimOpacity===undefined?'':'|r:'+d.rimOpacity):'');
  // A photo disc its owner switched to the game-asset look (photo-stamps.mjs) is drawn as a stamped disc: no photo,
  // its extracted stamp where stock art goes (markers from medium size up, as stock stamps are). A colour asset keeps its
  // own colours: its finish is a sheen (stamp.mjs colorStyle).
@@ -181,7 +197,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  // have separate identities, so a low request can never borrow a decorated larger image.
  function get(d,color,size,rim,lod=lodFor(size),official=false){
   d=asLook(d);const s=shapeOf(d);if(!s)return null;
-  const asset=stampAssetOf(d,lod,official),c=colorsOf(s,color,rim,d.haloBand,d.haloModel),want=lod,order=[want,...ORDER.slice(ORDER.indexOf(want)+1),...ORDER.slice(0,ORDER.indexOf(want)).reverse()];
+  const asset=stampAssetOf(d,lod,official),c=colorsOf(s,color,rim,d.haloBand,d.haloModel,d.fuzed),want=lod,order=[want,...ORDER.slice(ORDER.indexOf(want)+1),...ORDER.slice(0,ORDER.indexOf(want)).reverse()];
   for(const level of order){const e=touch(keyOf(d,level,c,asset));if(e)return e;}
   if(d.photoURL||asset)for(const level of order){const e=touch(keyOf(d,level,c,asset)+'|pending');if(e)return e;}
   return null;
@@ -189,31 +205,35 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  // The image at exactly the level asked for, or null (then get() looks further): the atlas's hot path, one key.
  function lookup(d,color,size,rim,lod=lodFor(size),official=false){
   d=asLook(d);const s=shapeOf(d);if(!s)return null;
-  return touch(keyOf(d,lod,colorsOf(s,color,rim,d.haloBand,d.haloModel),stampAssetOf(d,lod,official)));
+  return touch(keyOf(d,lod,colorsOf(s,color,rim,d.haloBand,d.haloModel,d.fuzed),stampAssetOf(d,lod,official)));
  }
  function has(d,color,size,rim,lod=lodFor(size),official=false){
   d=asLook(d);const s=shapeOf(d);if(!s)return true;
-  return images.has(keyOf(d,lod,colorsOf(s,color,rim,d.haloBand,d.haloModel),stampAssetOf(d,lod,official)));
+  return images.has(keyOf(d,lod,colorsOf(s,color,rim,d.haloBand,d.haloModel,d.fuzed),stampAssetOf(d,lod,official)));
  }
  // Draws the disc at the level `size` needs (or returns it from the cache). Null for a disc without a model.
  function render(d,color,size,rim,lod=lodFor(size),official=false){
   d=asLook(d);const s=shapeOf(d);if(!s)return null;
-  const asset=stampAssetOf(d,lod,official),c=colorsOf(s,color,rim,d.haloBand,d.haloModel),finalKey=keyOf(d,lod,c,asset),done=touch(finalKey);if(done)return done;
-  const photo=photoOf(d,s),ink=stampOf(d,c.plate,asset),ready=(!photo||photo.userData.photoReady)&&(!ink||ink.userData.stampAsset||ink.userData.stampFailed),key=finalKey+(ready?'':'|pending');
+  const asset=stampAssetOf(d,lod,official),c=colorsOf(s,color,rim,d.haloBand,d.haloModel,d.fuzed),finalKey=keyOf(d,lod,c,asset),done=touch(finalKey);if(done)return done;
+  const photo=photoOf(d,s,LARGE_LODS[lod]?512:256),ink=stampOf(d,c.plate,asset),ready=(!photo||photo.userData.photoReady)&&(!ink||ink.userData.stampAsset||ink.userData.stampFailed),key=finalKey+(ready?'':'|pending');
   const cached=touch(key);if(cached)return cached;
-  const start=performance.now(),px=Math.max(8,Math.ceil(LODS[lod].css*dpr));
+  const start=performance.now(),px=Math.max(8,Math.ceil((LODS[lod]||LARGE_LODS[lod]).css*dpr));
+  const fit=Math.max(baseSide,px);if(fit!==side){side=fit;renderer.setSize(side,side,false);}
   // Two materials on an overmold or a Halo band; the photo's reach (photoOf) still follows the mold alone.
   const split=!!c.rim,band=split&&c.halo?haloRimMaterial:rimMaterial;
-  mesh.geometry=geometryOf(s,lod,false,null,split,!!c.halo);mesh.material=split?[plateMaterial,band]:plateMaterial;
+  mesh.geometry=geometryOf(s,lod,false,null,split,!!c.halo,!!c.fuzed);mesh.material=split?[plateMaterial,band]:c.fuzed?fuzedMaterial:plateMaterial;
+  if(c.fuzed){setFuzed(fuzedU,c.fuzed);fuzedMaterial.color.set(c.plate);}
   plateMaterial.color.set(c.plate);if(split)band.color.set(c.rim);if(c.halo)setHalo(haloRim,c.halo);
-  const clear=isClear(d.finish);
+  const opacity=d.opacity??null,parts=clearSplit(d.finish,{overmold:s.overmold,opacity,rimOpacity:d.rimOpacity}),clear=parts.plate||parts.rim;
   if(clear){
    // The plastic's true colour, when the copy has one (docs/clear-plastic-true-color.md).
-   const opacity=d.opacity??null,tint=clearTint(d.finish,c.plate,d.trueColor,{overmold:s.overmold,opacity});
-   clearPaper.color.set(clearOf(d));clearPlate.page.value.copy(clearPaper.color);clearPlate.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});
-   const bandPart=c.halo?clearHalo:clearBand;if(split&&!s.overmold)bandPart.paint(c.rim,PLASTICS.premium,{opacity});
-   mesh.material=split?[none,s.overmold?rimMaterial:none]:none;
-   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const kind=(i-1)&1?'shine':'filter';m.material=split?[clearPlate.walls[0][kind],s.overmold?none:bandPart.walls[0][kind]]:clearPlate.walls[0][kind];}});
+   const tint=clearTint(d.finish,c.plate,d.trueColor,{overmold:s.overmold||!!c.fuzed,opacity});
+   clearPaper.color.set(clearOf(d));clearPlate.page.value.copy(clearPaper.color);if(parts.plate)clearPlate.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});if(c.fuzed)clearFuzed.paint(tint.wall,PLASTICS.premium,{exponent:tint.exponent,opacity});
+   // A one-piece disc's band at the plate's opacity, or an overmold's rim at its own.
+   const bandPart=c.halo?clearHalo:clearBand;if(split&&!s.overmold)bandPart.paint(c.rim,PLASTICS.premium,{opacity});if(parts.rim)clearBand.paint(c.rim,PLASTICS.premium,{opacity:parts.rimOpacity});
+   const plateGroup=parts.plate?none:plateMaterial;
+   mesh.material=split?[plateGroup,s.overmold?(parts.rim?none:rimMaterial):none]:none;
+   clearList.forEach((m,i)=>{m.geometry=mesh.geometry;if(i){const {kind}=m.userData.clearPass,plate=parts.plate?clearPlate.walls[0][kind]:none;m.material=split?[plate,s.overmold?(parts.rim?clearBand.walls[0][kind]:none):bandPart.walls[0][kind]]:c.fuzed?clearFuzed.walls[0][kind]:plate;}});
   }
   for(const m of clearList)m.visible=clear;
   stampMesh.renderOrder=clear?CLEAR_ORDER.printAbove:0;
@@ -234,7 +254,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
   const image=document.createElement('canvas');image.width=image.height=px;
   // The viewport is the drawing buffer's bottom-left corner.
   image.getContext('2d').drawImage(canvas,0,side-px,px,px,0,0,px,px);
-  const entry={canvas:image,fill:(px-2)/px,lod,px,bytes:px*px*4,pending:!ready};
+  const entry={canvas:image,fill:(px-2)/px,lod,px,bytes:px*px*4,pending:!ready,key};
   images.set(key,entry);stats.bytes+=entry.bytes;
   // The finished image replaces its placeholder.
   const placeholder=(photo||ink)&&ready&&images.get(finalKey+'|pending');
@@ -261,13 +281,20 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  }
  warmGeometry.dispose();mesh.geometry=new THREE.BufferGeometry();mesh.material=plateMaterial;
  const probe=document.createElement('canvas');probe.width=probe.height=side;probe.getContext('2d').drawImage(canvas,0,0);
+ // Hands a drawn image to a caller that keeps it as its own (a finished large list thumbnail, disc3d/thumbnails.mjs):
+ // it leaves the cache, so the card's canvas is the only copy of a 448 px image rather than one of two. The next
+ // render of that disc draws it again.
+ function take(entry){
+  if(images.get(entry.key)===entry){images.delete(entry.key);stats.bytes-=entry.bytes;}
+  return entry.canvas;
+ }
  function dispose(){
   window.removeEventListener('atlas-photo-clear',clearPhotos);clearPhotos();
   for(const g of geometries.values())g.dispose();geometries.clear();images.clear();
   for(const ink of stamps.values())ink.dispose();stamps.clear();plainStamp.dispose();for(const m of foils.values())m.dispose();foils.clear();stampMesh.geometry.dispose();
-  plateMaterial.dispose();rimMaterial.dispose();haloRimMaterial.dispose();for(const part of [clearPlate,clearBand,clearHalo])part.dispose();clearPaper.dispose();none.dispose();envTexture.dispose();renderer.dispose();
+  plateMaterial.dispose();rimMaterial.dispose();haloRimMaterial.dispose();for(const part of [clearPlate,clearBand,clearHalo,clearFuzed])part.dispose();fuzedMaterial.dispose();disposeFuzed(fuzedU);clearPaper.dispose();none.dispose();envTexture.dispose();renderer.dispose();
  }
- return {get,has,lookup,render,lodFor,stats,dispose,dpr,
+ return {get,has,lookup,render,take,lodFor,stats,dispose,dpr,
   // For tests and tuning.
   debug:{renderer,scene,camera,key,fill,slope,slopePower,plateMaterial,rimMaterial,haloRim,shapeOf,images,geometries}};
 }

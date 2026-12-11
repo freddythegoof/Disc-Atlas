@@ -15,6 +15,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "test:accounts": "node --test tests/auth.mjs",
+    "test:disc-pages": "node scripts/build-workers.mjs && node --test tests/disc-pages.mjs",
     "test:accounts:browser": "node tests/accounts-browser.mjs",
     "test:merged-records": "python3 tests/merged_records_test.py && python3 tests/catalog-identity.py && node tests/merged-records-browser.mjs",
     "test:disc-request": "node --test tests/disc-requests.mjs && node tests/disc-request-browser.mjs",
@@ -66,12 +67,18 @@
     "test:clear": "node tests/clear-plastic-browser.mjs",
     "test:clear-stamp": "node --test tests/disc-stamp-clear.mjs",
     "test:clear-opacity": "node --test tests/clear-opacity.mjs && node tests/clear-opacity-browser.mjs",
+    "test:clear-seam": "node tests/clear-seam-browser.mjs",
+    "test:overmold-opacity": "node --test tests/overmold-opacity.mjs && node tests/overmold-opacity-browser.mjs",
     "test:true-color": "node --test tests/photo-true-color.mjs && node tests/clear-true-color-browser.mjs",
     "test:photo-level": "node tests/photo-stamp-level-browser.mjs",
+    "test:photo-retake": "node --test tests/photo-qa.mjs && node tests/photo-retake-browser.mjs && node tests/photo-retake-advisory-browser.mjs",
     "test:photo-stamp-sync": "node --test tests/photo-stamp-sync.mjs && node tests/photo-stamp-sync-browser.mjs && node tests/photo-stamp-stall-browser.mjs && PHOTO_STAMP_ENGINE=chromium node tests/photo-stamp-stall-browser.mjs",
+    "test:sidebar-stamp": "node tests/sidebar-personal-stamp-browser.mjs",
     "test:photo-edge": "node tests/non-overmold-photo-edge-browser.mjs",
     "test:photo-edge:atlas": "node tests/non-overmold-photo-edge-atlas-browser.mjs",
-    "test:halo": "node --test tests/halo-plastic.mjs tests/halo-band-sampling.mjs tests/halo-band-v2.mjs && node tests/halo-plastic-browser.mjs"
+    "test:halo": "node --test tests/halo-plastic.mjs tests/halo-band-sampling.mjs tests/halo-band-v2.mjs && node tests/halo-plastic-browser.mjs",
+    "test:fuzed": "node --test tests/fuzed-construction.mjs && node tests/fuzed-construction-browser.mjs",
+    "test:fuzed:app": "node tests/fuzed-app-browser.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

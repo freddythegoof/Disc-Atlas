@@ -26,7 +26,9 @@
 // of the background through while the diffuse light it had taken away comes back, no extra pass, until only the plastic
 // lit as an opaque disc remains. A copy at 100 is not drawn here at all (bag-values.js renderFinish).
 import * as THREE from 'three';
-import {FINISH_OPACITY} from '../bag-values.js';
+import {FINISH_OPACITY,clearSplit} from '../bag-values.js';
+// Which parts of a copy are clear: an overmold's flight plate and rim piece each at their own opacity (bag-values.js).
+export {clearSplit};
 
 export const isClear=finish=>finish==='clear';
 // density: the exponent on the picked colour for one wall square on (.5: two walls make the picked colour).
@@ -38,8 +40,8 @@ export const isClear=finish=>finish==='clear';
 // the most grazing path counted (keeps the edge finite).
 export const CLEAR={density:.5,trueDensity:.35,truePhoto:1,scatter:.12,glow:.35,minCos:.06};
 // The most transparent end, as shares of today's: density (what is left of the dye), haze (of `scatter`). Freddy's to move.
-// hides: the `solid` past which the plastic hides what lies under its top surface: the front wall writes depth, so its shine
-// draws only the nearest surface, not the inside of the far rim as well.
+// hides: the `solid` past which the plastic hides what lies under its top surface: a depth pre-pass of the front wall (no
+// colour) keeps only the nearest front surface, so its filter and shine draw there, not on the inside of the far rim as well.
 export const CLEAR_RANGE={density:.14,haze:.4,hides:.2};
 // What an opacity asks of the plastic: `density` and `haze` as shares of today's, `solid` from 0 (today's and below) to 1.
 export function clearLook(opacity){
@@ -105,8 +107,26 @@ const SHINE=`
 const ADD=`
  gl_FragColor.rgb=max(sRGBTransferOETF(vec4(clearBehind+gl_FragColor.rgb,1.)).rgb-sRGBTransferOETF(vec4(clearBehind,1.)).rgb,vec3(0.));
 `;
+// The front wall's depth pre-pass (docs/clear-seam-depth-prepass.md): past CLEAR_RANGE.hides it lays down the depth of
+// the nearest front surface, colour off and pushed back a hair (polygon offset), before the front wall's filter and shine,
+// which test against it without writing. Each pixel is then filtered once, by its nearest surface. Filtering with depth
+// written as it went filtered a farther front-facing layer (the top over the inside of the far rim) once or twice by
+// triangle order, which wraps at the lathe's seam: a faint radial line. Transparent, so it sorts with the passes; hidden
+// (not drawn at all) at and below `hides`. It draws at the filter's own order (CLEAR_ORDER.depth), so several clear discs
+// keep the order they had: three.js draws the farther disc's front wall first, and within one disc (the same depth) the
+// mesh made first, which is the pre-pass (clearMeshes, the racks). A clear disc past `hides` hides the front wall of
+// one behind it from then on, as its filter's depth did, and not before.
+const depthPass=()=>new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,transparent:true,toneMapped:false,side:THREE.FrontSide,
+ polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,visible:false});
+// A composite plastic (FuZed, fuzed-shader.mjs) varies per fragment between the clear carrier and solid plastic: a material
+// that declares `clearFragmentSolid` (userData, and the shader global its own patch sets) has its filter hide that share of
+// what lies behind, and its shine keep that share of the plastic's own lit colour. Every other material's passes keep the
+// exact shader text above (the hooks are only spliced in for a declaring material).
+const FILTER_SOLID=FILTER.replace('float clearF=','clearT*=1.-clearFragmentSolid;\n float clearF=');
+const SHINE_SOLID='\n vec3 clearLit=outgoingLight;'+SHINE.replace(' gl_FragColor=vec4(max(outgoingLight',' outgoingLight=mix(outgoingLight,clearLit,clearFragmentSolid);clearBehind*=1.-clearFragmentSolid;\n gl_FragColor=vec4(max(outgoingLight');
 // One pass of one wall: `material` (patched in place) filters or shines on `side`.
 function pass(material,kind,side,page,density,look,solid){
+ const solidAt=!!material.userData.clearFragmentSolid,filter=solidAt?FILTER_SOLID:FILTER,shine=solidAt?SHINE_SOLID:SHINE;
  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
  Object.assign(material,{side,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,
   blendSrc:kind==='filter'?THREE.ZeroFactor:THREE.OneFactor,blendDst:kind==='filter'?THREE.SrcColorFactor:THREE.OneFactor,
@@ -114,9 +134,9 @@ function pass(material,kind,side,page,density,look,solid){
  material.onBeforeCompile=function(shader,renderer){
   previous.call(this,shader,renderer);
   shader.uniforms.clearDensity=density;shader.uniforms.clearLook=look;shader.uniforms.clearSolid=solid;
-  if(kind==='filter'){shader.fragmentShader='uniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <emissivemap_fragment>',defines(look.off)+FILTER+'#include <emissivemap_fragment>');return;}
+  if(kind==='filter'){shader.fragmentShader='uniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <emissivemap_fragment>',defines(look.off)+filter+'#include <emissivemap_fragment>');return;}
   shader.uniforms.clearPage=page;
-  shader.fragmentShader='uniform vec3 clearPage;\nuniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <opaque_fragment>',defines(look.off)+SHINE).replace('#include <colorspace_fragment>',ADD);
+  shader.fragmentShader='uniform vec3 clearPage;\nuniform float clearDensity;\n'+offUniforms(look.off)+shader.fragmentShader.replace('#include <opaque_fragment>',defines(look.off)+shine).replace('#include <colorspace_fragment>',ADD);
  };
  material.customProgramCacheKey=function(){return previousKey.call(this)+'|clear-'+kind+(look.off?'|off':'');};
  material.userData.clear=kind;material.needsUpdate=true;
@@ -125,7 +145,7 @@ function pass(material,kind,side,page,density,look,solid){
 // The passes of one clear part (the plate, or a Halo band), from `base`, which makes a fresh material for each (with
 // any patch it needs). `walls`: 2 for both walls (the detail tier: the viewer, a pulled disc), 1 for the front wall only
 // (small and many-disc renders), which carries both walls' worth of tint so a small disc shows the same colour. Each is
-// a {filter, shine} pair, back wall first.
+// a {filter, shine} pair, back wall first; the front wall also has its `depth` pre-pass (`depth` on the part too).
 // `page`: the page colour behind the disc, a uniform shared with the other parts of the same disc (clearPage()).
 export const clearPage=()=>({value:new THREE.Color(1,1,1)});
 export function clearPart(base=()=>new THREE.MeshPhysicalMaterial(),{walls=2,page=clearPage()}={}){
@@ -133,13 +153,14 @@ export function clearPart(base=()=>new THREE.MeshPhysicalMaterial(),{walls=2,pag
  // The exponent per wall drawn, shared by the part's passes; a rig drawing one wall of two raises it (clearRig walls).
  const density={value:CLEAR.density*(2/sides.length)},look={value:new THREE.Vector4(1,1,CLEAR.scatter,1),off:false},solid={value:0};
  const list=sides.map(side=>({filter:pass(base(),'filter',side,null,density,look,solid),shine:pass(base(),'shine',side,page,density,look,solid)}));
- return {walls:list,page,density,look,solid,exponent:CLEAR.density,drawn:sides.length,opacity:null,materials:list.flatMap(w=>[w.filter,w.shine]),
+ const depth=list[list.length-1].depth=depthPass();
+ return {walls:list,page,density,look,solid,depth,exponent:CLEAR.density,drawn:sides.length,opacity:null,materials:list.flatMap(w=>[w.filter,w.shine]),
   // The exponent and clearLook for the walls drawn and this opacity (the top of this file).
-  apply(){const {density:share,haze,solid}=clearLook(this.opacity);this.look.off=!!solid||share!==1;this.solid.value=solid;Object.assign(this.walls[this.walls.length-1].filter,{depthWrite:solid>CLEAR_RANGE.hides,polygonOffset:solid>CLEAR_RANGE.hides,polygonOffsetFactor:1,polygonOffsetUnits:1});this.density.value=this.exponent*(2/this.drawn)*share;this.look.value.set(Math.pow(1-solid,2/this.drawn),(1-solid)*(1-solid),CLEAR.scatter*haze+(1-CLEAR.scatter)*solid,share*(1-solid));},
+  apply(){const {density:share,haze,solid}=clearLook(this.opacity);this.look.off=!!solid||share!==1;this.solid.value=solid;this.depth.visible=solid>CLEAR_RANGE.hides;this.density.value=this.exponent*(2/this.drawn)*share;this.look.value.set(Math.pow(1-solid,2/this.drawn),(1-solid)*(1-solid),CLEAR.scatter*haze+(1-CLEAR.scatter)*solid,share*(1-solid));},
   // The plastic: colour (the tint), the finish's roughness and clear coat, and the exponent per wall the colour is read
   // with (`exponent`: CLEAR.density for a picked colour, CLEAR.trueDensity for the plastic's true colour), and its opacity.
   paint(color,plastic={},{exponent=CLEAR.density,opacity=null}={}){this.exponent=exponent;this.opacity=opacity;this.apply();for(const m of this.materials){m.color.set(color);Object.assign(m,plastic);m.needsUpdate=true;}},
-  dispose(){for(const m of this.materials)m.dispose();}};
+  dispose(){for(const m of this.materials)m.dispose();this.depth.dispose();}};
 }
 // The backdrop pass: the page's colour, only where nothing is drawn yet.
 export function clearBackdrop(color='#ffffff'){
@@ -161,38 +182,46 @@ export function pageColor(element){
 const rgb=c=>'#'+c.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 // The draw order of one clear disc's passes, and of its print (stamp or photo) on the top surface: seen from above the
 // print lies over both walls; from below it is drawn first, under both, so the plastic tints it as it does through a
-// real clear disc.
-export const CLEAR_ORDER={backdrop:1,printBelow:1.5,back:2,front:5,printAbove:7};
+// real clear disc. `depth`: the front wall's depth pre-pass, at the front wall's order and made before its passes, so it
+// draws just before them (above).
+export const CLEAR_ORDER={backdrop:1,printBelow:1.5,back:2,depth:5,front:5,printAbove:7};
 // The meshes that draw `part` (and the backdrop) on `geometry`, with their draw order. `groups`: a mesh with material
-// groups (an overmold or a band) takes an array per pass: `partsFor(wallIndex, kind)` returns it.
+// groups (an overmold or a band) takes an array per pass: `partsFor(wallIndex, kind)` returns it. Each pass mesh carries
+// userData.clearPass {wall, kind}; the front wall's depth pre-pass (kind 'depth') is made first and listed last.
 export function clearMeshes(geometry,backdrop,part,{partsFor=null}={}){
  const meshes=[new THREE.Mesh(geometry,backdrop)];meshes[0].renderOrder=CLEAR_ORDER.backdrop;meshes[0].name='clear-backdrop';
+ const make=(wall,kind,order,side)=>{
+  const mesh=new THREE.Mesh(geometry,partsFor?partsFor(wall,kind):part.walls[wall][kind]);
+  mesh.renderOrder=order;mesh.name='clear-'+side+'-'+kind;mesh.userData.clearPass={wall,kind};return mesh;
+ };
+ const depth=make(part.walls.length-1,'depth',CLEAR_ORDER.depth,'front');
  part.walls.forEach((wall,i)=>{
   const order=part.walls.length===2&&i===0?CLEAR_ORDER.back:CLEAR_ORDER.front;
-  for(const kind of ['filter','shine']){
-   const mesh=new THREE.Mesh(geometry,partsFor?partsFor(i,kind):wall[kind]);
-   mesh.renderOrder=order+(kind==='shine'?.5:0);mesh.name='clear-'+(order===CLEAR_ORDER.back?'back':'front')+'-'+kind;meshes.push(mesh);
-  }
+  for(const kind of ['filter','shine'])meshes.push(make(i,kind,order+(kind==='shine'?.5:0),order===CLEAR_ORDER.back?'back':'front'));
  });
+ meshes.push(depth);
  return meshes;
 }
 
 // A clear disc on a scene's own disc mesh (the bag, the racks): `mesh` keeps its opaque materials for everything else
 // that reads them (a hover glow, a photo's plastic) but its plate is hidden, and the passes draw as its children on the
-// geometry it wears. `plate` (and `band`, a Halo copy's) are clearParts with two walls; `overmold`: the rim piece stays
-// the mesh's own opaque material. walls(n) shows the back wall (2) or not (1, small renders); sync() follows a geometry
-// the mesh changed to. `page` is the plate's shared page uniform.
-export function clearRig(mesh,{plate,band=null,overmold=false}){
+// geometry it wears. `plate` (and `band`, a Halo copy's) are clearParts with two walls; `overmold`: the rim piece is the
+// mesh's own opaque material, unless `rim` (a clearPart: the rim's own opacity, docs/overmold-dual-opacity.md) draws it
+// clear. `plate` null: an overmold's flight plate at 100 stays the mesh's own opaque material, under a clear rim.
+// walls(n) shows the back wall (2) or not (1, small renders); sync() follows a geometry the mesh changed to. `page` is the
+// plate's shared page uniform.
+export function clearRig(mesh,{plate,band=null,overmold=false,rim=null}){
  const backdrop=clearBackdrop(),none=new THREE.MeshBasicMaterial({visible:false});
- const meshes=clearMeshes(mesh.geometry,backdrop,plate,{partsFor:(i,kind)=>overmold||band?[plate.walls[i][kind],overmold?none:band.walls[i][kind]]:plate.walls[i][kind]});
+ const second=overmold?rim:band,parts=[plate,second].filter(Boolean);
+ const meshes=clearMeshes(mesh.geometry,backdrop,parts[0],{partsFor:(i,kind)=>overmold||band?[plate?plate.walls[i][kind]:none,second?second.walls[i][kind]:none]:plate.walls[i][kind]});
  for(const m of meshes){m.matrixAutoUpdate=false;m.raycast=()=>{};mesh.add(m);}
- const hide=()=>{const list=[mesh.material].flat();list[0].visible=false;if(band)list[1].visible=false;};
+ const hide=()=>{const list=[mesh.material].flat();if(plate)list[0].visible=false;if(second)list[1].visible=false;};
  hide();
- const rig={meshes,backdrop,materials:[...plate.materials,...band?.materials??[]],
+ const rig={meshes,backdrop,materials:parts.flatMap(part=>part.materials),
   sync(){hide();for(const m of meshes)m.geometry=mesh.geometry;},
-  walls(n){meshes.forEach(m=>{if(/^clear-back-/.test(m.name))m.visible=n===2;});for(const part of [plate,band])if(part){part.drawn=n;part.apply();}},
-  page(color){backdrop.color.set(color);plate.page.value.copy(backdrop.color);if(band)band.page.value.copy(backdrop.color);},
-  dispose(){for(const m of meshes)mesh.remove(m);plate.dispose();band?.dispose();backdrop.dispose();none.dispose();}};
+  walls(n){meshes.forEach(m=>{if(/^clear-back-/.test(m.name))m.visible=n===2;});for(const part of parts){part.drawn=n;part.apply();}},
+  page(color){backdrop.color.set(color);for(const part of parts)part.page.value.copy(backdrop.color);},
+  dispose(){for(const m of meshes)mesh.remove(m);for(const part of parts)part.dispose();backdrop.dispose();none.dispose();}};
  rig.walls(1);
  return rig;
 }

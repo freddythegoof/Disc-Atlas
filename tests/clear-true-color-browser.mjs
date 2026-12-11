@@ -21,7 +21,7 @@
 //   node tests/clear-true-color-browser.mjs [--baseline <dir>]
 import assert from 'node:assert/strict';
 // docs/photo-adder-rework.md: this suite's photos go through today's aligner and are saved wearing Photo (tests/photo-flow.mjs).
-import {frameByHand,keepPhotoLook} from './photo-flow.mjs';
+import {frameByHand,keepPhotoLook,openCopyAction,openGalleryCopy,processedPhotoBytes} from './photo-flow.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -69,7 +69,7 @@ async function read(file){
   return {sectors:medians,median:hex(all.map(med))};};
  return {plate,streak,blue,sectors,ring,extent:{cx,cy,rx,ry}};
 }
-// A Storage screenshot holds the rack too (black steel, orange rails): the pulled blue disc's plate is the most common
+// The Gallery Big screenshot: the blue disc's plate is the most common
 // blue (hue 185–240°) in the central 40% × 50% of the image, and the streak class is counted there.
 async function readCentre(file){
  const {data,info}=await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject:true});const W=info.width,H=info.height;
@@ -108,18 +108,21 @@ async function probe({out,photo,port,trueColor,sheetPhoto,second,live}){
   await h.seedBag(seeds);
   const all=await page.evaluate(async()=>(await (await fetch('/api/bag',{credentials:'same-origin'})).json()).discs);
   const idOf=note=>all.find(d=>d.notes===note).id;
-  const put=async(note,file,color)=>{await page.evaluate(async([id,bytes,color])=>{const r=await fetch('/api/bag/discs/'+id+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-Photo-True-Color':color||'','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});if(!r.ok)throw Error(await r.text());},[idOf(note),[...fs.readFileSync(file)],color]);};
+  const put=async(note,file,color)=>{
+   const source=fs.readFileSync(file),bytes=file===FIXTURE?await processedPhotoBytes(page,source):[...source];
+   await page.evaluate(async([id,bytes,color])=>{const r=await fetch('/api/bag/discs/'+id+'/photo',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'image/webp','X-Atlas-Photo-True-Color':color||'','X-Atlas-CSRF':window.AtlasAccount.current.csrfToken},body:new Uint8Array(bytes)});if(!r.ok)throw Error(await r.text());},[idOf(note),bytes,color]);
+  };
   await put('raptor-null',photo,null);await put('raptor-true',photo,trueColor);await put('raptor-opaque',photo,trueColor);await put('raptor-bag',photo,trueColor);
   if(second){await put('second-null',second.file,null);await put('second-true',second.file,second.trueColor);}
   if(live)await put('live-null',live,null);
-  const openBag=async()=>{await page.goto(base+'/?bag=1');await page.waitForFunction(()=>document.querySelectorAll('[data-bag-edit]').length>=5);};
+  const openBag=async()=>{await page.goto(base+'/?bag=1');await page.locator('#bagLineup [data-bag-edit]').first().waitFor();};
   const theme=async scheme=>{await page.emulateMedia({colorScheme:scheme});await page.waitForFunction(t=>document.documentElement.dataset.theme===t,scheme==='dark'?'midnight':'light');await wait(400);};
   const tilt=async(root,deg)=>{await page.evaluate(([sel,deg])=>{const i=document.querySelector(sel+' [data-disc3d-tilt]');i.value=String(deg);i.dispatchEvent(new Event('input',{bubbles:true}));},[root,deg]);await wait(900);};
   const shots=async(note,tag,{schemes=['light','dark'],views=['angle7','top','angle25']}={})=>{
    const id=idOf(note);result.shots[tag]={};
    for(const scheme of schemes){
     await theme(scheme);await openBag();
-    await page.locator(`[data-bag-inspect="${id}"]`).first().evaluate(n=>n.click());
+    await openCopyAction(page,id,'details');
     await page.waitForFunction(()=>document.querySelector('#detail .disc3d-stage')?.dataset.state==='ready');
     await page.waitForFunction(()=>{const v=Disc3D.viewer.debug;return v.photo?v.photo.userData.photoReady||v.photo.userData.photoFailed:true;},null,{timeout:30000});await wait(1500);
     await page.locator('#detail [data-disc3d-expand]').click();await page.waitForSelector('dialog.disc3d-dialog[open]');await wait(1500);
@@ -140,24 +143,21 @@ async function probe({out,photo,port,trueColor,sheetPhoto,second,live}){
   await shots('buzzz','buzzz',{schemes:['light'],views:['angle7']});
   if(second){await shots('second-null','second-null',{schemes:['light'],views:['angle7','top']});await shots('second-true','second-true',{schemes:['light'],views:['angle7','top']});}
   if(live)await shots('live-null','live',{schemes:['light'],views:['angle7','top']});
-  // Storage (collection3d): a clear copy with a true colour racks in its own batch and comes out of the rack in it; My
-  // Map's adapter carries the bagged copy's true colour.
+  // My Map carries the bagged copy's true colour. Gallery Big displays each unbagged copy.
   await theme('light');await openBag();
-  // (The baseline tree, from before PR #46, has no mapTrueColors: it is only asked for the fence shots.)
   result.mapTrueColor=await page.evaluate(mold=>window.BagApp.mapTrueColors?.().get(mold)||null,MOLD);
-  await page.locator('#myBagViews [data-bag-view="storage"]').click();
-  await page.locator('#storageScene[data-engine="ready"]').waitFor({timeout:30000});await wait(1200);
-  result.storageBatches=await page.evaluate(()=>window.BagApp.scenes.storage.state.batches);
-  result.shots.storage={};
-  for(const note of ['raptor-null','raptor-true']){
-   await page.evaluate(id=>window.BagApp.scenes.storage.pull(id),idOf(note));await wait(3000);
-   const box=await page.locator('#storageScene').boundingBox();
-   const file=`${out}/storage-${note}.png`;fs.writeFileSync(file,await page.screenshot({clip:{x:0,y:Math.max(0,box.y),width:1440,height:Math.min(1000-Math.max(0,box.y),box.height)}}));result.shots.storage[note]=file;
+  if(await page.locator('[data-gallery-view="grid"]').count()){
+   result.shots.gallery={};
+   for(const note of ['raptor-null','raptor-true']){
+    await openGalleryCopy(page,idOf(note));
+    const stage=page.locator('#allDiscsGallery[data-appearance="ready"] [data-album-stage]');
+    const file=`${out}/gallery-${note}.png`;await stage.screenshot({path:file});result.shots.gallery[note]=file;
+   }
   }
   const discOf=async note=>(await page.evaluate(async()=>(await (await fetch('/api/bag',{credentials:'same-origin'})).json()).discs)).find(d=>d.notes===note);
   // Use photo in the sheet's own flow (the aligner's default framing): what the colour hint says and what was stored.
   const submitPhoto=async(note,file)=>{
-   await openBag();await page.locator(`[data-bag-edit="${idOf(note)}"]`).first().evaluate(n=>n.click());await page.waitForSelector('#addDiscDialog[open]');
+   await openBag();await openCopyAction(page,idOf(note),'edit');await page.waitForSelector('#addDiscDialog[open]');
    await page.setInputFiles('#addDiscDialog .bag-photo-file',file);
    await page.waitForSelector('dialog.photo-aligner[open]');await frameByHand(page);await page.locator('dialog.photo-aligner[open] [data-aligner-confirm]').click();
    await page.waitForFunction(()=>!document.querySelector('dialog.photo-aligner[open]'),null,{timeout:60000});
@@ -167,7 +167,7 @@ async function probe({out,photo,port,trueColor,sheetPhoto,second,live}){
   };
   // The one-click Game asset: its status line and what it stored.
   const make=async note=>{
-   await openBag();await page.locator(`[data-bag-edit="${idOf(note)}"]`).first().evaluate(n=>n.click());await page.waitForSelector('#addDiscDialog[open]');
+   await openBag();await openCopyAction(page,idOf(note),'edit');await page.waitForSelector('#addDiscDialog[open]');
    await page.locator('#addDiscDialog .bag-photo-look label',{hasText:'Game asset'}).click();
    await page.waitForFunction(()=>/^(?!Making the game asset)\S/.test(document.querySelector('#addDiscDialog .bag-photo-status')?.textContent||''),null,{timeout:240000});
    const status=await page.locator('#addDiscDialog .bag-photo-status').textContent();
@@ -256,16 +256,11 @@ if(haveRaptor&&TRUE){
  assert.match(after.sheetHint,/true colour from the rim/,after.sheetHint);
  assert.equal(after.thumbnailTrueColor,TRUE,'the row thumbnail carries it');
  check(`the sheet: Use photo stored ${after.sheetDisc.photo_true_color}, "${after.sheetHint}"`);
- // Storage and My Map (Codex's two findings on PR #46): the true colour reaches the rack batches, the pulled disc and the
- // map adapter. The pulled disc is read as the pop-out is (its plate the most common colour of the disc's middle).
- assert.equal(after.mapTrueColor,TRUE,'My Map gets the bagged copy\'s true colour');
- assert.equal(after.storageBatches,3,'a clear copy with a true colour racks in its own batch (opaque, clear, clear with a true colour)');
- const stNull=await readCentre(after.shots.storage['raptor-null']),stTrue=await readCentre(after.shots.storage['raptor-true']);
- // (The streak class is the band's hue against today's plate; a plate in the true colour sits in that hue itself, so the
- // class is read on the copy without a true colour only.)
- assert.ok(stNull.streak<500,`no streak on the pulled Storage disc (${stNull.streak})`);
- assert.ok(lab(stNull.plate)[0]-lab(stTrue.plate)[0]>=15,`the pulled Storage disc wears the true colour: ${stTrue.plate} against ${stNull.plate}`);
- check(`Storage: pulled ${stNull.plate} → ${stTrue.plate}, ${after.storageBatches} batches; My Map ${after.mapTrueColor}`);
+ assert.equal(after.mapTrueColor,TRUE,'My Map gets the bagged copy’s true colour');
+ const original=await readCentre(after.shots.gallery['raptor-null']),matched=await readCentre(after.shots.gallery['raptor-true']);
+ assert.ok(original.streak<500,`no streak on the Gallery disc (${original.streak})`);
+ assert.ok(lab(original.plate)[0]-lab(matched.plate)[0]>=15,`Gallery Big shows the true colour: ${matched.plate} against ${original.plate}`);
+ check(`Gallery Big: ${original.plate} → ${matched.plate}; My Map ${after.mapTrueColor}`);
 }else console.log('skip - true-colour checks (no rim band in the fixture)');
 
 // 8. The live photo (§9). Before the fix the walk took the dark surface at the crop's edge for the plate and cut nothing:

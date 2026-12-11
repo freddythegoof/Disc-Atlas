@@ -9,6 +9,7 @@
 // renderer, and the bytes in IndexedDB. The account wins on conflict; an entry it confirmed carries `server`. A browser
 // holding v1/v2 assets the account lacks uploads them once on sign-in ("adopt-up"), and keeps them as its cache.
 const INDEX='disc-atlas-photo-stamps',DB='disc-atlas-photo-stamps',STORE='assets';
+const cacheEvents=typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'?new window.BroadcastChannel(DB):null;
 const ROUTE=/^\/api\/bag\/discs\/([^/?#]+)\/photo\?v=([a-f0-9-]+\.webp)$/,ID=/^[A-Za-z0-9_-]{1,64}$/,KEY=/^[a-f0-9-]{1,64}\.webp$/;
 // An asset id names the disc, its photo version and the extraction's revision, so redoing it never reuses a cached mask.
 // A layered asset (an illustrated stamp's fills, lines and solid elements, disc-stamp-extract.mjs) ends in /l, a
@@ -20,6 +21,7 @@ const placed=p=>[p?.diameterFraction,p?.assetInkFraction].every(v=>Number.isFini
 const coloured=c=>!!c&&/^[a-z0-9]{1,16}$/.test(c.rev)&&placed(c.placement);
 const valid=e=>e&&KEY.test(e.key)&&/^[a-z0-9]{1,16}$/.test(e.rev)&&(e.look==='asset'||e.look==='photo'||e.look==='color'&&coloured(e.color))&&placed(e.placement)&&(e.color===undefined||coloured(e.color));
 let index={};
+let cacheEpoch=0;
 try{const stored=JSON.parse(localStorage.getItem(INDEX)||'null')?.discs||{};for(const [id,e] of Object.entries(stored))if(ID.test(id)&&valid(e))index[id]=e;}catch{/* Storage may be disabled. */}
 // Assets that could not be read back this session (cleared site data, no connection): their discs show the photo again.
 const broken=new Set();
@@ -101,7 +103,7 @@ function open(){
 // the cache for long: a store that does not answer within STORE_MS is given up on for the session, and the account
 // serves instead (docs/photo-stamp-sync.md).
 const STORE_MS=8000;let silent=false;
-const run=(mode,work)=>silent?Promise.reject(Error('Storage unavailable.')):new Promise((resolve,reject)=>{
+const run=(mode,work,retry=false)=>silent&&!retry?Promise.reject(Error('Storage unavailable.')):new Promise((resolve,reject)=>{
  const timer=setTimeout(()=>{silent=true;reject(Error('Storage did not answer.'));},STORE_MS),done=f=>v=>{clearTimeout(timer);f(v);};
  open().then(d=>{const t=d.transaction(STORE,mode),out=work(t.objectStore(STORE));t.oncomplete=()=>done(resolve)(out?.result);t.onerror=e=>e.preventDefault?.();t.onabort=()=>done(reject)(t.error||Error('Storage unavailable.'));}).catch(done(reject));
 });
@@ -109,10 +111,10 @@ const slot=(id,key,color)=>id+'/'+key+(color?'/c':'');
 const blobOf=v=>v instanceof Blob?v:v?.bytes instanceof ArrayBuffer?new Blob([v.bytes],{type:v.type}):null;
 const cached=(id,key,color)=>run('readonly',store=>store.get(slot(id,key,color))).catch(()=>null);
 // Best effort: the account holds the bytes, so a browser that cannot cache only fetches them again.
-async function keep(id,key,rev,ink,color){
+async function keep(id,key,rev,ink,color,epoch){
  try{
   const [a,c]=await Promise.all([ink.arrayBuffer(),color?.arrayBuffer()]);
-  await run('readwrite',store=>{store.put({rev,type:ink.type,bytes:a},slot(id,key));if(color)store.put({rev,type:color.type,bytes:c},slot(id,key,true));else store.delete(slot(id,key,true));});
+  await run('readwrite',store=>{if(epoch!==cacheEpoch)return;store.put({rev,type:ink.type,bytes:a},slot(id,key));if(color)store.put({rev,type:color.type,bytes:c},slot(id,key,true));else store.delete(slot(id,key,true));});
  }catch{/* Fetched from the account when drawn. */}
 }
 const forget=(id,key)=>run('readwrite',store=>{store.delete(slot(id,key));store.delete(slot(id,key,true));}).catch(()=>{});
@@ -121,6 +123,7 @@ const forget=(id,key)=>run('readwrite',store=>{store.delete(slot(id,key));store.
 // when a colour asset came with it, else 'asset'). Signed in, it goes to the account first (an upload that fails saves nothing); older
 // assets of the disc go, a colour asset with them unless a new one replaces it.
 export async function savePhotoStamp(id,key,{blob,placement,layered=false,color=null,look='color'}){
+ const epoch=cacheEpoch;
  if(!ID.test(id)||!KEY.test(key)||!(blob instanceof Blob)||color&&!(color.blob instanceof Blob))throw Error('That photo stamp cannot be saved.');
  const place=p=>({diameterFraction:p.diameterFraction,assetInkFraction:p.assetInkFraction});
  let entry={key,rev:Date.now().toString(36),look:color?look:'asset',placement:place(placement),layered:!!layered,savedAt:new Date().toISOString()};
@@ -128,23 +131,29 @@ export async function savePhotoStamp(id,key,{blob,placement,layered=false,color=
  if(!valid(entry))throw Error('That photo stamp has no usable placement.');
  let ink=blob,colour=color?.blob;
  if(account()?.user){const sent=await upload(id,entry,ink,colour);entry={...fromServer(sent.stamp),savedAt:entry.savedAt};({ink,color:colour}=sent);}
+ if(epoch!==cacheEpoch)return;
  const old=index[id]?.key;
- await keep(id,key,entry.rev,ink,colour);
+ await keep(id,key,entry.rev,ink,colour,epoch);
+ if(epoch!==cacheEpoch)return;
  if(old&&old!==key)await forget(id,old);
+ if(epoch!==cacheEpoch)return;
  index[id]=entry;changed();
 }
 // The look applies at once and is saved to the account; if the account refuses it, the disc goes back to its look.
 export function setPhotoLook(id,key,look){
  const e=index[id];if(!e||e.key!==key||!(look==='asset'||look==='photo'||look==='color'&&e.color)||e.look===look)return Promise.resolve();
+ const epoch=cacheEpoch;
  index[id]={...e,look};changed();
  if(!e.server)return Promise.resolve();
  return api(stampPath(id),{method:'PATCH',body:JSON.stringify({look}),headers:{'Content-Type':'application/json'}}).then(({stamp})=>{
-  if(index[id]?.key===stamp.texture_key){index[id]=fromServer(stamp);changed();}
- },error=>{if(index[id]?.look===look){index[id]={...index[id],look:e.look};changed();}throw error;});
+  if(epoch===cacheEpoch&&index[id]?.key===stamp.texture_key){index[id]=fromServer(stamp);changed();}
+ },error=>{if(epoch===cacheEpoch&&index[id]?.look===look){index[id]={...index[id],look:e.look};changed();}throw error;});
 }
 export async function removePhotoStamp(id){
  const e=index[id];if(!e)return;
+ const epoch=cacheEpoch;
  if(e.server)await api(stampPath(id),{method:'DELETE'});
+ if(epoch!==cacheEpoch)return;
  delete index[id];changed();
  await forget(id,e.key);
 }
@@ -153,12 +162,18 @@ export async function removePhotoStamp(id){
 const loading=new Map();
 export function photoStampBlob(asset){
  if(!PHOTO_STAMP.test(asset))return Promise.reject(Error('Not a photo stamp.'));
- if(!loading.has(asset))loading.set(asset,load(asset).finally(()=>loading.delete(asset)).catch(error=>{if(!broken.has(asset)){broken.add(asset);changed();}throw error;}));
+ if(!loading.has(asset)){
+  const epoch=cacheEpoch;
+  const pending=load(asset,epoch).catch(error=>{if(epoch===cacheEpoch&&!broken.has(asset)){broken.add(asset);changed();}throw error;})
+   .finally(()=>{if(loading.get(asset)===pending)loading.delete(asset);});
+  loading.set(asset,pending);
+ }
  return loading.get(asset);
 }
-async function load(asset){
+async function load(asset,epoch){
  const [,id,key,rev,kind]=asset.split('/'),color=kind==='c',e=index[id];
  const v=await cached(id,key,color),blob=blobOf(v);
+ if(epoch!==cacheEpoch)throw new DOMException('Account changed','AbortError');
  // A cached copy of this revision, or (v1/v2) the Blob of an entry this browser made and the account has not replaced.
  if(blob&&(v.rev===rev||v instanceof Blob&&e&&!e.server&&e.key===key))return blob;
  // Only the bytes of the revision asked for: an asset id from before another device remade the stamp is not filled
@@ -166,10 +181,12 @@ async function load(asset){
  // brings this browser the new one.
  if(!e?.server||e.key!==key||(color?e.color?.rev:e.rev)!==rev)throw Error('Photo stamp unavailable.');
  const response=await fetch(stampPath(id)+'/'+(color?'color':'ink')+'?v='+rev,{credentials:'same-origin',cache:'no-store',signal:deadline()}).catch(()=>null);
+ if(epoch!==cacheEpoch)throw new DOMException('Account changed','AbortError');
  if(response?.status===409)syncPhotoStamps().catch(()=>{});
  if(!response?.ok)throw Error('Photo stamp unavailable.');
  const bytes=await response.arrayBuffer(),type=response.headers.get('Content-Type')||'image/png',fetched=new Blob([bytes],{type});
- run('readwrite',store=>store.put({rev,type,bytes},slot(id,key,color))).catch(()=>{});
+ if(epoch!==cacheEpoch)throw new DOMException('Account changed','AbortError');
+ run('readwrite',store=>{if(epoch===cacheEpoch)store.put({rev,type,bytes},slot(id,key,color));}).catch(()=>{});
  return fetched;
 }
 
@@ -177,15 +194,29 @@ async function load(asset){
 // another device) leave, and a v1/v2 asset it never had goes up once. Runs on sign-in, on load when signed in, and when
 // the page comes back into view, so a look chosen on one device reaches the others.
 let syncing=null,synced=0;
+async function wipePhotoStampCache(){
+ // An in-flight request from the signed-out account must not refill either store.
+ cacheEpoch++;
+ index={};broken.clear();loading.clear();syncing=null;synced=0;
+ changed();
+ await run('readwrite',store=>store.clear(),true).catch(()=>{});
+}
+export function clearPhotoStampCache(){
+ const cleared=wipePhotoStampCache();
+ cacheEvents?.postMessage('clear');
+ return cleared;
+}
 export function syncPhotoStamps(){
  if(!account()?.user)return Promise.resolve();
- return syncing||=pull().finally(()=>{syncing=null;synced=Date.now();});
+ const epoch=cacheEpoch;
+ return syncing||=pull(epoch).finally(()=>{if(epoch===cacheEpoch){syncing=null;synced=Date.now();}});
 }
-async function pull(){
+async function pull(epoch){
  // Every local write replaces a disc's entry, so one that changed while the request was out (a save or a look that
  // landed meanwhile) is newer than this snapshot and is left as it is.
  const seen={...index};
  const {stamps,photos}=await api('/api/bag/stamps');
+ if(epoch!==cacheEpoch)return;
  const server=new Map(stamps.map(s=>[s.disc_id,s])),photo=new Map(photos.map(p=>[p.id,p.texture_key])),adopt=[];
  let dirty=false;
  for(const [id,s] of server){if(index[id]!==seen[id])continue;const e=fromServer(s);if(!same(index[id],e)){index[id]={...e,savedAt:index[id]?.savedAt};dirty=true;}}
@@ -195,28 +226,31 @@ async function pull(){
   else if(photo.get(id)===e.key&&!e.refused)adopt.push(id);
  }
  if(dirty)changed();
- for(const id of adopt)await adoptUp(id);
+ for(const id of adopt){if(epoch!==cacheEpoch)return;await adoptUp(id,epoch);}
 }
-async function adoptUp(id){
+async function adoptUp(id,epoch){
  const e=index[id];
  const ink=blobOf(await cached(id,e.key)),color=e.color?blobOf(await cached(id,e.key,true)):null;
- if(!ink)return;
+ if(!ink||epoch!==cacheEpoch)return;
  // Colour bytes this browser lost leave the one-ink asset to go up alone, in the one-ink look.
  const send=(look,colorBlob)=>upload(id,{...e,look},ink,colorBlob);
  let sent;
  try{sent=await send(e.look==='color'&&!color?'asset':e.look,color);}
  catch(error){
+  if(epoch!==cacheEpoch)return;
   // Refused for good (not a lost connection): a colour asset the account will not take leaves the one-ink one to go
   // alone, in the one-ink look; otherwise the browser keeps its asset to itself and never asks again.
   if(!(error.status>=400&&error.status<500)||[401,403,409].includes(error.status))return;
   try{if(!color||error.status!==400)throw error;sent=await send(e.look==='color'?'asset':e.look,null);}
   catch{if(index[id]===e){index[id]={...e,refused:true};changed();}return;}
  }
- if(index[id]!==e)return;
- await keep(id,e.key,sent.stamp.rev,sent.ink,sent.color);
+ if(epoch!==cacheEpoch||index[id]!==e)return;
+ await keep(id,e.key,sent.stamp.rev,sent.ink,sent.color,epoch);
+ if(epoch!==cacheEpoch||index[id]!==e)return;
  index[id]={...fromServer(sent.stamp),savedAt:e.savedAt};changed();
 }
 if(typeof window!=='undefined'){
+ cacheEvents?.addEventListener('message',event=>{if(event.data==='clear')void wipePhotoStampCache();});
  window.addEventListener('atlas-account-change',event=>{if(event.detail?.user)syncPhotoStamps().catch(()=>{});});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-synced>30000)syncPhotoStamps().catch(()=>{});});
  syncPhotoStamps().catch(()=>{});
