@@ -22,16 +22,28 @@ test('every variation and theme preserves the tilted four-node identity',()=>{
   }
  }
 });
-test('headers and fallback icons use the revised silhouette',()=>{
+test('the header mark and legacy icon keep the existing brand silhouette',()=>{
  const sprite=read('symbols.svg'),mark=sprite.match(/<symbol id="mark"[\s\S]*?<\/symbol>/)?.[0];
  assert.ok(mark);
  assert.match(mark,/rotate\(-22\)/);
  assert.equal((mark.match(/data-brand-node=/g)||[]).length,4);
- for(const file of ['public/icon.svg','public/favicon.svg']){
-  const svg=fs.readFileSync(file,'utf8');
-  assert.match(svg,/viewBox="0 0 16 16"/);
-  assert.match(svg,/rotate\(-22\)/);
-  assert.equal((svg.match(/data-brand-node=/g)||[]).length,4);
-  assert.match(svg,/<rect[^>]*rx="3.5"[^>]*fill="#0c0e11"/);
- }
+ const svg=fs.readFileSync('public/icon.svg','utf8');
+ assert.match(svg,/viewBox="0 0 16 16"/);
+ assert.match(svg,/rotate\(-22\)/);
+ assert.equal((svg.match(/data-brand-node=/g)||[]).length,4);
+ assert.match(svg,/<rect[^>]*rx="3.5"[^>]*fill="#0c0e11"/);
+});
+test('the favicon is a transparent tilted mark with a 96 px RGBA counterpart',()=>{
+ const svg=fs.readFileSync('public/favicon.svg','utf8');
+ assert.match(svg,/viewBox="0 0 64 64"/);
+ assert.match(svg,/rotate\(-22\)/);
+ assert.equal((svg.match(/data-brand-node=/g)||[]).length,4);
+ assert.match(svg,/<ellipse[^>]*fill="#eef0f3"[^>]*stroke="#1b2a4a"/);
+ assert.match(svg,/<ellipse[^>]*data-brand-node="target"[^>]*fill="#4d7c0f"/);
+ assert.doesNotMatch(svg,/<rect\b/);
+ const png=fs.readFileSync('public/favicon-96.png');
+ assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ assert.equal(png.readUInt32BE(16),96);
+ assert.equal(png.readUInt32BE(20),96);
+ assert.equal(png[25],6);
 });

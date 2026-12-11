@@ -9,6 +9,7 @@ mkdirSync(output, {recursive: true});
 cpSync(new URL('../public/', import.meta.url), output, {recursive: true});
 
 const origin = 'https://discatlas.net';
+const siteName = 'Disc Atlas';
 const atlas = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const catalog = atlas
  .replace('<body data-view="map">', '<body data-view="list">')
@@ -32,6 +33,7 @@ for (const {path, file, title, description, html} of pages) {
   `<meta name="description" content="${escapeHtml(description)}">`,
   `<link rel="canonical" href="${canonical}">`,
   `<meta property="og:title" content="${escapeHtml(title)}">`,
+  `<meta property="og:site_name" content="${siteName}">`,
   `<meta property="og:description" content="${escapeHtml(description)}">`,
   `<meta property="og:url" content="${canonical}">`,
   `<meta property="og:image" content="${origin}/art/disc-base.png">`,
@@ -41,16 +43,17 @@ for (const {path, file, title, description, html} of pages) {
  if (path === '/') {
   const site = {
    '@context': 'https://schema.org',
-   '@graph': ['WebSite', 'Organization'].map((type) => ({'@type': type, name: 'Disc Atlas', url: canonical})),
+   '@graph': ['WebSite', 'Organization'].map((type) => ({'@type': type, name: siteName, url: canonical})),
   };
   meta.push(`<script type="application/ld+json">${JSON.stringify(site)}</script>`);
  }
  const target = new URL(file, output);
- // Apply metadata to packaged HTML so approved legal source files stay byte-for-byte intact.
+ // Apply generated metadata when packaging the pages, alongside the approved legal copy.
  const source = html ?? readFileSync(target, 'utf8');
  const page = source
   .replace(/<title>[^<]*<\/title>/gi, '')
   .replace(/<meta\b[^>]*\bname=["'](?:robots|description)["'][^>]*>/gi, '')
+  .replace(/<meta\b[^>]*\bproperty=["']og:site_name["'][^>]*>/gi, '')
   .replace('</head>', `\n${meta.join('\n')}\n</head>`);
  writeFileSync(target, page);
 }
