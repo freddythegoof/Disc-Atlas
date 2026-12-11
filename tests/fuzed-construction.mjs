@@ -1,15 +1,16 @@
 // FuZed construction (docs/fuzed-construction.md): who is one (per copy, by plastic, never per mold), the saw as a material
-// boundary (constant inner circle, periodic asymmetric teeth, clear gullets running out to a clear lip), the copy's model
-// (rim colour precedence, inclusions, seed), the rim colour the sheet may keep, and the photo's rim sample that skips the
-// clear gullets. The browser half is tests/fuzed-construction-browser.mjs.
+// boundary (a smooth inner circle, the rim plastic solid to the edge, 32 slender curved blades of the base plastic cut in
+// from the edge, widest there, tapering inward, all leaning one way), the copy's model (rim colour precedence,
+// inclusions, seed), the Jawbreaker marks, the rim colour the sheet may keep, and the photo's rim sample that skips the
+// clear blades. The browser half is tests/fuzed-construction-browser.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {FUZED_PLASTICS,FUZED_SAW,FUZED_DEFAULT_RIM,isFuzed,hasInclusions,toothProfile,sawMask,sawEdgeAt,fuzedModel,parseFuzed,seedOf,inclusionMarks,JAWBREAKER_PALETTE} from '../public/disc3d/fuzed.mjs';
+import {FUZED_PLASTICS,FUZED_SAW,FUZED_DEFAULT_RIM,isFuzed,hasInclusions,bladeAt,sawMask,fuzedModel,parseFuzed,seedOf,inclusionMarks,JAWBREAKER_PALETTE} from '../public/disc3d/fuzed.mjs';
 import {isHalo} from '../public/disc3d/halo.mjs';
 import {isOvermold} from '../public/disc3d/overmold.mjs';
 import {validateDiscDetails} from '../public/bag-values.js';
-import {sawColor,bandColor} from '../public/disc-albedo.mjs';
+import {sawColor} from '../public/disc-albedo.mjs';
 
 const plastics=JSON.parse(fs.readFileSync(new URL('../source-data/bag-plastics.json',import.meta.url)));
 const {discs}=JSON.parse(fs.readFileSync(new URL('../public/data.json',import.meta.url)));
@@ -31,40 +32,62 @@ test('FuZed is a construction of a copy: the plastic name, never a mold, never H
  assert.equal(discs.filter(d=>isFuzed(d.plastic)).length,0,'no catalog record carries a FuZed plastic');
 });
 
-test('the saw\'s inner edge is one smooth circle and its teeth never reach the edge',()=>{
+test('the review\'s saw: 32 blades, the inner circle near 0.82 R, blade tips near 0.88-0.90 R',()=>{
+ assert.equal(FUZED_SAW.teeth,32);
+ assert.ok(Math.abs(FUZED_SAW.inner-.82)<=.01,`inner ${FUZED_SAW.inner}`);
+ assert.ok(FUZED_SAW.tip>=.88&&FUZED_SAW.tip<=.90,`tip ${FUZED_SAW.tip}`);
+});
+
+test('the rim plastic is solid from one smooth inner circle out to the blade tips',()=>{
  for(let i=0;i<720;i++){
   const a=i/720*TAU;
   assert.equal(sawMask(FUZED_SAW.inner-.002,a),0);
-  for(let r=FUZED_SAW.inner+.002;r<FUZED_SAW.root;r+=.01)assert.equal(sawMask(r,a),1,`ring at r=${r.toFixed(3)}`);
-  for(let r=FUZED_SAW.tip+.001;r<=1;r+=.005)assert.equal(sawMask(r,a),0,'the lip is the base plastic');
+  for(let r=FUZED_SAW.inner+.002;r<=FUZED_SAW.tip;r+=.005)assert.equal(sawMask(r,a),1,`ring at r=${r.toFixed(3)}`);
  }
 });
 
-test('the outer edge varies periodically with angle, closes on itself, and its gullets run clear to the edge',()=>{
- const edges=Array.from({length:360},(_,i)=>sawEdgeAt(i/360*TAU));
- assert.ok(Math.min(...edges)<=FUZED_SAW.root+.003&&Math.max(...edges)>=FUZED_SAW.tip-.01,'gullets to the root, teeth to the tip');
+// The clear runs around a circle of radius r: [{from, to}] in radians, joined across the wrap.
+const runs=r=>{
+ const n=7200,clear=Array.from({length:n},(_,i)=>!sawMask(r,i/n*TAU));
+ const start=clear.findIndex(c=>!c);if(start<0)return [{width:TAU}];
+ const out=[];let run=null;
+ for(let k=1;k<=n;k++){const i=(start+k)%n;if(clear[i]){if(!run)run={from:i/n*TAU,count:0};run.count++;}else if(run){out.push({...run,width:run.count/n*TAU});run=null;}}
+ return out;
+};
+
+test('no clear lip: the rim plastic runs to the edge between 32 blades that open at the edge',()=>{
+ for(const r of [.95,.98,.999]){
+  const clear=runs(r);
+  assert.equal(clear.length,32,`32 blades at r=${r}`);
+  const share=clear.reduce((s,c)=>s+c.width,0)/TAU;
+  assert.ok(share>0&&share<.5,`the rim plastic holds most of r=${r} (${(100*(1-share)).toFixed(1)}%)`);
+ }
  for(let i=0;i<200;i++){
-  const a=i/200*TAU,r=FUZED_SAW.root+(FUZED_SAW.tip-FUZED_SAW.root)*((i*7)%13)/13;
-  assert.equal(sawMask(r,a),sawMask(r,a+period),'one tooth later, the same');
+  const a=i/200*TAU,r=FUZED_SAW.tip+(1-FUZED_SAW.tip)*((i*7)%13)/13;
+  assert.equal(sawMask(r,a),sawMask(r,a+period),'one blade later, the same');
   assert.equal(sawMask(r,a),sawMask(r,a+TAU),'no seam at the wrap');
  }
- // A gullet: some ray is the base plastic all the way from just past the root to the edge.
- const open=Array.from({length:720},(_,i)=>i/720*TAU).filter(a=>{for(let r=FUZED_SAW.root+.004;r<=1;r+=.002)if(sawMask(r,a))return false;return true;});
- assert.ok(open.length>=FUZED_SAW.teeth,`clear gullets open to the lip on ${open.length} of 720 rays`);
 });
 
-test('the teeth are asymmetric and directional, with rounded tips: not triangles, rays or gears',()=>{
- const n=1000,p=Array.from({length:n},(_,i)=>toothProfile(i/n));
- const peak=p.indexOf(Math.max(...p))/n;
- // The back climbs over most of a period; the face drops over a small share of it.
- const rise=peak,fall=p.findIndex((v,i)=>i/n>peak&&v<=.02)/n-peak;
- assert.ok(rise>2.5*fall,`back ${rise.toFixed(2)} vs face ${fall.toFixed(2)}`);
- // A rounded tip and a rounded gullet floor: no corner (the slope is continuous at the tip and at the floor).
- const slope=u=>(toothProfile(u+1e-4)-toothProfile(u-1e-4))/2e-4;
- assert.ok(Math.abs(slope(FUZED_SAW.back))<.05&&Math.abs(slope(FUZED_SAW.back+FUZED_SAW.face))<.05&&Math.abs(slope(1e-3))<1);
- // Raked: higher up a tooth, its middle sits further round (the teeth curve one way).
- const middle=r=>{let s=0,c=0;for(let i=0;i<2000;i++){const a=i/2000*period;if(sawMask(r,a)){s+=a;c++;}}return s/c;};
- assert.ok(middle(FUZED_SAW.tip-.012)!==middle(FUZED_SAW.root+.01));
+test('the blades are slender, widest at the edge, taper to the tip, and curve one way',()=>{
+ // Width grows monotonically outward, from nothing at the tip.
+ const widths=[];for(let r=FUZED_SAW.tip;r<=1.0001;r+=.005)widths.push(bladeAt(r).width);
+ assert.equal(widths[0],0);
+ for(let i=1;i<widths.length;i++)assert.ok(widths[i]>=widths[i-1],'wider outward');
+ // Slender: well under half a period at the edge, and as long as the band they cut.
+ const edge=bladeAt(1).width;assert.ok(edge>.2&&edge<.45,`edge width ${edge} of a period`);
+ const arc=edge*TAU/FUZED_SAW.teeth;assert.ok(arc<1-FUZED_SAW.tip,`blade width at the edge ${arc.toFixed(3)} R < its length ${(1-FUZED_SAW.tip).toFixed(3)} R`);
+ // Curved and leaning one way: the centre line moves round in one direction, and faster near the tip (a curve, not a line).
+ const c=[.9,.925,.95,.975,1].map(r=>bladeAt(r).centre);
+ for(let i=1;i<c.length;i++)assert.ok(c[i]<c[i-1],'one direction');
+ assert.ok(c[0]-c[1]>c[3]-c[4],'curved');
+ assert.ok(FUZED_SAW.lean>0,'every blade shares the one lean');
+ // Read off the mask itself: the clear run at r sits where bladeAt says.
+ for(const r of [.92,.96,.99]){
+  const run=runs(r)[0],mid=((run.from+run.width/2)%period+period)%period,want=((bladeAt(r).centre%1)+1)%1*period;
+  const off=Math.min(Math.abs(mid-want),period-Math.abs(mid-want));
+  assert.ok(off<.01,`blade centre at r=${r}: ${mid.toFixed(4)} vs ${want.toFixed(4)}`);
+ }
 });
 
 test('a copy\'s model: its picked rim, else its photo\'s sample, else the illustration default; inclusions by plastic',()=>{
@@ -79,33 +102,60 @@ test('a copy\'s model: its picked rim, else its photo\'s sample, else the illust
  assert.equal(seedOf('c1'),seedOf('c1'));assert.notEqual(seedOf('c1'),seedOf('c2'));
 });
 
-test('Jawbreaker marks: the brief\'s palette, sparse flecks on the plate and larger ribbons near the rim, by seed',()=>{
+// The marks as the canvas lays them (fuzed-shader.mjs, before its wisp), rasterised on a grid over the plate: the share of
+// plate cells a streak's swelling path or a fleck covers.
+const coverage=(marks,inside=FUZED_SAW.inner)=>{
+ const N=300,cells=new Uint8Array(N*N),cell=2/N;let plate=0,hit=0;
+ const paint=(x,y,radius)=>{const i0=Math.floor((x-radius+1)/cell),i1=Math.floor((x+radius+1)/cell),j0=Math.floor((y-radius+1)/cell),j1=Math.floor((y+radius+1)/cell);
+  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){const cx=(i+.5)*cell-1,cy=(j+.5)*cell-1;if(Math.hypot(cx-x,cy-y)<=radius)cells[j*N+i]=1;}};
+ for(const m of marks){
+  if(m.kind==='fleck'){paint(m.x,m.y,m.length/2);continue;}
+  const n=m.points.length-1;
+  for(let i=0;i<n;i++){const t=(i+.5)/n,w=m.width*Math.pow(Math.sin(Math.PI*t),.6)/2,[x0,y0]=m.points[i],[x1,y1]=m.points[i+1];for(let s=0;s<=4;s++)paint(x0+(x1-x0)*s/4,y0+(y1-y0)*s/4,w);}
+ }
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*cell-1,y=(j+.5)*cell-1;if(Math.hypot(x,y)<inside){plate++;hit+=cells[j*N+i];}}
+ return hit/plate;
+};
+
+test('Jawbreaker marks: the brief\'s palette, long marbled streaks over the whole plate, a few flecks, by seed',()=>{
  const marks=inclusionMarks(7);
  assert.deepEqual(marks,inclusionMarks(7));assert.notDeepEqual(marks,inclusionMarks(8));
- for(const m of marks){assert.ok(JAWBREAKER_PALETTE.includes(m.color));assert.ok(Math.hypot(m.x,m.y)<=.98);}
- const ribbons=marks.filter(m=>m.kind==='ribbon'),flecks=marks.filter(m=>m.kind==='fleck');
- assert.ok(ribbons.every(m=>Math.hypot(m.x,m.y)>=.68&&m.length>m.width*1.4));
- assert.ok(Math.max(...flecks.map(m=>m.length))<Math.min(...ribbons.map(m=>m.length)));
+ const streaks=marks.filter(m=>m.kind==='streak'),flecks=marks.filter(m=>m.kind==='fleck');
+ assert.ok(streaks.length>=100&&flecks.length<streaks.length,`${streaks.length} streaks, ${flecks.length} flecks`);
+ for(const m of marks)assert.ok(JAWBREAKER_PALETTE.includes(m.color));
+ for(const m of streaks)for(const [x,y] of m.points)assert.ok(Math.hypot(x,y)<=.986);
+ // Long and thin: most streaks run many times their width.
+ const len=m=>m.points.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-m.points[i][0],p[1]-m.points[i][1]),0);
+ const long=streaks.filter(m=>len(m)>10*m.width).length;assert.ok(long/streaks.length>.9,`${long} of ${streaks.length} long`);
+ // Over the whole plate: every ring of the plate and every quarter of the circle holds streaks.
+ for(const [lo,hi] of [[0,.3],[.3,.55],[.55,.82]])assert.ok(streaks.some(m=>m.points.some(([x,y])=>{const r=Math.hypot(x,y);return r>=lo&&r<hi;})),`streaks in ${lo}-${hi} R`);
+ for(let q=0;q<4;q++)assert.ok(streaks.filter(m=>m.points.some(([x,y])=>Math.floor(((Math.atan2(y,x)+TAU)%TAU)/(TAU/4))===q)).length>15,`quarter ${q}`);
+ // Dense: the veins alone cover a share of the plate in the review's 15-25% band (the wisp adds a faint haze; the browser
+ // suite reads the rendered share), for many seeds.
+ for(const seed of [1,7,seedOf('worlds-raptor'),seedOf('another-copy'),0xdeadbeef]){
+  const c=coverage(inclusionMarks(seed));assert.ok(c>=.1&&c<=.25,`seed ${seed}: veins cover ${(100*c).toFixed(1)}% of the plate`);
+ }
 });
 
 test('the sheet keeps a rim colour for a FuZed copy on a one-piece mold, and for no other one-piece copy',()=>{
- const base={mold_id:raptor.id,wear:10,weight_g:175,color:'#c9cdc6',pocket:'main',rim_color:'#E4EF1C'};
- assert.equal(validateDiscDetails({...base,plastic:'Jawbreaker Z FuZed'},raptor,plastics).rim_color,'#e4ef1c');
+ const base={mold_id:raptor.id,wear:10,weight_g:175,color:'#c9cdc6',pocket:'main',rim_color:'#EBCF01'};
+ assert.equal(validateDiscDetails({...base,plastic:'Jawbreaker Z FuZed'},raptor,plastics).rim_color,'#ebcf01');
  assert.equal(validateDiscDetails({...base,plastic:'Z'},raptor,plastics).rim_color,null);
 });
 
-// A synthetic photo crop: a clear plate over a light grey surface, the yellow rim plastic's teeth in the band, clear gullets
-// and lip between them showing the surface. The band reader must return the rim plastic, never the surface.
-test('the photo\'s rim sample is the rim plastic, not the clear gullets showing the surface behind',()=>{
- const N=512,data=new Uint8ClampedArray(N*N*4),yellow=[226,234,40],surface=[208,210,206],plate=[188,192,186];
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-  const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x,y),k=(j*N+i)*4;if(r>1)continue;
-  const c=sawMask(r,Math.atan2(y,x))?yellow:r>FUZED_SAW.root?surface:plate;
-  data[k]=c[0];data[k+1]=c[1];data[k+2]=c[2];data[k+3]=255;
+// A synthetic photo crop: a clear plate over a surface, the yellow rim plastic in the band, the clear blades cut into it
+// showing the surface. The band reader must return the rim plastic, never the surface, light or dark. (With no clear lip,
+// Halo's outermost-group rule happens to read the rim plastic here too; the saw rule is kept because it does not depend on
+// where in the band the clear plastic sits.)
+test('the photo\'s rim sample is the rim plastic, not the clear blades showing the surface behind',()=>{
+ for(const surface of [[208,210,206],[38,40,44]]){
+  const N=512,data=new Uint8ClampedArray(N*N*4),yellow=[226,234,40],plate=[188,192,186];
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+   const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x,y),k=(j*N+i)*4;if(r>1)continue;
+   const c=sawMask(r,Math.atan2(y,x))?yellow:r>FUZED_SAW.inner?surface:plate;
+   data[k]=c[0];data[k+1]=c[1];data[k+2]=c[2];data[k+3]=255;
+  }
+  const hex=sawColor(data,N,.82),rgb=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16));
+  assert.ok(Math.hypot(rgb[0]-yellow[0],rgb[1]-yellow[1],rgb[2]-yellow[2])<20,`sampled ${hex} over ${surface}`);
  }
- const hex=sawColor(data,N,.82),rgb=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16));
- assert.ok(Math.hypot(rgb[0]-yellow[0],rgb[1]-yellow[1],rgb[2]-yellow[2])<20,`sampled ${hex}`);
- // The Halo rule (the outermost dye group) would have read the clear lip: why FuZed has its own.
- const halo=bandColor(data,N,.82),h=[1,3,5].map(k=>parseInt(halo.slice(k,k+2),16));
- assert.ok(Math.hypot(h[0]-yellow[0],h[1]-yellow[1],h[2]-yellow[2])>60,`the Halo rule reads ${halo}`);
 });

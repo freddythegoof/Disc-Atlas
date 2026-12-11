@@ -1,10 +1,10 @@
 // FuZed construction (docs/fuzed-construction.md), in a real browser, on the shared 3D viewer (the detail panel, its pop-out,
 // the sidebar and the Gallery's Big view all use it): a Raptor drawn as a clear Jawbreaker Z FuZed copy.
 // - The rim plastic is where fuzed.mjs sawMask says it is, read back from the Top view, and nowhere else: the plate inside
-//   the saw ring, the gullets and the lip draw exactly as the same clear disc without FuZed (no tint from the rim).
+//   the saw ring and the blades cut into it draw exactly as the same clear disc without FuZed (no tint from the rim).
 // - The saw closes on itself: turned by one tooth, the disc draws the same picture (no seam where the angle wraps).
-// - It survives spin, tilt and a theme change; it draws opaque on an opaque copy; inclusions (Jawbreaker) sit mostly near the
-//   rim and are the same copy to copy only by seed.
+// - It survives spin, tilt and a theme change; it draws opaque on an opaque copy; inclusions (Jawbreaker) colour 15-25% of
+//   the plate, are hidden by the rim plastic, and are the same copy to copy only by seed.
 // - Controls: a plain clear Raptor drawn after the FuZed one is pixel-identical to one drawn before it.
 // - Writes the Phase 0 reproduction (today's nearest category, a plain clear Z Raptor) and the FuZed result at Top, 3/4 and a
 //   low angle to docs/fuzed-construction/ when FUZED_SHOTS=1, and prints frame times.
@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {sawMask,fuzedModel,FUZED_SAW} from '../public/disc3d/fuzed.mjs';
+import {sawMask,fuzedModel,FUZED_SAW,FUZED_DEFAULT_RIM} from '../public/disc3d/fuzed.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 
 const PAGE=`<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>fuzed</title>
@@ -53,7 +53,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.PL
 const errors=[],check=label=>console.log('ok -',label);
 const SHOTS=process.env.FUZED_SHOTS==='1',SHOT_DIR='docs/fuzed-construction';
 const JB=fuzedModel({id:'worlds-raptor',plastic:'Jawbreaker Z FuZed'}),PLAIN=fuzedModel({id:'worlds-raptor',plastic:'Z FuZed'});
-const RIM=[0xe4,0xef,0x1c];
+const RIM=[1,3,5].map(k=>parseInt(FUZED_DEFAULT_RIM.slice(k,k+2),16));
 try{
  const page=await browser.newPage({viewport:{width:640,height:480},deviceScaleFactor:1});
  page.on('pageerror',e=>errors.push(e.stack||e.message));
@@ -77,20 +77,24 @@ try{
 
  // The rim plastic is where sawMask says, on the Top view (no inclusions here, so only the saw differs).
  const plain=await render({finish:'clear',fuzed:PLAIN},'top');
- const points=await page.evaluate(()=>{const out=[];for(let i=0;i<720;i++){const a=i/720*2*Math.PI;for(const r of [.6,.72,.78,.82,.86,.89,.92,.94,.965,.985])out.push([r,a,screenAt(r,a)]);}return out;});
- let agree=0,counted=0,plateSame=0,plateCount=0;
+ const points=await page.evaluate(()=>{const out=[];for(let i=0;i<720;i++){const a=i/720*2*Math.PI;for(const r of [.6,.72,.78,.8,.84,.87,.9,.92,.94,.96,.975,.99])out.push([r,a,screenAt(r,a)]);}return out;});
+ let agree=0,counted=0,plateSame=0,plateCount=0,bladePts=[];
  for(const [r,a,xy] of points){
   if(!xy)continue;
   // Skip points within a pixel or two of the boundary (r ± .006, a ± .004 rad).
   const m=sawMask(r,a),stable=[[.006,0],[-.006,0],[0,.004],[0,-.004]].every(([dr,da])=>sawMask(r+dr,a+da)===m);if(!stable)continue;
   const got=at(plain,xy),base=at(control,xy),yellow=dist(got,RIM)<dist(got,base)&&dist(got,base)>40;
   counted++;if(yellow===!!m)agree++;
-  if(!m){plateCount++;if(dist(got,base)<=6)plateSame++;}
+  // The plate well inside the ring draws exactly as the plain clear disc. Nearer the ring, and through the blades, the clear
+  // plastic shows the rim plastic's far side (its underside and inner wall) at a slant, as a real clear disc does; the
+  // blades are checked on an opaque copy below.
+  if(!m&&r<FUZED_SAW.inner-.03){plateCount++;if(dist(got,base)<=6)plateSame++;}
+  if(!m&&r>FUZED_SAW.tip)bladePts.push([r,a,xy]);
  }
  assert.ok(counted>4000,`enough stable samples (${counted})`);
  assert.ok(agree/counted>.97,`the rim plastic matches sawMask at ${(100*agree/counted).toFixed(1)}% of ${counted} points`);
- assert.ok(plateSame/plateCount>.97,`the plate, gullets and lip draw as the plain clear disc at ${(100*plateSame/plateCount).toFixed(1)}% of ${plateCount} points`);
- check(`Top view: rim plastic where sawMask says (${(100*agree/counted).toFixed(1)}%), clear plate, gullets and lip unchanged from the plain clear disc (${(100*plateSame/plateCount).toFixed(1)}%)`);
+ assert.ok(plateSame/plateCount>.97,`the plate draws as the plain clear disc at ${(100*plateSame/plateCount).toFixed(1)}% of ${plateCount} points`);
+ check(`Top view: rim plastic where sawMask says (${(100*agree/counted).toFixed(1)}%), clear plate unchanged from the plain clear disc (${(100*plateSame/plateCount).toFixed(1)}%)`);
 
  // No seam: turned by exactly one tooth the saw is the same picture. The lathe's facets shade a hair differently turned by
  // a non-whole number of segments, so the plain clear disc turned the same way is the baseline.
@@ -103,14 +107,20 @@ try{
  assert.ok(differ-facets<plain.W*plain.H*.0005,`turned by one tooth the saw draws the same: ${differ} pixels differ (${facets} for the plain clear disc)`);
  check(`no seam: turned by one tooth, ${differ} pixels differ (${facets} for the plain clear disc turned the same)`);
 
- // Jawbreaker: inclusions differ from the plain FuZed disc, concentrated toward the rim.
+ // Jawbreaker: marbled inclusions colour 15-25% of the plate (area-weighted samples inside the ring), and the rim plastic's
+ // solid band hides them (the same there as the plain FuZed disc).
  const jb=await render({finish:'clear',fuzed:JB},'top');
- const zone=await page.evaluate(()=>{const out=[];for(let i=0;i<360;i++){const a=i/360*2*Math.PI;for(let k=0;k<30;k++){const r=.05+k*.031;out.push([r,a,screenAt(r,a)]);}}return out;});
- const share={in:[0,0],out:[0,0]};
- for(const [r,,xy] of zone){if(!xy)continue;const z=r<.68?'in':'out';share[z][1]+=r;if(dist(at(jb,xy),at(plain,xy))>30)share[z][0]+=r;}
- const inner=share.in[0]/share.in[1],outer=share.out[0]/share.out[1];
- assert.ok(outer>.04&&outer>2*inner&&inner>0,`inclusions cover ${(100*outer).toFixed(1)}% near the rim and ${(100*inner).toFixed(1)}% of the plate`);
- check(`Jawbreaker inclusions: ${(100*outer).toFixed(1)}% of the rim zone, ${(100*inner).toFixed(1)}% of the plate`);
+ const zone=await page.evaluate(()=>{const out=[];for(let i=0;i<360;i++){const a=i/360*2*Math.PI;for(let k=0;k<30;k++){const r=.03+k*.031;out.push([r,a,screenAt(r,a)]);}}return out;});
+ const plate=[0,0],band=[0,0];
+ for(const [r,a,xy] of zone){
+  if(!xy)continue;const moved=dist(at(jb,xy),at(plain,xy))>30;
+  if(r<FUZED_SAW.inner-.015){plate[1]+=r;if(moved)plate[0]+=r;}
+  else if(r>FUZED_SAW.inner+.015&&r<FUZED_SAW.tip-.01){band[1]++;if(moved)band[0]++;}
+ }
+ const covered=plate[0]/plate[1];
+ assert.ok(covered>=.15&&covered<=.25,`inclusions colour ${(100*covered).toFixed(1)}% of the plate`);
+ assert.ok(band[1]>300&&band[0]/band[1]<.03,`the rim plastic hides the inclusions (${band[0]} of ${band[1]} band samples moved)`);
+ check(`Jawbreaker inclusions: ${(100*covered).toFixed(1)}% of the plate coloured; hidden under the rim plastic (${band[0]}/${band[1]} band samples moved)`);
  const again=await render({finish:'clear',fuzed:JB},'top');
  assert.deepEqual(again.px.slice(0,400000).join(),jb.px.slice(0,400000).join(),'the same seed draws the same inclusions');
  const other=await render({finish:'clear',fuzed:fuzedModel({id:'another-copy',plastic:'Jawbreaker Z FuZed'})},'top');
@@ -128,19 +138,23 @@ try{
  await render({finish:'clear',fuzed:PLAIN},'top');
  const ringAfter=await page.evaluate(()=>{
   V.setTilt(30);V.debug.discGroup.rotation.y=1.234;window.dispatchEvent(new Event('atlas-theme-change'));
-  const f=frame(),out=[];for(let i=0;i<36;i++){const xy=screenAt(.8,i/36*2*Math.PI);if(!xy)continue;const k=((f.H-1-xy[1])*f.W+xy[0])*4;out.push([f.px[k],f.px[k+1],f.px[k+2]]);}
+  const f=frame(),out=[];for(let i=0;i<36;i++){const xy=screenAt(.855,i/36*2*Math.PI);if(!xy)continue;const k=((f.H-1-xy[1])*f.W+xy[0])*4;out.push([f.px[k],f.px[k+1],f.px[k+2]]);}
   return out;
  });
  const ringYellow=ringAfter.filter(c=>c[0]>150&&c[1]>150&&c[2]<120).length;
  assert.ok(ringAfter.length>20&&ringYellow/ringAfter.length>.8,`after tilt, turn and a theme change the ring is still the rim plastic (${ringYellow}/${ringAfter.length})`);
  check(`spin, tilt and theme change keep the saw on the disc (${ringYellow}/${ringAfter.length} ring points)`);
 
- // Opaque FuZed (an opaque base plastic): rim plastic in the ring, the base colour in the gullets, nothing see-through.
+ // Opaque FuZed (an opaque base plastic): rim plastic in the ring, the base colour in the blades, nothing see-through.
  const opaque=await render({finish:'opaque',fuzed:PLAIN},'top'),opaquePlain=await render({finish:'opaque'},'top');
- const ringPt=await page.evaluate(()=>screenAt(.8,.3)),gulletPt=await page.evaluate(([t])=>{const a=(.88/t)*2*Math.PI;return screenAt(.9,a);},[FUZED_SAW.teeth]);
+ const ringPt=await page.evaluate(()=>screenAt(.855,.3));
  assert.ok(dist(at(opaque,ringPt),RIM)<dist(at(opaquePlain,ringPt),RIM)-40,'an opaque FuZed copy draws its ring in the rim plastic');
- assert.ok(dist(at(opaque,gulletPt),at(opaquePlain,gulletPt))<=8,'an opaque FuZed copy draws its gullets in the base plastic');
- check('an opaque FuZed copy: rim plastic in the ring, base plastic in the gullets');
+ // Blade points from the Top check above (same pose), clear of the antialiased edge (two pixels or more inside): the base
+ // plastic, exactly as the plain opaque disc.
+ const inside=bladePts.filter(([r,a])=>[[.012,0],[-.012,0],[0,.012],[0,-.012]].every(([dr,da])=>!sawMask(r+dr,a+da))).map(p=>p[2]);
+ const bladeSame=inside.filter(xy=>dist(at(opaque,xy),at(opaquePlain,xy))<=8).length;
+ assert.ok(inside.length>150&&bladeSame/inside.length>.97,`an opaque FuZed copy draws its blades in the base plastic at ${bladeSame} of ${inside.length} points`);
+ check(`an opaque FuZed copy: rim plastic in the ring, base plastic in the blades (${bladeSame}/${inside.length})`);
 
  // Control: a plain clear disc after a FuZed copy is pixel-identical to the one before.
  const after=await render({finish:'clear'},'top');

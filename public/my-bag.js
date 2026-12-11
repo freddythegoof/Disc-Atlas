@@ -433,7 +433,7 @@ $('#addDiscForm').addEventListener('submit',async event=>{
   const memorial=lost?{status:'lost',lostDate:$('#addLostDate').value,lostCourse:$('#addLostCourse').value,lostHole:$('#addLostHole').value?Number($('#addLostHole').value):null,lostStory:$('#addLostStory').value}:{};
   const value=validateDiscDetails({mold_id:$('#addDiscId').value,plastic:$('#bagPlastic').value==='__other'?$('#bagPlasticOther').value:$('#bagPlastic').value,wear:Number($('#bagWear').value),weight_g:Number($('#bagWeight').value),notes:$('#bagNotes').value,color:$('#bagDiscColor').value,rim_color:rimCustomized && !$('#bagRimColorField').hidden?$('#bagRimColor').value:null,finish:finishChoice(),finish_opacity:opacityChoice(),in_bag:edited?.in_bag ?? ($('#bagDestination').value==='bag'),pocket:$('#bagPocket').value,stability_bias:$('#bagStabilityBias').value || null,...stampChoice(),...memorial},mold($('#addDiscId').value),plastics);
   // An overmold's rim sample, or a Halo copy's band (disc3d/halo.mjs): the same photo_rim_color slot.
-  // A FuZed copy's rim plastic (disc3d/fuzed.mjs): the band's most saturated group, never its clear gullets.
+  // A FuZed copy's rim plastic (disc3d/fuzed.mjs): the band's most saturated group, never its clear blades.
   const photoChanged=photoEditor.changed,photoRimColor=photoEditor.photoRimColor||(isHalo(value.plastic)?photoEditor.bandColor:isFuzed(value.plastic)?photoEditor.sawColor:null),
    photoHalo=!photoEditor.photoRimColor&&isHalo(value.plastic)?photoEditor.haloModel:null,photo=photoChanged?await photoEditor.value():undefined,
    // The new photo's game asset, taken with its bytes (docs/photo-adder-rework.md): a photo replaced while this save is in

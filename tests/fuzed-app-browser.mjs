@@ -54,7 +54,7 @@ try {
  await page.locator('#bagPlastic').selectOption('Jawbreaker Z FuZed');
  assert.equal(await page.locator('#bagRimColorField').isVisible(),true);
  assert.match(await page.locator('#bagRimColorField').innerText(),/FuZed rim/);
- assert.equal(await page.locator('#bagRimColor').inputValue(),'#e4ef1c','the illustration default until picked');
+ assert.equal(await page.locator('#bagRimColor').inputValue(),'#ebcf01','the illustration default until picked');
  await page.locator('input[name="bagFinish"][value="clear"]').check();
  await page.locator('#bagDiscColor').fill('#b9bdb6');await page.locator('#bagRimColor').fill('#e8f018');
  await page.locator('#addDiscDialog').screenshot({path:dir+'/sheet.png'});

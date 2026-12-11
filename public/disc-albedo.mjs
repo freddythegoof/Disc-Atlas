@@ -123,12 +123,12 @@ export function bandColor(data,size,inner){
  return groupHex(dyeGroup(bandGroups(read.kept)).list);
 }
 
-// A FuZed copy's rim plastic (disc3d/fuzed.mjs, docs/fuzed-construction.md): the band holds the rim plastic's teeth and,
-// between them and beyond their tips, the clear base plastic (gullets and lip) showing whatever lies under the disc. The
-// rim plastic is the most saturated colour group holding at least 10% of the samples: the clear gullets and lip are
-// excluded by being the less chromatic groups, so a light (or dark) surface behind them is never read as the rim. A neon
-// rim plastic is often brighter than the surface showing through the gullets, so the glare ceiling only drops samples
-// that are also nearly grey (glare is white).
+// A FuZed copy's rim plastic (disc3d/fuzed.mjs, docs/fuzed-construction.md): the band holds the rim plastic and, in the
+// slender blades cut into it from the edge, the clear base plastic showing whatever lies under the disc. The rim plastic
+// is the most saturated colour group holding at least 10% of the samples: the clear blades are excluded by being the less
+// chromatic groups, so a light (or dark) surface behind them is never read as the rim. A neon rim plastic is often
+// brighter than the surface showing through the blades, so the glare ceiling only drops samples that are also nearly
+// grey (glare is white).
 export const SAW_CHROMA=20;
 export function sawColor(data,size,inner){
  const read=bandRead(data,size,inner,8);if(!read)return null;

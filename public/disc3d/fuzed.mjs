@@ -5,16 +5,18 @@
 // a periodic saw boundary (the Buzzzsaw pattern).
 //
 // The saw is a MATERIAL boundary, never geometry: the mold's lathe is untouched. Read in the disc's own frame at radius
-// r (a share of R) and angle a, the rim plastic fills a ring whose inner edge is a smooth circle (FUZED_SAW.inner) and
-// whose outer edge is a row of asymmetric, raked teeth with rounded tips, separated by concave gullets of the base
-// plastic that run out to a lip of base plastic at the edge. The same (r, a) test holds on every surface of the disc
-// (top, rim wall, underside): the rim plastic is a volume through the disc's thickness (the underside is a conservative
-// choice, flagged in the doc). The shader (fuzed-shader.mjs) evaluates the same function per fragment, so the
-// boundary follows the rim in 3D at any size, with no texture seam.
+// r (a share of R) and angle a, the rim plastic fills a ring from a smooth inner circle (FUZED_SAW.inner) out to the
+// disc's edge, solid except for a row of slender curved blades of the base plastic cut into it from the edge: each blade
+// is widest where it meets the edge and tapers inward to a point (FUZED_SAW.tip), and every blade leans the same way.
+// There is no lip of base plastic outside the blades: between them the rim plastic runs to the edge. The same (r, a)
+// test holds on every surface of the disc (top, rim wall, underside): the rim plastic is a volume through the disc's
+// thickness (the underside is a conservative choice, flagged in the doc). The shader (fuzed-shader.mjs) evaluates the
+// same function per fragment, so the boundary follows the rim in 3D at any size, with no texture seam.
 //
 // Jawbreaker (an INCLUSION layer, not stamp ink, glitter or confetti): coloured bits suspended in the clear carrier,
-// sparse flecks across the plate and larger elongated ribbons near the rim. v1 draws them procedurally, laid out by a
-// seed from the copy's id: an illustration of the plastic, never this copy's real inclusions (labelled so).
+// long wispy marbled streaks over the whole plate (about a fifth of it coloured) and a few flecks, in the base plastic
+// only (the rim plastic hides them). v1 draws them procedurally, laid out by a seed from the copy's id: an illustration
+// of the plastic, never this copy's real inclusions (labelled so).
 //
 // Pure JS, no three.js and no DOM, so Node tests read it.
 
@@ -26,42 +28,33 @@ export const isFuzed=plastic=>NAMES.has(norm(plastic));
 // The inclusion layer rides on the plastic name: Jawbreaker is Discraft's inclusion blend.
 export const hasInclusions=plastic=>isFuzed(plastic)&&/\bjawbreaker\b/.test(norm(plastic));
 
-// The saw, as shares of the disc's radius R and of one tooth's period. PROVISIONAL: no measured reference was available
-// (no FuZed photo in the repo's fixtures, and product photos were not downloaded); every value below is an estimate
-// to be checked by eye against a real disc (docs/fuzed-construction.md, "Measurements").
-//  teeth: teeth around the disc. inner: the ring's smooth inner circle. root: the gullets' floor. tip: the teeth's
-//  reach (beyond it, the clear lip). back: the share of a period the tooth's long back climbs over; face: the share its
-//  short face drops over (the rest is the gullet's floor). rake: how far a tooth leans forward (in periods) at its tip,
-//  growing with the square of its height, so each tooth curves. rimSolid: how much of what lies behind the rim plastic
-//  it hides (1: opaque) on a clear copy.
-export const FUZED_SAW=Object.freeze({teeth:18,inner:.74,root:.845,tip:.945,back:.62,face:.16,rake:.12,rimSolid:.9});
+// The saw, as shares of the disc's radius R and of one blade's period. From Martin's visual review of real Worlds
+// Jawbreaker Z FuZed Raptor photos (change request mdrosd): 32 blades, the inner circle near 0.82 R, blade tips near
+// 0.88-0.90 R. The blades' width, taper and lean are set by eye to that description, not measured
+// (docs/fuzed-construction.md, "Measurements").
+//  teeth: blades around the disc. inner: the ring's smooth inner circle. tip: where a blade's point sits. edge: a
+//  blade's width where it meets the edge, as a share of a period. taper: how its width falls toward the tip (width ∝
+//  h^taper, h from 0 at the tip to 1 at the edge). lean: how far round (in periods) a blade's tip sits from where it
+//  meets the edge, growing as (1-h)^bend toward the tip, so each blade curves. rimSolid: how much of what lies behind
+//  the rim plastic it hides (1: opaque) on a clear copy.
+export const FUZED_SAW=Object.freeze({teeth:32,inner:.82,tip:.89,edge:.34,taper:.75,lean:.5,bend:1.6,rimSolid:.9});
 // An illustration default for the rim plastic when the copy has neither a picked rim colour nor a photo sample: the
-// neon yellow of the Worlds Jawbreaker Z FuZed run (Freddy's brief), editable like the plastics' own defaults.
-export const FUZED_DEFAULT_RIM='#e4ef1c';
+// yellow of the Worlds Jawbreaker Z FuZed run (the review's suggestion), editable like the plastics' own defaults.
+export const FUZED_DEFAULT_RIM='#ebcf01';
 
-// The tooth's height (0 at the gullet floor, 1 at the tip) at `u`, its place along one period (0 to 1): a long curved
-// back rising to a rounded tip, a short steep face, then the gullet's rounded floor. Not symmetric: the saw has a direction.
-export function toothProfile(u,{back=FUZED_SAW.back,face=FUZED_SAW.face}=FUZED_SAW){
- u=u-Math.floor(u);
- if(u<back)return Math.pow(Math.sin(u/back*Math.PI/2),1.6);
- if(u<back+face)return .5+.5*Math.cos((u-back)/face*Math.PI);
- return 0;
+// Where a blade sits at `r`: h, its place from the tip (0) to the edge (1); width, its width there (a share of a period;
+// 0 inward of the tip); centre, how far round its centre line sits (periods, from where it meets the edge).
+export function bladeAt(r,saw=FUZED_SAW){
+ const h=(r-saw.tip)/(1-saw.tip),k=Math.min(Math.max(h,0),1);
+ return {h,width:h<=0?0:saw.edge*Math.pow(k,saw.taper),centre:saw.lean*Math.pow(1-k,saw.bend)};
 }
 // Whether the rim plastic is at radius `r` (a share of R) and angle `a` (radians, in the disc's own frame): 1 or 0.
 export function sawMask(r,a,saw=FUZED_SAW){
  if(r<saw.inner)return 0;
- const h=(r-saw.root)/(saw.tip-saw.root);
+ const {h,width,centre}=bladeAt(r,saw);
  if(h<=0)return 1;
- if(h>=1)return 0;
- const u=a/(2*Math.PI)*saw.teeth-saw.rake*h*h;
- return h<toothProfile(u,saw)?1:0;
-}
-// The saw's outer edge along a ray at angle `a`: the largest r with the rim plastic in it (the teeth's curve can hide a
-// gullet behind a tooth's tip, so this walks outward rather than inverting the profile).
-export function sawEdgeAt(a,saw=FUZED_SAW,steps=400){
- let edge=saw.root;
- for(let i=0;i<=steps;i++){const r=saw.root+(saw.tip-saw.root)*i/steps;if(sawMask(r,a,saw))edge=r;}
- return edge;
+ const u=a/(2*Math.PI)*saw.teeth-centre;
+ return Math.abs(u-Math.round(u))<width/2?0:1;
 }
 
 // A 32-bit seed from a copy's id (FNV-1a), so a copy's procedural inclusions are the same on every surface and visit.
@@ -88,22 +81,32 @@ export function parseFuzed(value){
 }
 
 // Jawbreaker inclusions as a list of marks in the disc's top-down frame (x, y as shares of R, y along the lathe's +z),
-// laid out by a small PRNG from `seed`. Flecks: small, sparse, anywhere on the plate. Ribbons: larger, elongated along
-// the circle (with a little wander), concentrated from the shoulder to the edge. The palette is the brief's.
+// laid out by a small PRNG from `seed`. Marbled streaks: long, thin, tapered paths that follow one smooth swirling flow
+// field over the whole plate, so neighbouring streaks run together like marbling; a soft wisp is drawn around each
+// (fuzed-shader.mjs). A few small flecks between them. The palette is the brief's.
 export const JAWBREAKER_PALETTE=Object.freeze(['#e8336b','#d61f3c','#22c3e6','#1c2f8f','#2457d6','#f4f4f0','#f2e21b']);
-export const JAWBREAKER=Object.freeze({flecks:110,ribbons:34,alpha:.88});
+export const JAWBREAKER=Object.freeze({streaks:110,flecks:40,alpha:.8,wisp:.2,step:.012});
 function prng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
-export function inclusionMarks(seed,{flecks=JAWBREAKER.flecks,ribbons=JAWBREAKER.ribbons}={}){
+// The flow field: a base direction bent by three seeded waves, so streaks swirl but stay locally parallel.
+function flowField(rand){
+ const base=rand()*Math.PI,waves=Array.from({length:3},()=>({kx:(rand()-.5)*7,ky:(rand()-.5)*7,phase:rand()*Math.PI*2,amp:.5+.7*rand()}));
+ return (x,y)=>waves.reduce((t,w)=>t+w.amp*Math.sin(w.kx*x+w.ky*y+w.phase),base);
+}
+const round4=v=>Math.round(v*1e4)/1e4;
+export function inclusionMarks(seed,{streaks=JAWBREAKER.streaks,flecks=JAWBREAKER.flecks}={}){
  const rand=prng(seed),pick=()=>JAWBREAKER_PALETTE[Math.floor(rand()*JAWBREAKER_PALETTE.length)],marks=[];
- for(let i=0;i<flecks;i++){
-  // Area-uniform across the plate, out to the lip.
-  const r=.97*Math.sqrt(rand()),a=rand()*Math.PI*2,size=.004+.007*rand();
-  marks.push({kind:'fleck',x:r*Math.cos(a),y:r*Math.sin(a),length:size*(1+1.5*rand()),width:size,angle:rand()*Math.PI,color:pick()});
+ const angle=flowField(rand),step=JAWBREAKER.step,limit=.985;
+ for(let i=0;i<streaks;i++){
+  // Area-uniform starts over the whole plate; traced both ways along the field, stopping at the edge.
+  const r0=.97*Math.sqrt(rand()),a0=rand()*Math.PI*2,length=.2+.5*rand(),width=.004+.016*Math.pow(rand(),1.6);
+  const trace=dir=>{const out=[];let x=r0*Math.cos(a0),y=r0*Math.sin(a0);for(let s=0;s<length/2;s+=step){const t=angle(x,y);x+=dir*step*Math.cos(t);y+=dir*step*Math.sin(t);if(Math.hypot(x,y)>limit)break;out.push([round4(x),round4(y)]);}return out;};
+  const points=[...trace(-1).reverse(),[round4(r0*Math.cos(a0)),round4(r0*Math.sin(a0))],...trace(1)];
+  if(points.length<3)continue;
+  marks.push({kind:'streak',points,width,color:pick()});
  }
- for(let i=0;i<ribbons;i++){
-  // Biased outward: most from the shoulder to the lip.
-  const r=.68+.29*Math.pow(rand(),.6),a=rand()*Math.PI*2,length=.05+.11*rand(),width=.012+.022*rand();
-  marks.push({kind:'ribbon',x:r*Math.cos(a),y:r*Math.sin(a),length,width,angle:a+Math.PI/2+(rand()-.5)*.7,bend:(rand()-.5)*.8,color:pick()});
+ for(let i=0;i<flecks;i++){
+  const r=.97*Math.sqrt(rand()),a=rand()*Math.PI*2,size=.004+.006*rand();
+  marks.push({kind:'fleck',x:r*Math.cos(a),y:r*Math.sin(a),length:size*(1+1.5*rand()),width:size,angle:rand()*Math.PI,color:pick()});
  }
  return marks;
 }

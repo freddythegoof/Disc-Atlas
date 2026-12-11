@@ -4,14 +4,16 @@
 //
 // Per fragment, from the per-vertex `fuzedCoord` (fuzedCoord(), below: radius as a share of R, cosine and sine of the
 // angle in the disc's own frame, computed before a renderer moves or scales its geometry): the same saw test as
-// fuzed.mjs sawMask, antialiased by its own screen derivative, so the boundary stays crisp at any size and has no seam
-// (the tooth count is whole, so the pattern closes on itself). Inclusions come from one small texture per copy, drawn
-// once (inclusionTexture, cached by seed) in the top-down frame, so both walls of a clear disc sample them at the same
-// place: the far wall's marks show through the near wall with the disc's thickness between them (a little depth).
+// fuzed.mjs sawMask (the rim plastic from the inner circle to the edge, less the blades), antialiased by its own screen
+// derivative, so the boundary stays crisp at any size and has no seam (the blade count is whole, so the pattern closes
+// on itself). Inclusions come from one small texture per copy, drawn once (inclusionCanvas, cached by seed) in the
+// top-down frame, so both walls of a clear disc sample them at the same place: the far wall's marks show through the
+// near wall with the disc's thickness between them (a little depth). They sit in the base plastic only; the rim plastic
+// hides them.
 //
 // On a clear copy (clear.mjs) the patch also sets `clearFragmentSolid`, how much of what lies behind a fragment its
-// plastic hides: the rim plastic (FUZED_SAW.rimSolid) and the inclusions (their alpha); the clear carrier, the gullets
-// and the lip stay clear. The clear passes read it only from a material that declares it (userData.clearFragmentSolid).
+// plastic hides: the rim plastic (FUZED_SAW.rimSolid) and the inclusions (their alpha); the clear carrier and the blades
+// stay clear. The clear passes read it only from a material that declares it (userData.clearFragmentSolid).
 import * as THREE from 'three';
 import {FUZED_SAW,JAWBREAKER,inclusionMarks,parseFuzed} from './fuzed.mjs';
 
@@ -37,20 +39,35 @@ const CANVAS=512,canvases=new Map();
 export function inclusionCanvas(seed){
  if(canvases.has(seed)){const c=canvases.get(seed);canvases.delete(seed);canvases.set(seed,c);return c;}
  const canvas=document.createElement('canvas');canvas.width=canvas.height=CANVAS;
- const g=canvas.getContext('2d'),half=CANVAS/2;
- g.clearRect(0,0,CANVAS,CANVAS);g.globalAlpha=JAWBREAKER.alpha;g.lineCap='round';
- for(const m of inclusionMarks(seed)){
-  g.save();g.translate(half+m.x*half,half+m.y*half);g.rotate(m.angle);g.fillStyle=m.color;g.strokeStyle=m.color;
-  const l=m.length*half,w=Math.max(1,m.width*half);
-  if(m.kind==='fleck'){g.beginPath();g.ellipse(0,0,l/2,w/2,0,0,Math.PI*2);g.fill();}
-  else{
-   // A ribbon: a tapered sliver along a gentle curve, widest in the middle, with a fainter wisp trailing beside it.
-   const c=m.bend*l*.5;
-   g.beginPath();g.moveTo(-l/2,0);g.quadraticCurveTo(0,c-w,l/2,0);g.quadraticCurveTo(0,c+w,-l/2,0);g.fill();
-   g.globalAlpha=JAWBREAKER.alpha*.45;g.beginPath();g.moveTo(-l*.35,w*.6);g.quadraticCurveTo(l*.1,c+w*1.6,l*.6,w*.9);g.quadraticCurveTo(l*.1,c+w*2.2,-l*.35,w*.6);g.fill();
+ const g=canvas.getContext('2d'),half=CANVAS/2,marks=inclusionMarks(seed),streaks=marks.filter(m=>m.kind==='streak');
+ const px=([x,y])=>[half+x*half,half+y*half];
+ // Streaks are stroked opaque on a scratch layer, then laid on the canvas whole at their alpha (and blur): their pieces
+ // overlap at the joins, and stroking them at their own alpha would bead each join.
+ const layer=document.createElement('canvas');layer.width=layer.height=CANVAS;const l=layer.getContext('2d');
+ l.lineCap='round';l.lineJoin='round';
+ // A streak: its path stroked in short pieces whose width swells from a fine thread at each end to its full width in the
+ // middle (a marbled vein). `grow` widens it, for the wisp.
+ const stroke=(m,grow)=>{
+  const n=m.points.length-1;l.strokeStyle=m.color;
+  for(let i=0;i<n;i++){
+   const t=(i+.5)/n,[x0,y0]=px(m.points[i]),[x1,y1]=px(m.points[i+1]);
+   l.lineWidth=Math.max(.6,m.width*half*grow*Math.pow(Math.sin(Math.PI*t),.6));
+   l.beginPath();l.moveTo(x0,y0);l.lineTo(x1,y1);l.stroke();
   }
-  g.restore();g.globalAlpha=JAWBREAKER.alpha;
+ };
+ const lay=(grow,alpha,blur)=>{l.clearRect(0,0,CANVAS,CANVAS);for(const m of streaks)stroke(m,grow);g.filter=`blur(${blur}px)`;g.globalAlpha=alpha;g.drawImage(layer,0,0);};
+ g.clearRect(0,0,CANVAS,CANVAS);
+ // First the wisps: each streak's soft, wide, faint haze, blurred so the veins melt into the carrier. Then the veins,
+ // slightly softened, and the flecks.
+ lay(2.2,JAWBREAKER.wisp,3);
+ lay(1,JAWBREAKER.alpha,.6);
+ g.filter='none';g.globalAlpha=JAWBREAKER.alpha;
+ for(const m of marks){
+  if(m.kind!=='fleck')continue;
+  const [x,y]=px([m.x,m.y]);g.save();g.translate(x,y);g.rotate(m.angle);g.fillStyle=m.color;
+  g.beginPath();g.ellipse(0,0,m.length*half/2,Math.max(.5,m.width*half/2),0,0,Math.PI*2);g.fill();g.restore();
  }
+ g.globalAlpha=1;
  canvases.set(seed,canvas);
  while(canvases.size>48)canvases.delete(canvases.keys().next().value);
  return canvas;
@@ -93,27 +110,30 @@ uniform float fuzedRimSolid;
 uniform sampler2D fuzedInclusions;
 uniform float fuzedHasInclusions;
 float clearFragmentSolid=0.;
-float fuzedTooth(float u){
- u=fract(u);
- if(u<${f(FUZED_SAW.back)})return pow(sin(u/${f(FUZED_SAW.back)}*1.5707963),1.6);
- if(u<${f(FUZED_SAW.back+FUZED_SAW.face)})return .5+.5*cos((u-${f(FUZED_SAW.back)})/${f(FUZED_SAW.face)}*3.1415927);
- return 0.;
+// Signed distance into the nearest blade at (r, angle), in periods: positive inside it. Inward of the tip the width goes
+// negative with the same slope, so even the blade's centre line is outside it there (no half-pixel seam).
+float fuzedBlade(float r,float a){
+ float h=(r-${f(FUZED_SAW.tip)})/${f(1-FUZED_SAW.tip)},k=clamp(h,0.,1.);
+ float w=h>0.?${f(FUZED_SAW.edge)}*pow(k,${f(FUZED_SAW.taper)}):${f(FUZED_SAW.edge)}*h;
+ float u=a/6.2831853*${f(FUZED_SAW.teeth)}-${f(FUZED_SAW.lean)}*pow(1.-k,${f(FUZED_SAW.bend)});
+ return .5*w-abs(u-floor(u+.5));
 }
 `;
 const MIX=`
 {
  float fr=vFuzed.x,fa=atan(vFuzed.z,vFuzed.y);
- float fh=(fr-${f(FUZED_SAW.root)})/${f(FUZED_SAW.tip-FUZED_SAW.root)},fk=max(fh,0.);
- float fd=fuzedTooth(fa/6.2831853*${f(FUZED_SAW.teeth)}-${f(FUZED_SAW.rake)}*fk*fk)-fh;
- // The edge, a pixel wide wherever it falls: the saw's own level set, and the smooth inner circle.
+ float fd=fuzedBlade(fr,fa);
+ // The edge, a pixel wide wherever it falls: the blades' own level set, and the smooth inner circle.
  float fw=max(fwidth(fd),1e-4),fwr=max(fwidth(fr),1e-5);
- float fm=smoothstep(-fw,fw,fd)*smoothstep(${f(FUZED_SAW.inner)}-fwr,${f(FUZED_SAW.inner)}+fwr,fr);
+ float fm=(1.-smoothstep(-fw,fw,fd))*smoothstep(${f(FUZED_SAW.inner)}-fwr,${f(FUZED_SAW.inner)}+fwr,fr);
  diffuseColor.rgb=mix(diffuseColor.rgb,fuzedRim,fm);
  clearFragmentSolid=fm*fuzedRimSolid;
  if(fuzedHasInclusions>.5){
+  // Suspended in the base plastic only: the rim plastic hides them.
   vec4 fi=texture2D(fuzedInclusions,vec2(.5+.5*fr*vFuzed.y,.5-.5*fr*vFuzed.z));
-  diffuseColor.rgb=mix(diffuseColor.rgb,fi.rgb,fi.a);
-  clearFragmentSolid=max(clearFragmentSolid,fi.a);
+  float fa2=fi.a*(1.-fm);
+  diffuseColor.rgb=mix(diffuseColor.rgb,fi.rgb,fa2);
+  clearFragmentSolid=max(clearFragmentSolid,fa2);
  }
 }
 `;
