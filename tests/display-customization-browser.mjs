@@ -307,6 +307,49 @@ try {
   await agree('after deleting the active pack');
   await page.evaluate(() => DisplayPalette.reset());await settle(300);
 
+  // --- Your packs by keyboard: every press applies a pack, and focus stays on that pack's tile (PR #101 review).
+  await openSheet();
+  const packIds = await page.evaluate(() => ['harbor', 'neon', 'jewel'].map((source, i) =>
+    DisplayPalette.personal.save({name: `Keys ${i + 1}`, slots: Object.fromEntries(DisplayPalette.personal.slots.map(slot => [slot, source]))}).id));
+  const mineFocus = () => page.evaluate(async () => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const tiles = [...document.querySelectorAll('#appearanceDialog [data-mine-pack]')], ids = list => list.map(b => b.dataset.minePack);
+    return {focused: document.activeElement.dataset.minePack ?? document.activeElement.tagName, active: DisplayPalette.personal.active(),
+      checked: ids(tiles.filter(b => b.getAttribute('aria-checked') === 'true')), tabStops: ids(tiles.filter(b => b.tabIndex === 0))};
+  });
+  const onPack = (id, message) => mineFocus().then(now => assert.deepEqual(now, {focused: id, active: id, checked: [id], tabStops: [id]}, message));
+  await page.locator(`#appearanceDialog [data-mine-pack="${packIds[0]}"]`).focus();
+  for (const [key, index] of [['Space', 0], ['ArrowRight', 1], ['ArrowDown', 2], ['ArrowRight', 0], ['ArrowLeft', 2], ['ArrowUp', 1], ['Home', 0], ['End', 2]]) {
+    await page.keyboard.press(key);
+    await onPack(packIds[index], `${key} lands on pack ${index + 1}, applied and focused`);
+  }
+  // A theme change repaints the tiles in place.
+  const jewelDots = () => page.locator(`#appearanceDialog [data-mine-pack="${packIds[2]}"] [data-pack-class]`).evaluateAll(dots => dots.map(d => d.style.background).join());
+  const siteTheme = async id => { await page.evaluate(id => document.querySelector(`#siteMenu [data-theme-choice="${id}"]`).click(), id); await settle(1200); };
+  const lightDots = await jewelDots();
+  await siteTheme('black');
+  assert.notEqual(await jewelDots(), lightDots, 'Black repaints the tile');
+  await onPack(packIds[2], 'and focus stays put');
+  await siteTheme('light');
+  assert.equal(await jewelDots(), lightDots, 'Light paints it back');
+  // Creating, renaming and deleting packs rebuild the tiles; focus stays on the same pack, and the arrows still work.
+  const mineNames = () => page.locator('#appearanceDialog [data-mine-pack] .appearance-pack-name').allInnerTexts();
+  const extra = await page.evaluate(() => DisplayPalette.personal.save({name: 'Keys 4', slots: {}}).id);
+  assert.deepEqual(await mineNames(), ['Keys 1', 'Keys 2', 'Keys 3', 'Keys 4']);
+  await onPack(packIds[2], 'a new pack leaves focus where it was');
+  await page.evaluate(id => { const p = DisplayPalette.personal.list().find(p => p.id === id); DisplayPalette.personal.save({id, name: 'Renamed', slots: p.slots}); }, packIds[2]);
+  assert.deepEqual(await mineNames(), ['Keys 1', 'Keys 2', 'Renamed', 'Keys 4']);
+  await onPack(packIds[2], 'so does a rename');
+  await page.keyboard.press('ArrowRight');await onPack(extra, 'the arrows reach the new pack');
+  await page.keyboard.press('ArrowLeft');await onPack(packIds[2], 'and come back');
+  await page.evaluate(id => DisplayPalette.personal.remove(id), extra);
+  assert.deepEqual(await mineNames(), ['Keys 1', 'Keys 2', 'Renamed']);
+  await onPack(packIds[2], 'deleting another pack leaves focus where it was');
+  await page.keyboard.press('ArrowRight');await onPack(packIds[0], 'and the arrows wrap around what is left');
+  await page.evaluate(ids => ids.forEach(id => DisplayPalette.personal.remove(id)), packIds);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => DisplayPalette.reset());await settle(300);
+
   // --- Phone (390 px): Option A. Long rows wrap to two lines at full size; nothing spills out of the sheet.
   await page.setViewportSize({width: 390, height: 844});
   await openSheet();

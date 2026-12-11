@@ -31,8 +31,14 @@
 
   // Your packs: a section of their own, below the curated rows, only once the player has saved one. Each is a tile
   // like a curated pack's (name and five dots, never the colorblind label), with Edit and Delete under it.
+  // Applying a pack only moves the marks, which paint() does in place; the tiles are rebuilt only when the packs
+  // themselves change, and focus returns to the same control, so the arrow keys never lose their tile.
+  let builtMine = null;
   function buildMine() {
-    const list = mine.list(), section = $('[data-appearance-mine]');
+    const list = mine.list(), section = $('[data-appearance-mine]'), key = JSON.stringify(list.map(p => [p.id, p.name]));
+    if (key === builtMine) return;
+    builtMine = key;
+    const held = section.contains(document.activeElement) && [...document.activeElement.attributes].find(a => a.name.startsWith('data-mine-') && a.value);
     section.hidden = !list.length;
     section.querySelector('[data-mine-list]').innerHTML = list.map(p =>
       `<div class="appearance-mine-tile" data-mine="${esc(p.id)}">` +
@@ -41,6 +47,7 @@
       `<button type="button" data-mine-delete="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">Delete</button></div>` +
       `<div class="appearance-mine-confirm" data-mine-confirm role="group" aria-label="Delete ${esc(p.name)}?" hidden><span>Delete it?</span>` +
       `<button type="button" data-mine-delete-yes="${esc(p.id)}">Delete</button><button type="button" data-mine-delete-no>Keep</button></div></div>`).join('');
+    if (held) section.querySelector(`[${held.name}="${CSS.escape(held.value)}"]`)?.focus();
   }
 
   function build() {
@@ -58,6 +65,7 @@
     if (!$('[data-appearance-mine]')) $('[data-appearance-packs]').insertAdjacentHTML('afterend',
       `<div class="appearance-mine" data-appearance-mine hidden><p class="appearance-pack-more" id="appearanceMineLabel">Your packs</p>` +
       `<div class="appearance-mine-list" role="radiogroup" aria-labelledby="appearanceMineLabel" data-mine-list></div></div>`);
+    builtMine = null; // Opening the sheet starts fresh.
     buildMine();
     $('[data-appearance-classes]').innerHTML = palette.catalog.classes.map(c => swatchRow({
       group: c.key, label: c.label, current: c.swatches.find(s => s.id === prefs.classes[c.key]).label, swatches: c.swatches,
