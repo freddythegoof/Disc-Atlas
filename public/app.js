@@ -36,7 +36,9 @@ function applyTheme(theme){
  document.querySelector('meta[name="theme-color"]').setAttribute('content',token('bg'));
  draw();if(selected&&selected.speed!=null)flight();renderCompare();renderLegend();renderContextTitle();if(activeCluster)renderCluster();if(stackDiscs.length&&!$('#detail').hidden)renderStackDetail();
 }
-window.addEventListener('atlas-theme-change',e=>applyTheme(e.detail));
+// The directory rows bake their thumbnail's class colour in when they render, and a theme changes it: draw them again
+// (their stamp keeps the Appearance ink and finish, docs/catalog-stamp-foil.md).
+window.addEventListener('atlas-theme-change',e=>{applyTheme(e.detail);if($('#rows')?.children.length)renderList();});
 // Display customization (display-palette.js) rewrites the class tokens: read them again, and redraw the
 // directory rows, which bake their thumbnail color in when they render.
 window.addEventListener('atlas-palette-change',()=>{
@@ -181,7 +183,7 @@ function thumbtrackLine(d){return THUMBTRACKS[d.thumbtrack]?`<p class="thumbtrac
 // The empty states offer a disc request only after a search; filters alone have Clear filters, or Show everything
 // when only the Collection hides matches.
 function canRequestDisc(){return !myMap&&!!$('#search').value.trim();}
-function renderList(){const rows=filtered.slice(0,limit);$('#rows').innerHTML=rows.length?rows.map(d=>`<div class="directory-row"><button class="disc-row ${d===selected?'selected':''}" data-id="${esc(d.id)}"><span class="row-identity">${window.DiscThumbnails.markup(d,colors[typeOf(d)])}<span><strong>${esc(d.catalogName||d.name)}</strong><small>${esc(d.brand)}</small></span></span><span class="nums${d.speed==null?' is-unrated':''}">${flightCells(d)}</span><span class="score">${score(d)??'—'}</span></button>${addDestinationControl(d,'directory-add')}</div>`).join(''):`<p class="muted">No discs match these filters.</p>${collectionHides(false)?'<button type="button" class="pill-button" data-show-everything>Show everything</button>':''}${canRequestDisc()?'<button type="button" class="disc-request-link" data-disc-request>Don’t see a disc?</button>':''}`;$('#more').hidden=limit>=filtered.length;$('#more').textContent=`Show more · ${filtered.length-limit} remaining`;window.DiscThumbnails.observe($('#rows'),id=>discs.find(d=>d.id===id));reanchorDropdown();}
+function renderList(){const rows=filtered.slice(0,limit);$('#rows').innerHTML=rows.length?rows.map(d=>`<div class="directory-row"><button class="disc-row ${d===selected?'selected':''}" data-id="${esc(d.id)}"><span class="row-identity">${window.DiscThumbnails.markup(d,colors[typeOf(d)])}<span><strong>${esc(d.catalogName||d.name)}</strong><small>${esc(d.brand)}</small></span></span><span class="nums${d.speed==null?' is-unrated':''}">${flightCells(d)}</span><span class="score">${score(d)??'—'}</span></button>${addDestinationControl(d,'directory-add')}</div>`).join(''):`<p class="muted">No discs match these filters.</p>${collectionHides(false)?'<button type="button" class="pill-button" data-show-everything>Show everything</button>':''}${canRequestDisc()?'<button type="button" class="disc-request-link" data-disc-request>Don’t see a disc?</button>':''}`;$('#more').hidden=limit>=filtered.length;$('#more').textContent=`Show more · ${filtered.length-limit} remaining`;window.DiscThumbnails.observe($('#rows'),id=>discs.find(d=>d.id===id),{foil:true});reanchorDropdown();}
 function renderCatalogNote(d){
  const badge=d.confidenceLabel?'<span class="confidence-badge">'+esc(d.confidenceLabel)+' confidence</span> ':'';
  return badge||d.catalogNote?'<p class="catalog-note">'+badge+esc(d.catalogNote)+'</p>':'';
