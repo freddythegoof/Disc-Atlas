@@ -123,9 +123,9 @@
   // (brand/site.css); the atlas, directory and page keep the lime.
   const ACCENT_SCOPE = ['body>header', '#myBagView', '#addDiscDialog', '#bagModelDialog', '#lostDiscDialog', '#removeDiscDialog', '#discRequestDialog', '#rackStyleMenu', '[data-accent-preview]',
     '#appearanceDialog [data-appearance-close].primary'];
-  // Stamp appearance, on the player's own discs in personal contexts only (bag, the viewer for an owned disc,
-  // the personalized map, storage). Neutral and catalog surfaces keep the official presentation. Photo discs
-  // carry their stamp in the photo and are untouched. Auto is today's ink: near-black or white by the plastic.
+  // Stamp appearance, on every stamped disc: the player's own (bag, viewer, their map, storage) and, on the map and in
+  // the viewer, every catalog disc with a stock stamp (docs/catalog-stamp-foil.md). Photo discs carry their stamp in
+  // the photo and are untouched. Auto is today's ink: near-black or white by the plastic.
   const STAMP_INKS = [
     ['auto', 'Auto', null], ['black', 'Black', '#1b1d21'], ['white', 'White', '#f2f2ee'], ['gold', 'Gold', '#d6a83a'],
     ['silver', 'Silver', '#c9ced5'], ['copper', 'Copper', '#c07444'], ['red', 'Red', '#c9372f'], ['blue', 'Blue', '#3b67c4'],

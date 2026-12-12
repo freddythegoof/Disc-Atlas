@@ -275,8 +275,10 @@ function brandList(search){const query=search.toLowerCase().trim(),counts=new Ma
 function renderBrands(){renderBrandChip();if(!manufacturers.length)return;$('#brandOptions').innerHTML=brandList($('#brandSearch').value);$('#brandSummary').textContent=selectedBrands.size?`${selectedBrands.size} selected`:'All manufacturers';$('#clearBrands').disabled=!selectedBrands.size;}
 function renderBrandChip(){const chip=$('#brandChip'),n=selectedBrands.size;chip.querySelector('.dd-label').textContent=n===1?[...selectedBrands][0]:n?`${n} manufacturers`:'Manufacturer';chip.dataset.active=String(n>0);if(!$('#brandPanel').hidden)$('#brandChipOptions').innerHTML=brandList($('#brandChipSearch').value);}
 function brandColor(brand){const i=Math.max(0,[...selectedBrands].indexOf(brand));return brandPalette[i%brandPalette.length];}
-// The detail viewer's look. The player's own disc (in their bag's colors here, or opened from My Bag) also wears
-// their stamp appearance; every other disc keeps the official stamp (display customization).
+// The detail viewer's look. The player's own disc (in their bag's colors here, or opened from My Bag) wears their stamp
+// appearance, in its own copy's choice; every other disc with a stock stamp wears the Appearance setting, as its marker
+// does (atlas-map.js catalogStampStyle, docs/catalog-stamp-foil.md). A disc with no stamp asset passes none, so its
+// generated viewer stamp stays as it was.
 // On the personalized atlas the player's own marker may wear its copy's photo stamp (atlas-map.js photoDisc); the viewer
 // then wears that same stamp, in that copy's stamp choice: personal stamp > stock stamp > generic stamp. My Bag and My
 // Map already pass the copy itself (detailAppearance) and are left as they are.
@@ -286,7 +288,7 @@ function viewerAppearance(d,extra={}){
  const look=stamp?{photoURL:stamp.photoURL,stampChoice:stamp.stampChoice,personalStamp:true}:{};
  // A FuZed copy's construction (disc3d/fuzed.mjs) rides with its owner's colour, as on My Bag.
  const fuzed=mine&&!Object.keys(own).length?window.BagApp?.mapFuzed?.().get(d.id)||null:null;
- return {color:discColor(d),...fuzed&&{fuzed},...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:null};
+ return {color:discColor(d),...fuzed&&{fuzed},...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:catalogStampStyle(d)};
 }
 function discColor(d){return myColor(d)||(selectedBrands.size>1?(selectedBrands.has(d.brand)?brandColor(d.brand):colors.unknown):colors[typeOf(d)]);}
 function renderContextTitle(){

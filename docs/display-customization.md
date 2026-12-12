@@ -231,9 +231,15 @@ Any swatch can be changed after, and the sheet then says "Your mix". Packs never
 graveyard, their discs' marker art on the personalized map, and the bag list's thumbnails. Official
 stock stamps (recolor your own Buzzz's ink) and generated stamps both take it.
 
-**What keeps the official stamp.** The Standard map, every catalog disc the player does not own, the
-directory, and photo discs (the photo's stamp is in the photo). Neutral surfaces pass no style at
-all, so they run exactly today's code path.
+**The catalog too (December 11, 2026, [catalog-stamp-foil.md](catalog-stamp-foil.md)).** Appearance is a
+lens over the whole atlas, as the class colors are: every disc on the map that renders a stock stamp and
+is not the player's own wears the chosen ink and finish, on the Standard and personalized maps alike,
+signed in or out, and so does the details viewer for it. At Auto + Flat the catalog draws exactly as
+before.
+
+**What keeps the official stamp.** Photo discs (the photo's stamp is in the photo), Full color discs,
+discs with no stamp asset (a generated viewer stamp is never inked for a catalog disc), the tiny tiers
+that draw no stamp, and the directory and Gallery thumbnails (not part of the December change).
 
 **Ink.** Eleven curated inks: Auto (today's near-black or white by the plastic), Black, White, Gold,
 Silver, Copper, Red, Blue, Green, Violet, Pink. Official art still contributes only its alpha, so the

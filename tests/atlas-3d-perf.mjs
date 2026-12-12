@@ -6,6 +6,8 @@
 // Verdict: median warm p95/counts plus median paired excess, with the original margins.
 // Every cold/warm repetition is printed and saved, including on a red run.
 // Run: PLAYWRIGHT_MODULE=<playwright> node tests/atlas-3d-perf.mjs
+// PERF_STAMP=<ink>/<finish> (docs/catalog-stamp-foil.md) runs the same gate with that stamp appearance saved in the
+// browser, as a visitor who picked it in Appearance: the catalog's stamped discs draw in it. Unset: today's defaults.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -23,6 +25,12 @@ function deviceReps(env){
   desktop:parseReps(env.PERF_REPS_DESKTOP,common??7,'PERF_REPS_DESKTOP'),
   phone:parseReps(env.PERF_REPS_PHONE,common??3,'PERF_REPS_PHONE'),
  };
+}
+function parseStamp(value){
+ if(value===undefined)return null;
+ const [ink,finish,...rest]=String(value).split('/');
+ assert.ok(/^[a-z]+$/.test(ink||'')&&/^[a-z]+$/.test(finish||'')&&!rest.length,'PERF_STAMP must be <ink>/<finish>');
+ return {ink,finish};
 }
 function median(values){
  assert.ok(values.length>0&&values.every(Number.isFinite),'median requires finite measurements');
@@ -51,6 +59,8 @@ if(process.argv.includes('--self-test')){
  assert.deepEqual(deviceReps({PERF_REPS:'5'}),{desktop:5,phone:5});
  assert.deepEqual(deviceReps({PERF_REPS:'5',PERF_REPS_DESKTOP:'7',PERF_REPS_PHONE:'3'}),{desktop:7,phone:3});
  assert.deepEqual(deviceReps({PERF_REPS_PHONE:'4'}),{desktop:7,phone:4});
+ assert.equal(parseStamp(undefined),null);assert.deepEqual(parseStamp('silver/foil'),{ink:'silver',finish:'foil'});
+ for(const value of ['','silver','silver/','/foil','silver/foil/x','Silver/Foil'])assert.throws(()=>parseStamp(value),/PERF_STAMP/);
  for(const name of ['PERF_REPS','PERF_REPS_DESKTOP','PERF_REPS_PHONE']){
   for(const value of ['','2','3.5','5oops','9007199254740992'])assert.throws(()=>deviceReps({[name]:value}),new RegExp(name));
  }
@@ -99,7 +109,7 @@ const FLIGHT=async()=>{
 
 
 async function main(){
- const reps=deviceReps(process.env),started=performance.now();
+ const reps=deviceReps(process.env),stamp=parseStamp(process.env.PERF_STAMP),started=performance.now();
  const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
  const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -124,18 +134,21 @@ async function main(){
   const base='http://127.0.0.1:'+server.address().port;
   const gpuArgs=process.env.BAG3D_CHROMIUM_ARGS?process.env.BAG3D_CHROMIUM_ARGS.split(' ').filter(Boolean):process.platform==='win32'?['--use-angle=d3d11','--enable-gpu']:['--enable-gpu'];
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,args:gpuArgs});
-  console.log('Atlas perf: desktop '+reps.desktop+' / phone '+reps.phone+' warm repetitions per configuration; one cold flight per page; serial, alternating 2D/3D order');
+  console.log('Atlas perf: desktop '+reps.desktop+' / phone '+reps.phone+' warm repetitions per configuration; one cold flight per page; serial, alternating 2D/3D order'+(stamp?'; stamp '+stamp.ink+'/'+stamp.finish:''));
   for(const device of Object.keys(DEVICES)){
    const contexts=[],pages=new Map(),warm=new Map([[true,[]],[false,[]]]);
    try{
     for(const flat of [true,false]){
      const context=await browser.newContext(DEVICES[device].context);contexts.push(context);
      if(flat)await context.addInitScript(()=>{window.ATLAS_3D_OFF=true;});
+     if(stamp)await context.addInitScript(stamp=>localStorage.setItem('disc-atlas-display',JSON.stringify({stamp})),stamp);
      const page=await context.newPage();pages.set(flat,page);
      await page.goto(base);
      if(device==='phone')await page.locator('#mapTab').click();
      await page.waitForFunction(()=>filtered.length>0&&mapClusters.length>0&&mapArt.state!=='loading');
      await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(800);
+     // An unknown id would fall back to the default without a word: the run must measure the setting it names.
+     if(stamp)assert.deepEqual(await page.evaluate(()=>DisplayPalette.get().stamp),stamp,'PERF_STAMP is a curated ink and finish');
      const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate:DEVICES[device].cpu});
      await record(device,flat,0,'cold',page);
     }
@@ -154,7 +167,7 @@ async function main(){
   assert.ok(!summary.some(r=>r.failed),'3D median warm frames/long tasks exceed the 2D allowance (see every repetition below)');
  }catch(cause){error=cause;}
  finally{
-  const report={reps,elapsedSeconds:+((performance.now()-started)/1000).toFixed(2),rows,summary,...(error?{error:error.message}:{})};
+  const report={reps,...(stamp?{stamp}:{}),elapsedSeconds:+((performance.now()-started)/1000).toFixed(2),rows,summary,...(error?{error:error.message}:{})};
   try{
    console.log('Full cold/warm repetition distribution (rep 0 is diagnostic only):');console.table(rows);
    console.log('Measurement wall-clock: '+report.elapsedSeconds+' s');

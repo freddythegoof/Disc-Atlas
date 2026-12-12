@@ -131,7 +131,7 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
  const tiltGroup=new THREE.Group(),flipGroup=new THREE.Group(),discGroup=new THREE.Group();
  tiltGroup.add(flipGroup);flipGroup.add(discGroup);scene.add(tiltGroup);
  const bodyMaterial=new THREE.MeshPhysicalMaterial({color:0x888888,side:THREE.FrontSide});
- // Swapped for a foil when the player's own disc wears one (props.stampStyle, display customization).
+ // Swapped for a foil when the disc wears one (props.stampStyle, display customization).
  let stampMaterial=makeStampMaterial(),stampFinish='flat';
  // Overmold discs only: bodyMaterial becomes the flight plate and rimMaterial the rim.
  const rimMaterial=new THREE.MeshPhysicalMaterial({color:0x444444,side:THREE.FrontSide});
@@ -347,8 +347,8 @@ export function createDiscViewer({segments,onExpand,hint,onClay}={}){
   // the photo, through the same stamp path as stock art, in the owner's ink and finish.
   const look=photoStampFor(props.photoURL),photoURL=look?null:props.photoURL;
   const asset=look?look.asset:photoURL?null:catalogStampAsset(props),placement=look?look.placement:asset?catalogStampPlacement(props):null;
-  // A personal stamp style only reaches here for the player's own disc; neutral views pass none. A colour asset keeps
-  // its own colours: its finish is a sheen (stamp.mjs colorStyle).
+  // A stamp style reaches here for the player's own disc, and for a catalog disc with stock art (app.js viewerAppearance);
+  // a disc with no asset gets none. A colour asset keeps its own colours: its finish is a sheen (stamp.mjs colorStyle).
   const style=photoURL?null:look?.color?colorStyle(props.stampStyle):props.stampStyle||null;
   // Which parts are clear: the plate, and an overmold's rim piece at its own opacity (clear.mjs clearSplit). `clear`: any.
   const opacity=props.opacity??null,parts=clearSplit(props.finish,{overmold,opacity,rimOpacity:props.rimOpacity}),clear=parts.plate||parts.rim;

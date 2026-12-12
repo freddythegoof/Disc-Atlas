@@ -407,7 +407,7 @@ try {
   await agree('signed in');
   await page.evaluate(() => DisplayPalette.reset());
 
-  // --- Stamp appearance: the player's own discs in personal contexts; the catalog keeps the official stamp.
+  // --- Stamp appearance: the player's own discs, and every catalog disc with a stock stamp (docs/catalog-stamp-foil.md).
   await openSheet();
   await page.locator('#appearanceDialog [data-row="ink"] [data-swatch="gold"]').click();
   await page.locator('#appearanceDialog [data-row="finish"] [data-swatch="foil"]').click();
@@ -427,15 +427,18 @@ try {
   await openDisc('Buzzz');
   assert.deepEqual(await stampOf(), {type: 'MeshPhysicalMaterial', finish: 'foil', metalness: 1}, 'the owned Buzzz wears gold foil');
   assert.equal((await page.evaluate(() => syncs.at(-1))).color, await page.evaluate(() => BagApp.mapColors().get(discs.find(d => d.name === 'Buzzz' && d.brand === 'Discraft').id)), 'still in its own bag color');
-  // A disc the player does not own, on the same map: the official stamp.
+  // A disc the player does not own, on the same map: its stock stamp wears the setting too.
   await openDisc('Zone');
-  assert.deepEqual(await stampOf(), {type: 'MeshStandardMaterial', finish: 'flat', metalness: .15}, 'a catalog Zone keeps the official stamp');
-  // The Standard map is the shared atlas: even the owned Buzzz shows the official stamp there.
+  assert.deepEqual(await stampOf(), {type: 'MeshPhysicalMaterial', finish: 'foil', metalness: 1}, 'a catalog Zone wears the gold foil');
+  // A disc with no stamp asset keeps its generated viewer stamp exactly: no style reaches it.
+  await openDisc('Nuke');
+  assert.deepEqual(await stampOf(), {type: 'MeshStandardMaterial', finish: 'flat', metalness: .15}, 'Nuke (no stamp asset) keeps the flat generated stamp');
+  // The Standard map is the shared atlas: the owned Buzzz shows as the catalog's Buzzz there, in the setting.
   const lens = value => page.evaluate(value => document.querySelector(`#lensMenu [data-lens="${value}"]`).click(), value);
   await lens('default');await settle(800);
   assert.equal(await page.evaluate(() => atlasLens), 'default');
   await openDisc('Buzzz');
-  assert.deepEqual(await stampOf(), {type: 'MeshStandardMaterial', finish: 'flat', metalness: .15}, 'the Standard map stays neutral');
+  assert.deepEqual(await stampOf(), {type: 'MeshPhysicalMaterial', finish: 'foil', metalness: 1}, 'the Standard map\'s stock stamps wear the setting');
   await lens('mine');await settle(1500);
   // The personalized map's marker art for the owned Buzzz carries the style in its cache key; a change re-keys it.
   const artKeys = () => page.evaluate(async () => [...(await (await import('/disc3d/atlas-art.mjs')).getAtlasArt()).debug.images.keys()].filter(k => k.includes('style:')));
