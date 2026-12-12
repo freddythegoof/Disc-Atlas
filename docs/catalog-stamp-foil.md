@@ -192,7 +192,12 @@ Sidebar viewer for the catalog Zone in Silver + Shatter: [desktop](catalog-stamp
 - **Shatter on a throttled phone** sits at the edge of the long-task allowance (Performance above). If you want margin,
   the cheap lever is the atlas still alone: render the iridescent finishes' marker stills without the pattern maps
   (the viewer keeps them). Not done without your call, since it changes how Shatter looks on markers.
-- **Overlap with `claude/glitter-foil` (9af503c, unpushed):** it adds the Orange ink and Star glitter finish in
-  `display-palette.js` and `disc3d/stamp.mjs`. This branch changes only comments in those two files, in hunks apart
-  from glitter's, and no code on the viewer stamp path, so the two should merge cleanly; once both land, glitter
-  reaches catalog stamps through the same path with no further code (worth one look at a glitter catalog marker).
+- **File overlap with in-flight branches** (checked with `git merge-tree`, no worktree touched):
+  `claude/glitter-foil` (9af503c, unpushed) adds the Orange ink and Star glitter finish in `display-palette.js` and
+  `disc3d/stamp.mjs`; this branch changes only comments there, in separate hunks, and nothing on the viewer stamp path,
+  so those files merge cleanly. Its one non-graph conflict, `tests/display-customization-browser.mjs` (the sheet's swatch
+  counts), is with main's #101 and exists without this branch. `codex/manufacturer-pages` conflicts with main in
+  `public/app.js` and `web/index.html` without this branch too; its hunks are not the ones changed here. The
+  `graphify-out/` files conflict with every branch, as expected: regenerate with `graphify update .` after a merge.
+  Once glitter lands, its finish reaches catalog stamps through the same path with no further code (worth one look at
+  a glitter catalog marker). The sidebar personal-stamp work is already on main (#94).
