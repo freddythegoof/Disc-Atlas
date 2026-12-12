@@ -615,16 +615,37 @@ function discArt(d,color,size,lod){
  }
  return atlasArt.get(d,color,size,rim,lod,true);
 }
+// Appearance's stamp ink and finish are a lens over the whole atlas, as the class colours are (docs/catalog-stamp-foil.md):
+// a disc that is not the player's own and carries a stock stamp asset wears the chosen ink and finish, through the same
+// atlas-art path and cache key as an own disc, so one setting looks the same everywhere. atlas-art draws a style only
+// on stock art at its stamp tiers, so a disc with no asset, and every tiny tier, draws exactly as before; and at the
+// defaults (Auto, Flat) the style is null and the renderer gets the catalog record itself, as on main.
+// Read once per Appearance change (this listener runs before app.js's redraw: this file loads first), with one styled
+// copy per stamped disc, so a frame allocates nothing.
+let catalogLens=null;
+window.addEventListener('atlas-palette-change',()=>{catalogLens=null;});
+function catalogLensNow(){return catalogLens??={style:window.DisplayPalette?.stampStyle?.()||null,discs:new WeakMap()};}
+// The style a catalog disc's stamp wears, on the map and in the viewer: null without a stock stamp asset.
+function catalogStampStyle(d){return d?.stampAsset?catalogLensNow().style:null;}
+function catalogStampDisc(d){
+ const lens=catalogLensNow();
+ if(!lens.style||!d.stampAsset)return d;
+ let styled=lens.discs.get(d);
+ if(!styled)lens.discs.set(d,styled={...d,stampStyle:lens.style});
+ return styled;
+}
 function photoDisc(d){
- if(!(myMap||activeLens()!=='default'))return d;
+ if(!(myMap||activeLens()!=='default'))return catalogStampDisc(d);
  const photoURL=window.BagApp?.mapPhotos?.().get(d.id),haloBand=photoURL?window.BagApp?.mapHaloBands?.().get(d.id):null,haloModel=haloBand?window.BagApp?.mapHaloModels?.().get(d.id):null,fuzed=window.BagApp?.mapFuzed?.().get(d.id)||null;
  // A clear copy (disc3d/clear.mjs) filters the map behind it, in its photo's true colour when it has one
  // (docs/clear-plastic-true-color.md).
  const clear=window.BagApp?.mapFinishes?.().get(d.id)==='clear'?{finish:'clear',page:mapPage(),trueColor:window.BagApp?.mapTrueColors?.().get(d.id)||null,opacity:window.BagApp?.mapOpacities?.().get(d.id)??null,...window.BagApp?.mapRimOpacities?.().has(d.id)&&{rimOpacity:window.BagApp.mapRimOpacities().get(d.id)}}:null;
  // The player's own disc on their map wears their stamp appearance. A photo already carries its own stamp, unless its
  // owner switched it to the game-asset look (disc3d/photo-stamps.mjs): only then does atlas-art use the style.
- // The first copy's own stamp look wins there (docs/stamp-look-extraction.md).
- const stampStyle=photoURL||myColor(d)?window.DisplayPalette?.stampStyleFor?.(window.BagApp?.mapStamps?.().get(d.id)):null;
+ // The first copy's own stamp look wins there (docs/stamp-look-extraction.md). Every other disc is the catalog's.
+ const own=photoURL||myColor(d);
+ if(!own&&!clear&&!fuzed)return catalogStampDisc(d);
+ const stampStyle=own?window.DisplayPalette?.stampStyleFor?.(window.BagApp?.mapStamps?.().get(d.id)):catalogStampStyle(d);
  if(photoURL)return {...d,photoURL,...haloBand&&{haloBand},...haloModel&&{haloModel},...fuzed&&{fuzed},...stampStyle&&{stampStyle},...clear};
  return stampStyle||clear||fuzed?{...d,...stampStyle&&{stampStyle},...fuzed&&{fuzed},...clear}:d;
 }

@@ -43,7 +43,7 @@
  }
  // `colors` {rim, plate} are optional overmold colours (bag colour choices later); without them the viewer
  // derives both from `color`. Whether a disc is an overmold is decided per record in disc3d/overmold.mjs.
- // `stampStyle`: the player's stamp appearance, passed only for their own disc (display customization).
+ // `stampStyle`: the player's stamp appearance, for their own disc or a catalog disc with stock art (display customization).
  // `personalStamp`: `photoURL` is passed only for the photo stamp it wears (app.js viewerAppearance), never the photo.
  function sync(panel,d,{color,colors,plastic,finish,opacity,rimOpacity,photoURL,texture_key,photo_rim_color,photo_true_color,haloBand,haloModel,fuzed,poster,stampStyle,personalStamp,hand:nextHand}={}){
   if(nextHand)hand=nextHand;

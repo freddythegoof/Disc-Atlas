@@ -10,8 +10,9 @@ const dir='docs/assets/atlas-stamps',baseSHA='6e53bc8b629c63ac04777fe8400609cfc2
 fs.mkdirSync(dir,{recursive:true});
 const originals=new Map(['disc3d/atlas-art.mjs','atlas-map.js'].map(p=>['/'+p,execFileSync('git',['show',baseSHA+':public/'+p],{maxBuffer:8e6})]));
 // The baseline is this file at 6e53bc8, but app.js is today's: it calls presentAtlas() and reads atlasIntro (the
-// whole-Atlas reveal). Give the old file those two names, as the old opening (load() focused the featured disc).
-originals.set('/atlas-map.js',Buffer.concat([originals.get('/atlas-map.js'),Buffer.from('\nlet atlasIntro=null;function presentAtlas(){focusFeatured();}\n')]));
+// whole-Atlas reveal), and its viewer asks catalogStampStyle() for a catalog stamp's look (docs/catalog-stamp-foil.md).
+// Give the old file those names, as the old opening (load() focused the featured disc) and the old catalog (no style).
+originals.set('/atlas-map.js',Buffer.concat([originals.get('/atlas-map.js'),Buffer.from('\nlet atlasIntro=null;function presentAtlas(){focusFeatured();}function catalogStampStyle(){return null;}\n')]));
 let baseline=false,missing=false;const requests=[];
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://local'),p=url.pathname;

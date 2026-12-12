@@ -24,7 +24,8 @@ export function albumItems(items,lookup,filter='all',reverse=false){
  return reverse?ordered.reverse():ordered;
 }
 function discCard(item,d){
- // The same arguments as My Bag's list row (my-bag.js), so a card and its bag row are one image.
+ // The same arguments as My Bag's list row (my-bag.js), so a card and its bag row are one image, except that a card also
+ // shows a stock stamp's foil finish (render's `foil`, docs/catalog-stamp-foil.md).
  const art=window.DiscThumbnails.markup(d,item.color||'#e6c668',bagRimColor(item),photoURL(item),haloBand(item),haloModel(item),renderFinish(item),item.photo_true_color,stampChoiceOf(item),item.finish_opacity,fuzedModel(item),rimOpacityOf(item));
  const detail=[item.plastic,item.weight_g&&`${item.weight_g} g`].filter(Boolean).join(' · ');
  const numbers=flight(d);
@@ -95,7 +96,7 @@ export class AllDiscsGallery{
   window.addEventListener('atlas-palette-change',()=>{
    if(!this.visible)return;
    if(this.view==='big'){if(this.module)this.renderAlbum();}
-   else if(this.cards.querySelector('[data-disc-thumbnail]'))window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true});
+   else if(this.cards.querySelector('[data-disc-thumbnail]'))window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true,foil:true});
   });
  }
  sync(visible,collection){
@@ -149,8 +150,9 @@ export class AllDiscsGallery{
   if(big){this.clearCards();this.renderAlbum();}
   else{
    this.cards.innerHTML=this.items.map(item=>discCard(item,this.lookup(item.mold_id))).join('');
-   // `personal`: the player's own copies, so stock stamps wear their ink, as in My Bag's list.
-   window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true});
+   // `personal`: the player's own copies, so stock stamps wear their ink, as in My Bag's list; `foil`: and their finish
+   // (docs/catalog-stamp-foil.md), which My Bag's flat list rows do not show.
+   window.DiscThumbnails.observe(this.cards,this.lookup,{personal:true,foil:true});
   }
  }
  renderAlbum(){

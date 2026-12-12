@@ -29,8 +29,8 @@ function maskFor(asset){
 function trim(){
  for(const [key,entry] of masks){if(masks.size<=MAX_MASKS)break;if(entry.ready||entry.failed)masks.delete(key);}
 }
-// Display customization (docs/display-customization.md): `style` is DisplayPalette.stampStyle(), only on the
-// player's own discs in personal contexts; null everywhere else keeps today's stamp exactly. Its ink recolours
+// Display customization (docs/display-customization.md): `style` is DisplayPalette.stampStyle() on the player's own
+// discs and on catalog stock stamps on the map and in the viewer (docs/catalog-stamp-foil.md); null keeps today's stamp. Its ink recolours
 // the stamp (official art still contributes only its alpha, so the design never changes); a foil is opaque.
 function inkFor(color,style){
  const foil=!!style?.finish&&style.finish.id!=='flat';

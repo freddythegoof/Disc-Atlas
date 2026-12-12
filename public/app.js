@@ -36,7 +36,9 @@ function applyTheme(theme){
  document.querySelector('meta[name="theme-color"]').setAttribute('content',token('bg'));
  draw();if(selected&&selected.speed!=null)flight();renderCompare();renderLegend();renderContextTitle();if(activeCluster)renderCluster();if(stackDiscs.length&&!$('#detail').hidden)renderStackDetail();
 }
-window.addEventListener('atlas-theme-change',e=>applyTheme(e.detail));
+// The directory rows bake their thumbnail's class colour in when they render, and a theme changes it: draw them again
+// (their stamp keeps the Appearance ink and finish, docs/catalog-stamp-foil.md).
+window.addEventListener('atlas-theme-change',e=>{applyTheme(e.detail);if($('#rows')?.children.length)renderList();});
 // Display customization (display-palette.js) rewrites the class tokens: read them again, and redraw the
 // directory rows, which bake their thumbnail color in when they render.
 window.addEventListener('atlas-palette-change',()=>{
@@ -181,7 +183,7 @@ function thumbtrackLine(d){return THUMBTRACKS[d.thumbtrack]?`<p class="thumbtrac
 // The empty states offer a disc request only after a search; filters alone have Clear filters, or Show everything
 // when only the Collection hides matches.
 function canRequestDisc(){return !myMap&&!!$('#search').value.trim();}
-function renderList(){const rows=filtered.slice(0,limit);$('#rows').innerHTML=rows.length?rows.map(d=>`<div class="directory-row"><button class="disc-row ${d===selected?'selected':''}" data-id="${esc(d.id)}"><span class="row-identity">${window.DiscThumbnails.markup(d,colors[typeOf(d)])}<span><strong>${esc(d.catalogName||d.name)}</strong><small>${esc(d.brand)}</small></span></span><span class="nums${d.speed==null?' is-unrated':''}">${flightCells(d)}</span><span class="score">${score(d)??'—'}</span></button>${addDestinationControl(d,'directory-add')}</div>`).join(''):`<p class="muted">No discs match these filters.</p>${collectionHides(false)?'<button type="button" class="pill-button" data-show-everything>Show everything</button>':''}${canRequestDisc()?'<button type="button" class="disc-request-link" data-disc-request>Don’t see a disc?</button>':''}`;$('#more').hidden=limit>=filtered.length;$('#more').textContent=`Show more · ${filtered.length-limit} remaining`;window.DiscThumbnails.observe($('#rows'),id=>discs.find(d=>d.id===id));reanchorDropdown();}
+function renderList(){const rows=filtered.slice(0,limit);$('#rows').innerHTML=rows.length?rows.map(d=>`<div class="directory-row"><button class="disc-row ${d===selected?'selected':''}" data-id="${esc(d.id)}"><span class="row-identity">${window.DiscThumbnails.markup(d,colors[typeOf(d)])}<span><strong>${esc(d.catalogName||d.name)}</strong><small>${esc(d.brand)}</small></span></span><span class="nums${d.speed==null?' is-unrated':''}">${flightCells(d)}</span><span class="score">${score(d)??'—'}</span></button>${addDestinationControl(d,'directory-add')}</div>`).join(''):`<p class="muted">No discs match these filters.</p>${collectionHides(false)?'<button type="button" class="pill-button" data-show-everything>Show everything</button>':''}${canRequestDisc()?'<button type="button" class="disc-request-link" data-disc-request>Don’t see a disc?</button>':''}`;$('#more').hidden=limit>=filtered.length;$('#more').textContent=`Show more · ${filtered.length-limit} remaining`;window.DiscThumbnails.observe($('#rows'),id=>discs.find(d=>d.id===id),{foil:true});reanchorDropdown();}
 function renderCatalogNote(d){
  const badge=d.confidenceLabel?'<span class="confidence-badge">'+esc(d.confidenceLabel)+' confidence</span> ':'';
  return badge||d.catalogNote?'<p class="catalog-note">'+badge+esc(d.catalogNote)+'</p>':'';
@@ -275,8 +277,10 @@ function brandList(search){const query=search.toLowerCase().trim(),counts=new Ma
 function renderBrands(){renderBrandChip();if(!manufacturers.length)return;$('#brandOptions').innerHTML=brandList($('#brandSearch').value);$('#brandSummary').textContent=selectedBrands.size?`${selectedBrands.size} selected`:'All manufacturers';$('#clearBrands').disabled=!selectedBrands.size;}
 function renderBrandChip(){const chip=$('#brandChip'),n=selectedBrands.size;chip.querySelector('.dd-label').textContent=n===1?[...selectedBrands][0]:n?`${n} manufacturers`:'Manufacturer';chip.dataset.active=String(n>0);if(!$('#brandPanel').hidden)$('#brandChipOptions').innerHTML=brandList($('#brandChipSearch').value);}
 function brandColor(brand){const i=Math.max(0,[...selectedBrands].indexOf(brand));return brandPalette[i%brandPalette.length];}
-// The detail viewer's look. The player's own disc (in their bag's colors here, or opened from My Bag) also wears
-// their stamp appearance; every other disc keeps the official stamp (display customization).
+// The detail viewer's look. The player's own disc (in their bag's colors here, or opened from My Bag) wears their stamp
+// appearance, in its own copy's choice; every other disc with a stock stamp wears the Appearance setting, as its marker
+// does (atlas-map.js catalogStampStyle, docs/catalog-stamp-foil.md). A disc with no stamp asset passes none, so its
+// generated viewer stamp stays as it was.
 // On the personalized atlas the player's own marker may wear its copy's photo stamp (atlas-map.js photoDisc); the viewer
 // then wears that same stamp, in that copy's stamp choice: personal stamp > stock stamp > generic stamp. My Bag and My
 // Map already pass the copy itself (detailAppearance) and are left as they are.
@@ -286,7 +290,7 @@ function viewerAppearance(d,extra={}){
  const look=stamp?{photoURL:stamp.photoURL,stampChoice:stamp.stampChoice,personalStamp:true}:{};
  // A FuZed copy's construction (disc3d/fuzed.mjs) rides with its owner's colour, as on My Bag.
  const fuzed=mine&&!Object.keys(own).length?window.BagApp?.mapFuzed?.().get(d.id)||null:null;
- return {color:discColor(d),...fuzed&&{fuzed},...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:null};
+ return {color:discColor(d),...fuzed&&{fuzed},...own,...look,...extra,stampStyle:personal?window.DisplayPalette?.stampStyleFor?.((stamp||own).stampChoice)||null:catalogStampStyle(d)};
 }
 function discColor(d){return myColor(d)||(selectedBrands.size>1?(selectedBrands.has(d.brand)?brandColor(d.brand):colors.unknown):colors[typeOf(d)]);}
 function renderContextTitle(){

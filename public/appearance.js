@@ -74,7 +74,7 @@
       group: 'accent', label: 'Accent', current: palette.catalog.accents.find(a => a.id === prefs.accent).label, swatches: palette.catalog.accents,
       legend: '<i class="appearance-dot appearance-dot-accent" data-accent-preview aria-hidden="true"></i>'
     });
-    // Stamps: ink and finish for the player's own discs, with a live 3D preview.
+    // Stamps: ink and finish for every stamped disc, the player's and the catalog's, with a live 3D preview.
     $('[data-appearance-stamp]').innerHTML = swatchRow({
       group: 'ink', label: 'Stamp ink', current: palette.catalog.inks.find(i => i.id === prefs.stamp.ink).label, swatches: palette.catalog.inks, legend: ''
     }) + `<p class="appearance-stamp-note" data-color-look-note hidden>Discs in Full color keep their own colors, so the ink doesn’t reach them.</p>` + `<fieldset class="appearance-row" data-row="finish"><legend><span class="appearance-row-title">Finish</span><output data-row-name></output></legend>` +

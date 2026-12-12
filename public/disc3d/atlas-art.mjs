@@ -100,8 +100,9 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
 
  // Stock art is an explicit Atlas opt-in. Lists keep their existing overlay path.
  const stampMesh=new THREE.Mesh(new THREE.BufferGeometry(),stampMaterial()),plainStamp=stampMesh.material;
- // The player's own disc on the personalized map may wear their stamp appearance (d.stampStyle, set by
- // atlas-map.js). A foil here is one still from above, lit once: it reads as foil, but it does not move.
+ // A disc may wear the player's stamp appearance (d.stampStyle, set by atlas-map.js): their own disc on their map, and
+ // any catalog disc with stock art (docs/catalog-stamp-foil.md). A foil here is one still from above, lit once: it
+ // reads as foil, but it does not move.
  const foils=new Map();
  const stampLayer=d=>{
   const f=d.stampStyle?.finish;if(!f||f.id==='flat')return plainStamp;
@@ -110,7 +111,7 @@ export async function createAtlasArt({dpr=Math.min(devicePixelRatio||1,2),maxByt
  };
  const shapes=new Map(),geometries=new Map(),images=new Map(),photos=new Map(),stamps=new Map();
  const STAMPS_LIVE=8;
- // A personal stamp style is part of a stamp's identity (tests/atlas-stamp-cache.mjs runs this block as is).
+ // A stamp style is part of a stamp's identity (tests/atlas-stamp-cache.mjs runs this block as is).
  const styleKey=d=>d.stampStyle?'|style:'+d.stampStyle.inkId+'/'+d.stampStyle.finish.id:'';
  const stampAssetOf=(d,lod,official)=>official&&lod!=='low'&&!d.photoURL?d.photoStamp?.asset||catalogStampAsset(d):null;
  const trimStamps=keep=>{
