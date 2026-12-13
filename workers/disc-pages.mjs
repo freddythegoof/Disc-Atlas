@@ -266,10 +266,12 @@ export function renderDisc(catalog, record) {
     + (similar.length ? `<section aria-labelledby="discSimilar"><h2 id="discSimilar">Similar flights</h2><p class="micro">Nearest flight numbers among rated ${esc(CLASS_LABEL[atlasClass(d)].toLowerCase())}s.</p><ul class="disc-cards">${similar.map(discCard).join('')}</ul></section>` : '')
     + (siblings.length ? `<section aria-labelledby="discBrand"><h2 id="discBrand">More from ${esc(d.brand)}</h2><ul class="disc-cards">${siblings.map(discCard).join('')}</ul><p><a href="${esc(record.brand.path)}">All ${record.brand.discs.length} ${esc(d.brand)} discs →</a></p></section>` : '')
     + `<section class="disc-sources" aria-labelledby="discSources"><h2 id="discSources">Sources</h2><ul>${d.url ? `<li><a href="${esc(d.url)}" rel="noopener" target="_blank">PDGA approval record ↗</a></li>` : ''}${isRated ? `<li><a href="${esc(d.flightSource || 'https://discit-api.fly.dev/disc')}" rel="noopener nofollow" target="_blank">Flight data: ${esc(d.flightSourceLabel || 'DiscIt / Marshall Street')} ↗</a></li>` : ''}</ul><p class="micro">Registry snapshot ${esc(catalog.meta.date || '')}. ${esc(catalog.meta.note || '')}</p></section>`;
-  const product = {
-    '@type': 'Product', '@id': `${ORIGIN}${record.path}#disc`, name, url: ORIGIN + record.path, description,
-    brand: {'@type': 'Brand', name: d.brand}, category: `Disc golf ${typeNoun(d)}`,
-    additionalProperty: [
+  const url = ORIGIN + record.path;
+  const structuredPage = {
+    '@type': 'WebPage', '@id': url, name, url, description,
+    mentions: [
+      {'@type': 'PropertyValue', name: 'Brand', value: d.brand},
+      {'@type': 'PropertyValue', name: 'Disc type', value: `Disc golf ${typeNoun(d)}`},
       ...(isRated ? ['speed', 'glide', 'turn', 'fade'].map((k) => ({'@type': 'PropertyValue', name: k[0].toUpperCase() + k.slice(1), value: d[k]})) : []),
       ...(isRated ? [{'@type': 'PropertyValue', name: 'Stability', value: stability(d), description: `Disc Atlas shared stability index ${s} / 100 (provisional)`}] : []),
       ...(d.certification ? [{'@type': 'PropertyValue', name: 'PDGA certification', value: d.certification}] : []),
@@ -277,7 +279,7 @@ export function renderDisc(catalog, record) {
       ...specs.map(([k, v]) => ({'@type': 'PropertyValue', name: k, value: Number(v), unitCode: k === 'Max weight' ? 'GRM' : 'CMT'})).filter((p) => Number.isFinite(p.value)),
     ],
   };
-  return page({title: discTitle(d), description, path: record.path, type: 'product', body, structured: {'@context': 'https://schema.org', '@graph': [product, breadcrumbLd(trail)]}});
+  return page({title: discTitle(d), description, path: record.path, type: 'product', body, structured: {'@context': 'https://schema.org', '@graph': [structuredPage, breadcrumbLd(trail)]}});
 }
 
 export function renderBrand(catalog, brand) {
