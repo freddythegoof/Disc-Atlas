@@ -14,9 +14,10 @@
 // same function per fragment, so the boundary follows the rim in 3D at any size, with no texture seam.
 //
 // Jawbreaker (an INCLUSION layer, not stamp ink, glitter or confetti): coloured bits suspended in the clear carrier,
-// long wispy marbled streaks over the whole plate (about a fifth of it coloured) and a few flecks, in the base plastic
-// only (the rim plastic hides them). v1 draws them procedurally, laid out by a seed from the copy's id: an illustration
-// of the plastic, never this copy's real inclusions (labelled so).
+// short torn splats of solid colour throwing thin spikes, and pinpoint specks, dense in the outer band (in the clear blades and just inside the
+// rim plastic) and sparse on the flight plate, in the base plastic only (the rim plastic hides them). v1 draws them
+// procedurally, laid out by a seed from the copy's id: an illustration of the plastic, never this copy's real inclusions
+// (labelled so).
 //
 // Pure JS, no three.js and no DOM, so Node tests read it.
 
@@ -83,32 +84,87 @@ export function parseFuzed(value){
 }
 
 // Jawbreaker inclusions as a list of marks in the disc's top-down frame (x, y as shares of R, y along the lathe's +z),
-// laid out by a small PRNG from `seed`. Marbled streaks: long, thin, tapered paths that follow one smooth swirling flow
-// field over the whole plate, so neighbouring streaks run together like marbling; a soft wisp is drawn around each
-// (fuzed-shader.mjs). A few small flecks between them. The palette is the brief's.
-export const JAWBREAKER_PALETTE=Object.freeze(['#e8336b','#d61f3c','#22c3e6','#1c2f8f','#2457d6','#f4f4f0','#f2e21b']);
-export const JAWBREAKER=Object.freeze({streaks:110,flecks:40,alpha:.85,wisp:.2,step:.012});
+// laid out by a small PRNG from `seed`. Splatter (Freddy's photo of a Worlds Jawbreaker Z FuZed Raptor, task nk4xhj): short,
+// torn, hard-edged splashes of solid colour, like paint flicked off a brush, nearly all of them throwing thin spikes or
+// hairs, often two colours touching; tiny pinpoint specks between them. Most of them sit in the outer band, just
+// inside the rim plastic and in the clear blades (the rim plastic hides the rest); the flight plate carries only about a
+// dozen small blobs and a few specks. Orientation is random, a few leaning along the circumference, so neighbours never run
+// parallel. Each blob is a closed polygon the canvas fills opaque (fuzed-shader.mjs), with no blur.
+// The palette: saturated, opaque plastic colours (hot pink, red, cyan, turquoise, royal blue, navy, yellow, orange, white).
+export const JAWBREAKER_PALETTE=Object.freeze(['#ff1f8e','#e3122b','#00c2e0','#12d1c4','#1f4fe0','#16247c','#ffd200','#ff7a00','#fbfbf6']);
+// How often each palette colour is picked (pink, red, the blues and white most; yellow and orange a little).
+const PALETTE_WEIGHT=[3,2,2.2,1,2,1.2,.6,.6,1.2];
+// The layout, as shares of R. A blob's body is `body` across (3 to 10 mm on a 21.3 cm Raptor, R 106.5 mm). rim: blobs in the
+// outer band, `band` [from, to] (area-uniform), which the rim plastic covers between the blades; plate: blobs over the flight
+// plate inside `plateTo`; specks: pinpoints, `speckRim` of them in the band. pair: the share of blobs with a second colour
+// touching; drip, burst and shard: the share of each kind of splash (throwArms; the rest are plain splats); along: the
+// share leaning along the circumference (the rest point anywhere).
+export const JAWBREAKER=Object.freeze({rim:430,plate:12,specks:150,speckRim:.75,band:[.76,.99],plateTo:.68,body:[.028,.094],pair:.4,drip:.26,burst:.08,shard:.24,along:.3});
 function prng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
-// The flow field: a base direction bent by three seeded waves, so streaks swirl but stay locally parallel.
-function flowField(rand){
- const base=rand()*Math.PI,waves=Array.from({length:3},()=>({kx:(rand()-.5)*7,ky:(rand()-.5)*7,phase:rand()*Math.PI*2,amp:.5+.7*rand()}));
- return (x,y)=>waves.reduce((t,w)=>t+w.amp*Math.sin(w.kx*x+w.ky*y+w.phase),base);
-}
 const round4=v=>Math.round(v*1e4)/1e4;
-export function inclusionMarks(seed,{streaks=JAWBREAKER.streaks,flecks=JAWBREAKER.flecks}={}){
- const rand=prng(seed),pick=()=>JAWBREAKER_PALETTE[Math.floor(rand()*JAWBREAKER_PALETTE.length)],marks=[];
- const angle=flowField(rand),step=JAWBREAKER.step,limit=.985;
- for(let i=0;i<streaks;i++){
-  // Area-uniform starts over the whole plate; traced both ways along the field, stopping at the edge.
-  const r0=.97*Math.sqrt(rand()),a0=rand()*Math.PI*2,length=.2+.5*rand(),width=.005+.016*Math.pow(rand(),1.4);
-  const trace=dir=>{const out=[];let x=r0*Math.cos(a0),y=r0*Math.sin(a0);for(let s=0;s<length/2;s+=step){const t=angle(x,y);x+=dir*step*Math.cos(t);y+=dir*step*Math.sin(t);if(Math.hypot(x,y)>limit)break;out.push([round4(x),round4(y)]);}return out;};
-  const points=[...trace(-1).reverse(),[round4(r0*Math.cos(a0)),round4(r0*Math.sin(a0))],...trace(1)];
-  if(points.length<3)continue;
-  marks.push({kind:'streak',points,width,color:pick()});
+// One torn splash around (cx, cy): radius `s` (half its body), long axis at angle `t`, stretched by `stretch` along it. A
+// single closed outline, walked round by angle and never smoothed: a lumpy, ragged core with up to three notches torn into
+// it, and thin points thrown out of it. `arms` lists those, each {at, length (from the centre, share of R), base (half its
+// width where it leaves the core), bend (how far round its tip swings), hair}: a spike tapers fast to its point; a hair
+// stays thread-thin to a bent tip. Nothing reaches further than REACH from the centre, so
+// even a long drip is at most about 16 mm end to end and never a ribbon.
+const REACH=.075;
+function splash(rand,cx,cy,s,t,stretch,arms){
+ const n=11+Math.floor(rand()*5),out=[],c=Math.cos(t),sn=Math.sin(t);
+ const put=(x,y)=>{const d=Math.hypot(x,y),k=d>REACH?REACH/d:1;out.push([round4(cx+(x*c-y*sn)*k),round4(cy+(x*sn+y*c)*k)]);};
+ // The core's radius toward angle `a` (its own frame): an ellipse of the same area whatever the stretch.
+ const long=Math.sqrt(stretch),core=a=>s/Math.hypot(Math.cos(a)/long,Math.sin(a)*long);
+ // Two slow waves push whole sides in and out before the raggedness, so no core is round.
+ const w2=.22*rand(),w3=.2*rand(),p2=rand()*6.28,p3=rand()*6.28,torn=1+Math.floor(rand()*3),steps=[];
+ for(let i=0;i<n;i++){const a=(i+rand()*.75)/n*Math.PI*2;steps.push({a,q:(1+w2*Math.cos(2*a+p2)+w3*Math.cos(3*a+p3))*(.74+.48*rand())});}
+ for(let i=0;i<torn;i++)steps[Math.floor(rand()*n)].q*=.45+.2*rand();
+ for(const arm of arms)steps.push({a:((arm.at-t)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),arm});
+ steps.sort((p,q)=>p.a-q.a);
+ for(const {a,q,arm} of steps){
+  const r=core(a);
+  if(!arm){put(Math.cos(a)*r*q,Math.sin(a)*r*q);continue;}
+  // Out along one side of the arm, round its tip and back down the other, from inside the core.
+  const ux=Math.cos(a),uy=Math.sin(a),from=r*.5,len=Math.max(arm.length,r*1.15);
+  const along=(f,w)=>{const d=from+(len-from)*f,b=arm.bend*f*f*len;put(ux*d-uy*(b+w),uy*d+ux*(b+w));};
+  along(0,-arm.base);along(.55,-arm.base*(arm.hair?.6:.36));along(1,0);along(.55,arm.base*(arm.hair?.6:.36));along(0,arm.base);
  }
- for(let i=0;i<flecks;i++){
-  const r=.97*Math.sqrt(rand()),a=rand()*Math.PI*2,size=.004+.006*rand();
-  marks.push({kind:'fleck',x:r*Math.cos(a),y:r*Math.sin(a),length:size*(1+1.5*rand()),width:size,angle:rand()*Math.PI,color:pick()});
+ return out;
+}
+// The points a splash throws. Paint flicked off a brush flies one way, so most arms fan out round one heading: a shard
+// throws none or one, a splat two to four spikes and often a hair, a drip one long drag, a burst (the rare one) all round.
+function throwArms(rand,s,t,kind){
+ const arms=[],spike=(at,lo,hi,wide=1)=>arms.push({at,length:Math.min(3.6*s,s*(lo+(hi-lo)*rand())+.012),base:(.007+.24*s*rand())*wide,bend:(rand()-.5)*.6,hair:false});
+ const hair=at=>arms.push({at,length:Math.min(REACH,3.6*s,s*1.4+.02+.03*rand()),base:.0046,bend:(rand()-.5)*1.2,hair:true});
+ const fan=spread=>t+(rand()-.5)*spread+(rand()<.25?Math.PI:0);
+ if(kind==='shard'){if(rand()<.6)spike(fan(1),1.3,2);if(rand()<.4)hair(rand()*Math.PI*2);}
+ else if(kind==='drip'){spike(t+(rand()-.5)*.3,2.4,3.4,1.8);spike(fan(2),1.2,2);if(rand()<.5)hair(fan(1.5));}
+ else if(kind==='burst'){const n=6+Math.floor(rand()*3),turn=rand()*6.28;for(let k=0;k<n;k++)spike(turn+(k+(rand()-.5)*.9)/n*Math.PI*2,1.2,2.4,.8);hair(rand()*Math.PI*2);}
+ else{for(let k=2+Math.floor(rand()*3);k>0;k--)spike(fan(2.2),1.5,2.7);for(let k=Math.floor(rand()*3);k>0;k--)hair(fan(3));}
+ return arms;
+}
+export function inclusionMarks(seed,{rim=JAWBREAKER.rim,plate=JAWBREAKER.plate,specks=JAWBREAKER.specks}={}){
+ const J=JAWBREAKER,rand=prng(seed),total=PALETTE_WEIGHT.reduce((a,b)=>a+b,0),marks=[];
+ const pick=(not=null)=>{for(;;){let v=rand()*total,i=0;while(v>=PALETTE_WEIGHT[i]){v-=PALETTE_WEIGHT[i];i++;}const c=JAWBREAKER_PALETTE[i];if(c!==not)return c;}};
+ const inBand=()=>Math.sqrt(J.band[0]**2+rand()*(J.band[1]**2-J.band[0]**2));
+ const splat=(r,a,body)=>{
+  const s=body/2,cx=r*Math.cos(a),cy=r*Math.sin(a),roll=rand(),kind=roll<J.drip?'drip':roll<J.drip+J.burst?'burst':roll<J.drip+J.burst+J.shard?'shard':'splat';
+  // Mostly any direction; a few lean along the circumference (within about 30 degrees of it).
+  const t=rand()<J.along?a+Math.PI/2+(rand()-.5)*1.05:rand()*Math.PI*2,stretch=kind==='burst'?1+.3*rand():1.2+rand();
+  const color=pick();
+  marks.push({kind:'splat',points:splash(rand,cx,cy,s,t,stretch,throwArms(rand,s,t,kind)),x:round4(cx),y:round4(cy),body:round4(body),angle:round4(t),color});
+  // Two colours touching: a smaller splash of another colour on the first one's edge.
+  if(rand()<J.pair){
+   const d=s*(.7+.4*rand()),b=rand()*Math.PI*2,q=s*(.45+.3*rand()),px=cx+d*Math.cos(b),py=cy+d*Math.sin(b),u=rand()*Math.PI*2;
+   marks.push({kind:'splat',points:splash(rand,px,py,q,u,1.1+.6*rand(),throwArms(rand,q,u,'splat')),x:round4(px),y:round4(py),body:round4(2*q),angle:0,color:pick(color),pair:true});
+  }
+ };
+ const size=(lo,hi,bias)=>lo+(hi-lo)*Math.pow(rand(),bias);
+ for(let i=0;i<rim;i++)splat(inBand(),rand()*Math.PI*2,size(J.body[0],J.body[1],1.1));
+ // The flight plate: sparse, smaller blobs, area-uniform out to plateTo (none in the very centre, under the stamp's middle).
+ for(let i=0;i<plate;i++)splat(Math.sqrt(.01+rand()*(J.plateTo**2-.01)),rand()*Math.PI*2,size(J.body[0],J.body[1]*.62,1.6));
+ for(let i=0;i<specks;i++){
+  const r=rand()<J.speckRim?inBand():Math.sqrt(rand())*J.plateTo,a=rand()*Math.PI*2;
+  marks.push({kind:'speck',x:round4(r*Math.cos(a)),y:round4(r*Math.sin(a)),radius:round4(.0035+.0045*rand()),color:pick()});
  }
  return marks;
 }
