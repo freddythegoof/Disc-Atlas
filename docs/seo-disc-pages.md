@@ -42,11 +42,8 @@ An alternate path redirects only if exactly one mold claims it and no canonical 
 - **More from the brand:** up to 12 other molds, rated molds first, plus a link to the brand page.
 - **Open in Atlas:** links to `/?disc=<id>`. `app.js` (`openLinkedDisc`) shows a rated disc on the map. It opens an unrated disc in the Directory with "All approval records". The link is `rel="nofollow"` so crawlers do not spend 2,458 fetches on the single-page app. The app page is canonical to `/` anyway.
 - **Head:** canonical (always `https://discatlas.net/...`), Open Graph and `twitter:card` tags, and `og:image` set to `/art/disc-base.png`. That is the same share image the SEO basics use.
-- **JSON-LD:** `Product` plus `BreadcrumbList`. Product carries:
-  - `name`, `brand`, `category` and `description`
-  - `additionalProperty` for speed, glide, turn, fade, stability (labeled as the provisional index), PDGA certification, approval date, and dimensions with `CMT`/`GRM` units
-
-  It has **no** `aggregateRating`, `review` or `offers`, and a test enforces that on every page. It also has no `image`: the art is a generic illustration, not a product photo. Google will not show Product rich results without offers or reviews. The markup still describes the entity and the breadcrumbs.
+- **JSON-LD** uses `WebPage` with the disc name, canonical URL, and description, plus a `BreadcrumbList`. Its `mentions` entries use `PropertyValue` for brand, disc type, known flight numbers, provisional stability, PDGA certification and approval date, and dimensions with `CMT`/`GRM` units.
+  The reference pages omit `Product` markup because Google requires offer, review, or aggregate rating data for Product snippets. The catalog provides reference specs and uses generic illustrations. [Google Product snippet requirements](https://developers.google.com/search/docs/appearance/structured-data/product-snippet)
 
 Brand and `/discs` pages carry `CollectionPage` + `ItemList` + `BreadcrumbList` JSON-LD.
 

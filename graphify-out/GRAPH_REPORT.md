@@ -1,7 +1,7 @@
-# Graph Report - catalog-stamp-foil  (2026-12-12)
+# Graph Report - disc-page-structured-data  (2026-12-13)
 
 ## Corpus Check
-- 548 files · ~6,409,916 words
+- 548 files · ~6,410,019 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 317 file(s) not represented in the graph (top: .log 239, .gz 23, .css 18)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5e053266`
+- Built from commit: `aa010b3a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -49,7 +49,7 @@
 - atlas-depth-browser.mjs
 - atlas-targets.mjs
 - pnpm-install.mjs
-- atlas-art.mjs
+- stamp.mjs
 - bag-layout.mjs
 - disc-albedo.mjs
 - atlas-persist-browser.mjs
@@ -94,7 +94,7 @@
 - workers/coach.mjs
 - gallery-fixes-browser.mjs
 - hyzer-coach-browser.mjs
-- disc-stamp-worker.mjs
+- delightPixels
 - stage.mjs
 - photo-albedo.mjs
 - atlas-layout.js
@@ -105,7 +105,7 @@
 - palette.mjs
 - photo.mjs
 - bag-staging-browser.mjs
-- ref_node_module
+- ref_node_path
 - StampManifestTests
 - render
 - discraft-stamps-batch1-browser.mjs
@@ -129,7 +129,7 @@
 - overmold.mjs
 - atlas-depth.mjs
 - install-ci.sh
-- shape.mjs
+- ref_node_test
 - app/route.ts
 - 0000_powerful_pepper_potts.sql
 - eslint.config.mjs
@@ -169,7 +169,7 @@
 - LostScene
 - slider-drag-browser.mjs
 - engines
-- personal-map-worker.mjs
+- runtime
 - Page
 - HttpCache
 - photo-stamp-color-assets-evidence.mjs
@@ -335,7 +335,7 @@ Nodes (15): CAMERAS, CANVAS(), checks, {chromium}, clean(), errors, gapArt(), SC
 Cohesion: 0.14
 Nodes (12): NpmCacheProgress, runNpmInstall(), CACHE_SEEDS, holdInstallLocks(), InstallProgress, main(), openLock(), openReport() (+4 more)
 
-### Community 33 - "atlas-art.mjs"
+### Community 33 - "stamp.mjs"
 Cohesion: 0.12
 Nodes (28): getAtlasArt(), HOLD_LIMIT, LARGE_LODS, LOD_MARGIN, lodFor(), LODS, ORDER, thumbnailLod() (+20 more)
 
@@ -515,7 +515,7 @@ Nodes (8): {chromium}, baseCommit, {chromium}, command(), errors, file(), report
 Cohesion: 0.11
 Nodes (14): bagItems, checks, {chromium}, discs, engineRequests, errors, FACE, faceOf() (+6 more)
 
-### Community 78 - "disc-stamp-worker.mjs"
+### Community 78 - "delightPixels"
 Cohesion: 0.10
 Nodes (34): delightPixels(), plateColor(), inkBounds(), bestShift(), box(), CHROMA, encode(), field() (+26 more)
 
@@ -555,7 +555,7 @@ Nodes (17): CLEAR, haloCoord(), smooth(), discGeometry(), groupRim(), lathePoint
 Cohesion: 0.14
 Nodes (10): bigDemo, checks, {chromium}, command(), demoSource, errors, EXTRA, metrics (+2 more)
 
-### Community 89 - "ref_node_module"
+### Community 89 - "ref_node_path"
 Cohesion: 0.03
 Nodes (59): output, server, projectRoot, bag, delay, discs, items, port (+51 more)
 
@@ -631,7 +631,7 @@ Nodes (9): boxes(), CHROME, discs, LEVELS, positions, prints, rooms(), runtime (
 Cohesion: 0.40
 Nodes (4): NPM_CONFIG_FETCH_RETRIES, NPM_CONFIG_FETCH_TIMEOUT, NPM_CONFIG_MAXSOCKETS, install-ci.sh script
 
-### Community 113 - "shape.mjs"
+### Community 113 - "ref_node_test"
 Cohesion: 0.07
 Nodes (63): bagDiscGeometry(), discParts(), isOvermold(), CLAY_TONES, esc(), LABELS, n(), PROFILE_FRAME (+55 more)
 

@@ -53,7 +53,7 @@ test('every record gets one unique canonical page and every sitemap URL is a pag
   assert.ok(xml.includes(`<loc>${ORIGIN}/discs/kastaplast/berg</loc>`));
 });
 
-test('Kastaplast Berg renders its title, numbers, canonical and honest Product JSON-LD', () => {
+test('Kastaplast Berg renders its title, canonical and structured flight numbers and specs', () => {
   const record = catalog.byPath.get('/discs/kastaplast/berg');
   assert.ok(record);
   const html = renderDisc(catalog, record);
@@ -70,13 +70,24 @@ test('Kastaplast Berg renders its title, numbers, canonical and honest Product J
   assert.match(html, /Similar flights/);
   assert.doesNotMatch(html, /noindex/);
   const [ld] = ldOf(html);
-  const product = ld['@graph'].find((n) => n['@type'] === 'Product');
-  assert.equal(product.name, 'Kastaplast Berg');
-  assert.deepEqual(product.brand, {'@type': 'Brand', name: 'Kastaplast'});
-  const props = Object.fromEntries(product.additionalProperty.map((p) => [p.name, p.value]));
+  assert.equal(ld['@context'], 'https://schema.org');
+  const page = ld['@graph'].find((n) => n['@type'] === 'WebPage');
+  assert.ok(page, 'the disc page emits WebPage structured data');
+  assert.equal(page.name, 'Kastaplast Berg');
+  assert.equal(page.url, `${ORIGIN}/discs/kastaplast/berg`);
+  assert.match(page.description, /Kastaplast Berg flight numbers: 1 \/ 1 \/ 0 \/ 2/);
+  assert.ok(page.mentions.every((p) => p['@type'] === 'PropertyValue'));
+  const props = Object.fromEntries(page.mentions.map((p) => [p.name, p.value]));
+  assert.equal(props.Brand, 'Kastaplast');
+  assert.equal(props['Disc type'], 'Disc golf putter');
   assert.deepEqual([props.Speed, props.Glide, props.Turn, props.Fade], [1, 1, 0, 2]);
+  assert.equal(props.Stability, 'Overstable');
   assert.equal(props['PDGA certification'], '15-35');
   assert.equal(props['PDGA approval date'], '2015-03-27');
+  assert.deepEqual(page.mentions.find((p) => p.name === 'Diameter'),
+    {'@type': 'PropertyValue', name: 'Diameter', value: 21.1, unitCode: 'CMT'});
+  assert.deepEqual(page.mentions.find((p) => p.name === 'Max weight'),
+    {'@type': 'PropertyValue', name: 'Max weight', value: 175.1, unitCode: 'GRM'});
   assert.deepEqual(ld['@graph'].find((n) => n['@type'] === 'BreadcrumbList').itemListElement.map((i) => i.name), ['Disc Atlas', 'Discs', 'Kastaplast', 'Berg']);
 });
 
@@ -88,7 +99,7 @@ test('the flight sketch matches the atlas detail panel at RHBH and full power', 
   }
 });
 
-test('every disc page is unique, self-canonical and free of ratings, reviews and offers', () => {
+test('every disc page is unique, self-canonical and free of Product, ratings, reviews and offers markup', () => {
   const titles = new Set(), descriptions = new Set();
   for (const record of catalog.records.values()) {
     const html = renderDisc(catalog, record);
@@ -99,10 +110,15 @@ test('every disc page is unique, self-canonical and free of ratings, reviews and
     assert.ok(unescape(description).length <= 160, `${record.path} description is ${description.length} chars`);
     const ld = ldOf(html);
     assert.equal(ld.length, 1);
+    assert.doesNotMatch(JSON.stringify(ld), /"@type":(?:"Product"|\[[^\]]*"Product")/, record.path);
     assert.doesNotMatch(JSON.stringify(ld), /aggregateRating|"review|ratingValue|"offers"/i, record.path);
+    const page = ld[0]['@graph'].find((n) => n['@type'] === 'WebPage');
+    assert.equal(page?.url, ORIGIN + record.path, record.path);
+    assert.ok(ld[0]['@graph'].some((n) => n['@type'] === 'BreadcrumbList'), record.path);
     if (record.disc.speed == null) {
       assert.match(title, /: PDGA approval and specs \| Disc Atlas$/);
       assert.doesNotMatch(html, /disc-flight-route/);
+      assert.ok(!page.mentions.some((p) => ['Speed', 'Glide', 'Turn', 'Fade', 'Stability'].includes(p.name)), record.path);
     } else {
       assert.match(title, / flight numbers: -?[\d.]+ \/ -?[\d.]+ \/ -?[\d.]+ \/ -?[\d.]+ \| Disc Atlas$/);
       assert.match(html, /illustrative, not measured/);
