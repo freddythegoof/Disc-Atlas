@@ -9,8 +9,16 @@
   {id:'g3t',name:'Gotta Go Gotta Throw',search:'https://gottagogottathrow.com/search',param:'q'},
   {id:'reaper',name:'Reaper Discs',search:'https://reaperdiscs.com/search',param:'q',extra:{type:'product'}},
   {id:'foundation',name:'Foundation',search:'https://foundationdiscs.com/search',param:'q'},
-  {id:'discstore',name:'Disc Store',search:'https://www.discstore.com/search',param:'q'}
+  {id:'discstore',name:'Disc Store',search:'https://www.discstore.com/search',param:'q'},
+  {id:'1010',name:'1010 Discs',search:'https://1010discs.com/catalogsearch/result/',param:'q'},
+  {id:'armory',name:'Armory Disc Golf',search:'https://armorydiscgolf.com/search',param:'q'}
  ];
+ // Preferred retailer: one store id in localStorage, on this device only. Nothing stored, or an id this list no
+ // longer has, means the default order.
+ const PREFERRED_KEY='disc-atlas-preferred-retailer';
+ const known=id=>stores.some(s=>s.id===id);
+ function preferred(){try{const id=window.localStorage.getItem(PREFERRED_KEY);return known(id)?id:'';}catch{return '';}}
+ function setPreferred(id){try{if(known(id))window.localStorage.setItem(PREFERRED_KEY,id);else window.localStorage.removeItem(PREFERRED_KEY);}catch{}}
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  // Retailer search matches the mold. A trailing generation year is not part of that query:
  // "M5 (2014)" searches as "M5". Other parentheses stay, including a year nested inside them.
@@ -45,9 +53,37 @@
    return url?[{...s,matched,...tracking(s,url)}]:[];
   });
  }
- function row(o){return `<a class="shop-link" href="${escape(o.url)}" target="_blank" rel="noopener${o.affiliate?' sponsored':''}"><span><strong>${escape(o.name)}</strong><small>${o.matched?'View disc catalog':o.browse?'Browse retailer catalog':'Search retailer'}${o.affiliate?' · Affiliate link':''}${o.code?' · Code: '+escape(o.code):''}</small></span><span aria-hidden="true">↗</span></a>`;}
- function render(d){const list=offers(d),matched=list.filter(o=>o.matched),search=list.filter(o=>!o.matched),paid=list.some(o=>o.affiliate||o.code);
-  return `<section class="disc-shopping" aria-label="Find this disc"><div class="shop-heading"><h3>Find this disc</h3><span>${list.length} retailers</span></div><p class="shop-note">${paid?'We may earn a commission when you buy through affiliate links or use our codes, at no extra cost to you.':'Independent retailer links. No affiliate commission is currently earned.'}</p>${matched.map(row).join('')}<details class="shop-searches" ${matched.length?'':'open'}><summary>${window.DropdownIndicator?.indicator('lg')??''}Explore ${search.length} ${matched.length?'more ':''}retailers</summary>${search.map(row).join('')}</details><p class="shop-note">Stock and prices are checked at the retailer. Confirm the mold, version, plastic and weight; search results may include related discs.</p></section>`;
+ function row(o){return `<a class="shop-link${o.preferred?' is-preferred':''}" href="${escape(o.url)}" target="_blank" rel="noopener${o.affiliate?' sponsored':''}"><span><strong>${escape(o.name)}</strong><small>${o.preferred?'<b class="shop-preferred">Preferred</b> · ':''}${o.matched?'View disc catalog':o.browse?'Browse retailer catalog':'Search retailer'}${o.affiliate?' · Affiliate link':''}${o.code?' · Code: '+escape(o.code):''}</small></span><span aria-hidden="true">↗</span></a>`;}
+ function picker(choice){
+  const options=[`<option value=""${choice?'':' selected'}>Default (Infinite Discs)</option>`,...stores.map(s=>`<option value="${escape(s.id)}"${s.id===choice?' selected':''}>${escape(s.name)}</option>`)].join('');
+  const select=`<select id="preferredRetailer" data-preferred-retailer>${options}</select>`;
+  return `<div class="shop-preference"><label for="preferredRetailer">Preferred retailer</label>${window.DropdownIndicator?.select(select,'sm')??select}</div>`;
  }
- window.AtlasShopping={offers,render,searchName};
+ // The links: exact catalog links first, then the searches in a collapsible group that is open only when no
+ // exact link exists. A preferred retailer with a link for this disc goes first, outside the group; everything
+ // else keeps its place. open overrides the group's default state (a re-render keeps what the visitor chose).
+ function results(d,open){const choice=preferred(),list=offers(d),top=list.find(o=>o.id===choice),matched=list.filter(o=>o.matched&&o!==top),search=list.filter(o=>!o.matched&&o!==top),exact=list.some(o=>o.matched),shown=[...(top?[{...top,preferred:true}]:[]),...matched];
+  return `${shown.map(row).join('')}${search.length?`<details class="shop-searches" ${open??!exact?'open':''}><summary>${window.DropdownIndicator?.indicator('lg')??''}Explore ${search.length} ${shown.length?'more ':''}retailers</summary>${search.map(row).join('')}</details>`:''}`;
+ }
+ const rendered=new Map();   // disc id -> disc, so a picker change can rebuild its own section
+ function render(d){const list=offers(d),paid=list.some(o=>o.affiliate||o.code);rendered.set(String(d.id),d);
+  return `<section class="disc-shopping" aria-label="Find this disc" data-shop-disc="${escape(d.id)}"><div class="shop-heading"><h3>Find this disc</h3><span>${list.length} retailers</span></div>${picker(preferred())}<p class="shop-note">${paid?'We may earn a commission when you buy through affiliate links or use our codes, at no extra cost to you.':'Independent retailer links. No affiliate commission is currently earned.'}</p><div class="shop-results">${results(d)}</div><p class="shop-note">Stock and prices are checked at the retailer. Confirm the mold, version, plastic and weight; search results may include related discs.</p></section>`;
+ }
+ // Rebuild only the links, so the select keeps focus and the search group keeps its open state.
+ function refresh(){
+  for(const section of document.querySelectorAll('.disc-shopping[data-shop-disc]')){
+   if(section.closest('.detail-ghosts'))continue;   // the inert copy a disc swap fades out
+   const d=rendered.get(section.dataset.shopDisc),box=section.querySelector('.shop-results'),select=section.querySelector('[data-preferred-retailer]');
+   if(!d||!box)continue;
+   const group=box.querySelector('.shop-searches');
+   box.innerHTML=results(d,group?group.open:undefined);
+   if(select&&select.value!==preferred())select.value=preferred();
+  }
+ }
+ // Delegated once: the detail panel re-renders by morphing its DOM, so the select is never bound directly.
+ if(typeof document!=='undefined'){
+  document.addEventListener('change',e=>{if(e.target.matches?.('.disc-shopping [data-preferred-retailer]')){setPreferred(e.target.value);refresh();}});
+  window.addEventListener('storage',e=>{if(e.key===PREFERRED_KEY||e.key===null)refresh();});
+ }
+ window.AtlasShopping={offers,render,searchName,preferred,setPreferred};
 })();

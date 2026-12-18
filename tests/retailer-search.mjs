@@ -12,6 +12,16 @@ const {searchName,offers}=runtime.AtlasShopping;
 
 const query=(disc,store='marshall')=>new URL(offers(disc).find(s=>s.id===store).url).searchParams.get(store==='marshall'?'s':'q');
 
+test('1010 Discs and Armory Disc Golf drop the trailing year too',()=>{
+ const original={id:'year-only',brand:'Prodigy',name:'M5',catalogName:'M5 (2014)'};
+ for(const store of ['1010','armory']){
+  assert.equal(query(original,store),'Prodigy M5',store);
+  assert.equal(query({id:'nested',brand:'Prodigy',name:'Pizza',catalogName:'Pizza (renamed from Mystery Box (2025))'},store),'Prodigy Pizza (renamed from Mystery Box (2025))',store);
+ }
+ assert.equal(offers(original).find(s=>s.id==='1010').url,'https://1010discs.com/catalogsearch/result/?q=Prodigy+M5');
+ assert.equal(offers(original).find(s=>s.id==='armory').url,'https://armorydiscgolf.com/search?q=Prodigy+M5');
+});
+
 test('a trailing 19xx or 20xx year is not part of the retailer query',()=>{
  assert.equal(searchName('M5 (2014)'),'M5');
  assert.equal(searchName('Lynx (1990)'),'Lynx');

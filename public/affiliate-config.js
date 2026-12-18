@@ -12,5 +12,7 @@ window.AtlasAffiliateConfig = {
   g3t: { approved: false, queryParams: {}, links: {}, discountCode: '' },
   reaper: { approved: false, queryParams: {}, links: {}, discountCode: '' },
   foundation: { approved: false, queryParams: {}, links: {}, discountCode: '' },
-  discstore: { approved: false, queryParams: {}, links: {}, discountCode: '' }
+  discstore: { approved: false, queryParams: {}, links: {}, discountCode: '' },
+  '1010': { approved: false, queryParams: {}, links: {}, discountCode: '' },
+  armory: { approved: false, queryParams: {}, links: {}, discountCode: '' }
 };
