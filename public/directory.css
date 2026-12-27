@@ -56,3 +56,31 @@ body[data-view="list"] #count {padding:6px 12px}
  .directory-add {height:40px;padding:0 8px;gap:3px}
  .directory-add-label {display:none}
 }
+
+/* Links into the disc pages (/discs), written into / and /catalog by scripts/build-workers.mjs. A quiet
+   block above the footer in the Directory; on the desktop map, small print in the free bottom-left corner,
+   where only the links take the pointer. Phones open on the Directory, so their map stays as it was. */
+.disc-page-links {padding:24px 28px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.disc-page-links h2 {margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--text)}
+.disc-page-links ul {display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 16px;margin:0 0 8px;padding:0;list-style:none}
+.disc-page-links a {display:inline-block;padding:7px 0;color:var(--text);text-decoration:none}
+.disc-page-links a:hover {text-decoration:underline}
+.disc-page-links small {margin-left:4px;font-size:11px;color:var(--muted)}
+.disc-page-links .disc-page-index {color:var(--lime)}
+body[data-view="bag"] .disc-page-links {display:none}
+@media(max-width:700px){
+ .disc-page-links {padding:20px 16px}
+ body[data-view="map"] .disc-page-links {display:none}
+}
+@media(min-width:701px){
+ body[data-view="map"] .disc-page-links {position:fixed;left:28px;bottom:20px;z-index:12;padding:0;border:0;font-size:11px;line-height:18px;pointer-events:none}
+ /* Discs panned into the corner fade out behind the links, as they do behind the stability legend. */
+ body[data-view="map"] .disc-page-links::before {content:"";position:absolute;inset:-14px -36px -20px -28px;z-index:-1;background:linear-gradient(to right,color-mix(in srgb,var(--map-bg) 96%,transparent) calc(100% - 48px),transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px);mask-image:linear-gradient(to bottom,transparent,#000 14px)}
+ body[data-view="map"] .disc-page-links :is(h2,small) {display:none}
+ body[data-view="map"] .disc-page-links ul {display:flex;flex-wrap:wrap;gap:0 12px;max-width:min(360px,calc(50vw - 290px));margin:0}
+ body[data-view="map"] .disc-page-links a {padding:3px 0;color:var(--muted);pointer-events:auto}
+ body[data-view="map"] .disc-page-links .disc-page-index {color:var(--text)}
+}
+@media(min-width:701px) and (max-width:1200px){
+ body[data-view="map"] .disc-page-links ul {display:none}
+}

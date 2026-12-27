@@ -75,11 +75,20 @@ Every sitemap URL and canonical uses the `https://discatlas.net` apex, including
 
 `public/_headers` (#91) only applies to asset responses. The Worker builds these pages itself, so it sends the same security headers (HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) on every disc-page response. `tests/prelaunch-headers.mjs` checks them.
 
+## Links from the home page and Directory
+
+`scripts/build-workers.mjs` writes one block of plain links into `index.html` (`/`) and `catalog.html` (`/catalog`), so the links are in the HTML the Worker sends, not added by `app.js`:
+
+- **Featured discs:** the first 12 entries of `public/featured.js`, the Directory's default Featured order. That list is an editorial pick, not popularity data ([featured-ranking.md](featured-ranking.md)), so the block says "Featured", not "popular". Reorder the list and the links follow on the next build. An ID without a disc page stops the build.
+- **All discs by manufacturer:** `/discs`.
+
+The Directory shows the block above the footer. The desktop map shows it as small print in the bottom-left corner; from 701 to 1200 px wide, only the `/discs` link fits there. Phones open on the Directory, so the phone map does not show it. My Bag hides it. The links are not in `web/index.html` because the Sites build (`app/route.ts`) serves that file and has no `/discs` pages. `tests/seo.mjs` follows every link from both pages' raw HTML.
+
 ## Files
 
 - `workers/disc-pages.mjs`: catalog index, slugs, redirects, renderers, sitemaps and the request handler.
 - `workers/public.mjs`: one route line, `isDiscPagePath(path)`.
-- `scripts/build-workers.mjs`: appends the disc URLs to `sitemap.xml` and logs the counts.
+- `scripts/build-workers.mjs`: appends the disc URLs to `sitemap.xml`, writes the home page and Directory links, and logs the counts.
 - `public/robots.txt`: the `sitemap-discs.xml` line.
 - `public/discs.css`: page styles.
 - `public/app.js`: `openLinkedDisc()` for the `?disc=` deep link.

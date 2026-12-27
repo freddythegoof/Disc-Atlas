@@ -46,7 +46,7 @@ const CLASS_ORDER = ['distance', 'fairway', 'mid', 'putter', 'unknown'];
 const CATEGORY_NOUN = {'Putter': 'putter', 'Midrange': 'midrange', 'Fairway Driver': 'fairway driver', 'Distance Driver': 'distance driver', 'Control Driver': 'control driver', 'Hybrid Driver': 'hybrid driver', 'Approach Discs': 'approach disc'};
 const rated = (d) => d.speed != null;
 const numbers = (d) => [d.speed, d.glide, d.turn, d.fade].join(' / ');
-const displayName = (d) => d.catalogName || d.name;
+export const displayName = (d) => d.catalogName || d.name;
 // "Kastaplast Berg", but not "Prodigy Prodigy NERF Putter" or "Torch Discs Torch".
 export function fullName(d) {
   const name = displayName(d), core = d.brand.replace(/,?\s+(inc\.?|disc golf|golf discs|discs?|sports)$/i, '').trim();

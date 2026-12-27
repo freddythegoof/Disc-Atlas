@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 import {buildCatalog, sitemapUrls} from '../workers/disc-pages.mjs';
 
 const require = createRequire(import.meta.url);
@@ -88,10 +89,10 @@ test('the public legal page title and footer links use approved wording', () => 
   }
 });
 
-test('the built Worker serves public metadata and noindexes account and Bag views on both hosts', async () => {
+async function startWorker() {
   const config = JSON.parse(readFileSync('wrangler.public.jsonc', 'utf8'));
   const bundle = await build({entryPoints: [config.main], bundle: true, format: 'esm', write: false, external: ['cloudflare:*']});
-  const runtime = new Miniflare({
+  return new Miniflare({
     compatibilityDate: config.compatibility_date,
     modulesRoot: process.cwd(),
     modules: [{type: 'ESModule', path: resolve(config.main), contents: bundle.outputFiles[0].text}],
@@ -101,6 +102,34 @@ test('the built Worker serves public metadata and noindexes account and Bag view
       routerConfig: {has_user_worker: true, invoke_user_worker_ahead_of_assets: config.assets.run_worker_first},
     },
   });
+}
+
+test('the raw HTML of the home page and Directory links to /discs and to real Featured disc pages', async () => {
+  const ranking = {window: {}};
+  runInNewContext(readFileSync('public/featured.js', 'utf8'), ranking);
+  const featured = ranking.window.DiscAtlasFeatured.slice(0, 12).map(({id}) => discCatalog.records.get(id).path);
+  const runtime = await startWorker();
+  try {
+    for (const page of ['/', '/catalog']) {
+      const html = await (await runtime.dispatchFetch(origin + page)).text();
+      const [, section] = html.match(/<section id="discPageLinks"[^>]*>(.*?)<\/section>/s);
+      const links = [...section.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)<\/a>/g)];
+      assert.deepEqual(links.map(([, href]) => href), [...featured, '/discs'], page);
+      for (const [link, href, text] of links) {
+        assert.doesNotMatch(link, /nofollow/, `${page} ${href}`);
+        assert.ok(text.replace(/<[^>]+>/g, '').trim(), `${page} ${href} has link text`);
+        const response = await runtime.dispatchFetch(origin + href, {redirect: 'manual'});
+        assert.equal(response.status, 200, `${page} ${href}`);
+        assert.ok((await response.text()).includes(`<link rel="canonical" href="${origin}${href}">`), `${page} ${href}`);
+      }
+    }
+  } finally {
+    await runtime.dispose();
+  }
+});
+
+test('the built Worker serves public metadata and noindexes account and Bag views on both hosts', async () => {
+  const runtime = await startWorker();
   try {
     for (const host of ['discatlas.net', 'disc-atlas-public.example.workers.dev']) {
       for (const path of ['/signin', '/profile', '/account-settings', '/account-page', '/?bag=1', '/catalog?from=home&bag=1']) {
